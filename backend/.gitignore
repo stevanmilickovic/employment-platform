@@ -1,0 +1,13 @@
+# Maven and Gradle build output
+/target/
+/build/
+/.gradle/
+
+# IDE settings and output
+/.idea/
+/*.iml
+/out/
+/.classpath
+/.project
+/.settings/
+/.vscode/
