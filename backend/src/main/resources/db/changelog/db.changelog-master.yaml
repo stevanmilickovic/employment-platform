@@ -1,1 +1,4 @@
-databaseChangeLog: []
+databaseChangeLog:
+  - include:
+      file: 0.1/001-create-user-account.sql
+      relativeToChangelogFile: true
