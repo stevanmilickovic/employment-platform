@@ -9,5 +9,11 @@ public enum QuestionKind {
     POSITIONS,
     LOCATIONS,
     LANGUAGES,
-    SKILLS
+    SKILLS,
+    WORKPLACE_TYPES,
+    PAY_AMOUNT,
+    CURRENCY,
+    PAY_PERIOD,
+    WEEKLY_HOURS,
+    WEEKLY_DAYS_OFF
 }

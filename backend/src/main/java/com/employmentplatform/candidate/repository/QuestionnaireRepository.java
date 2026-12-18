@@ -152,6 +152,11 @@ public class QuestionnaireRepository {
         return jdbc.sql(LATEST_QUESTIONS + """
                 JOIN questionnaire_section s ON s.id = q.section_id
                 WHERE q.active AND s.active AND (s.position_id IS NULL OR EXISTS (
+                    SELECT 1 FROM candidate_approved_answer a
+                    JOIN questionnaire_question preference ON preference.id = a.question_id
+                    WHERE a.candidate_id = :candidate AND preference.field_key = 'positions'
+                      AND jsonb_exists(a.answer, s.position_id::text)
+                ) OR EXISTS (
                     SELECT 1 FROM job_application a
                     WHERE a.candidate_id = :candidate AND a.status = 'APPROVED'
                       AND (a.submitted_position_id = s.position_id OR EXISTS (

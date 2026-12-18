@@ -1,11 +1,23 @@
 # Matching
 
-Recommend active openings for a candidate and suitable candidates for an opening. Use the same compatibility criteria in both directions and show staff the reasons for suggestions. Staff can adjust the shortlist before any documents are sent.
+## Version 0.1
 
-## Workbook baseline
+Staff can request opening recommendations for a candidate or candidate recommendations for an opening. Both endpoints use the same rules. Recommendations carry reason codes and indicate when a result needs review. Staff decide which results to use. Matching does not send documents.
 
-The `MATCH` sheet filters employers by the candidate's primary position, preferred location, expected pay compared with the employer's maximum, days-off requirements, working hours, and workplace type. Blank values can pass several workbook checks. The workbook also records secondary positions, availability, experience, languages, and role-specific skills. Those are available inputs for future rules once the agency confirms their use.
+A candidate needs a reviewed questionnaire and approved answers to all required common questions and the active questions for the relevant role. Optional role questions can be left blank in a reviewed questionnaire. A pending questionnaire for a different role does not remove eligibility for an already approved role. Position matching uses exact catalog IDs from approved position preferences or approved applications. Eligible openings are published, unfilled, within their application deadline, and attached to an active employer.
 
-## Open decisions
+## Workbook rules
 
-Agree which criteria are required and which improve the recommendation, how secondary positions rank, how unknown or stale values behave, and whether incomplete or unapproved profiles can be suggested. Confirm how to compare pay when the amount, currency, or pay period differs.
+- An approved city preference matches that city, and a country preference covers cities in that country. Leaving location preferences blank does not restrict the search.
+- Compare candidate minimum pay with listing maximum pay only when currency and pay period agree. Pay below a directly comparable minimum excludes the pair.
+- Compare maximum weekly hours and minimum weekly days off with the structured listing terms. A known mismatch excludes the pair when the candidate marked the preference as required. The same rule applies to location.
+- Use workplace type and availability to explain how well a listing fits. An explicit listing experience, language, or skill requirement excludes a known mismatch. An unknown value or unmet preference remains visible for staff review.
+- Keep free-text pay and schedule answers. If there is text without comparable structured terms, mark it for review. Existing approved answers do not expire or require automatic reapproval.
+
+Results without review flags appear first, followed by the number of matching criteria and a stable tie-breaker. The score counts confirmed matches. It does not represent a probability.
+
+## Admin API
+
+Use `GET /api/admin/candidates/{id}/matches` for openings and `GET /api/admin/job-listings/{id}/matches` for candidates. Both accept `page` and `size`. Staff can view or edit structured weekly hours, weekly days off, minimum experience, and required language and skill IDs under `/api/admin/job-listings/{id}/matching-requirements`. Structured candidate fields are available in the editable bilingual common questionnaire. Staff can request them for an existing profile when needed.
+
+Related-position matching, pay conversion, and delivery of candidate documents belong to later work.

@@ -2,6 +2,7 @@ package com.employmentplatform.candidate.service;
 
 import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
+import java.util.Currency;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -24,6 +25,7 @@ import com.employmentplatform.candidate.repository.ApplicantRepository;
 import com.employmentplatform.candidate.repository.QuestionnaireRepository;
 import com.employmentplatform.catalog.domain.CatalogKind;
 import com.employmentplatform.catalog.service.CatalogService;
+import com.employmentplatform.listing.domain.PayPeriod;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -253,22 +255,26 @@ public class QuestionnaireService {
             return normalized;
         }
         switch (item.kind()) {
-            case POSITIONS, LANGUAGES, SKILLS, LOCATIONS -> validateCatalog(item.kind(), normalized);
+            case POSITIONS, LANGUAGES, SKILLS, LOCATIONS, WORKPLACE_TYPES -> {
+                return validateCatalog(item.kind(), normalized);
+            }
             default -> validateScalar(item.kind(), normalized);
         }
         return normalized;
     }
 
-    private void validateCatalog(QuestionKind kind, List<String> values) {
+    private List<String> validateCatalog(QuestionKind kind, List<String> values) {
         try {
-            List<UUID> ids = values.stream().map(UUID::fromString).toList();
+            List<UUID> ids = values.stream().map(UUID::fromString).distinct().toList();
             switch (kind) {
                 case POSITIONS -> catalogs.requireSelections(ids, CatalogKind.JOB_POSITION);
                 case LANGUAGES -> catalogs.requireSelections(ids, CatalogKind.LANGUAGE);
                 case SKILLS -> catalogs.requireSelections(ids, CatalogKind.SKILL);
+                case WORKPLACE_TYPES -> catalogs.requireSelections(ids, CatalogKind.WORKPLACE_TYPE);
                 case LOCATIONS -> catalogs.requireLocations(ids);
                 default -> throw invalidAnswer();
             }
+            return ids.stream().map(UUID::toString).toList();
         } catch (IllegalArgumentException exception) {
             throw invalidAnswer();
         }
@@ -282,6 +288,27 @@ public class QuestionnaireService {
         switch (kind) {
             case NUMBER -> {
                 if (!value.matches("[0-9]{1,3}")) {
+                    throw invalidAnswer();
+                }
+            }
+            case PAY_AMOUNT -> {
+                if (!value.matches("[0-9]{1,10}(\\.[0-9]{1,2})?")) {
+                    throw invalidAnswer();
+                }
+            }
+            case WEEKLY_HOURS -> validateIntegerRange(value, 1, 168);
+            case WEEKLY_DAYS_OFF -> validateIntegerRange(value, 0, 7);
+            case CURRENCY -> {
+                try {
+                    Currency.getInstance(value);
+                } catch (IllegalArgumentException exception) {
+                    throw invalidAnswer();
+                }
+            }
+            case PAY_PERIOD -> {
+                try {
+                    PayPeriod.valueOf(value);
+                } catch (IllegalArgumentException exception) {
                     throw invalidAnswer();
                 }
             }
@@ -304,6 +331,12 @@ public class QuestionnaireService {
                 }
             }
             default -> { }
+        }
+    }
+
+    private static void validateIntegerRange(String value, int minimum, int maximum) {
+        if (!value.matches("[0-9]{1,3}") || Integer.parseInt(value) < minimum || Integer.parseInt(value) > maximum) {
+            throw invalidAnswer();
         }
     }
 
