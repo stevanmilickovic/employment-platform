@@ -62,6 +62,10 @@ public class JobListing {
         this.showEmployerName = showEmployerName;
     }
 
+    public boolean acceptsApplications(Instant now, boolean employerArchived) {
+        return status == ListingStatus.PUBLISHED && !filled && !employerArchived && !details.hasDeadlinePassed(now);
+    }
+
     public void publish(Instant now) {
         status = ListingStatus.PUBLISHED;
         publishedAt = now;

@@ -18,6 +18,7 @@ public interface ListingMapper {
     AdminListing toAdmin(JobListing listing);
 
     @Mapping(target = "employerName", expression = "java(publicEmployerName(listing))")
+    @Mapping(target = "acceptingApplications", expression = "java(!listing.isFilled())")
     PublicListing toPublic(JobListing listing);
 
     default String publicEmployerName(JobListing listing) {

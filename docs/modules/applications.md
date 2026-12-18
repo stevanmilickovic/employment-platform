@@ -1,11 +1,21 @@
 # Applications
 
-A visitor can send an open application or apply for a specific listing. Capture the candidate's name, email, contact details, CV, and a message or supporting application document as agreed. Send a receipt after successful submission. Keep the CV private and make it available to authorized staff.
+## Version 0.1
 
-Staff see submissions in a review queue with their type, time, listing and employer if applicable, documents, and status. A reviewer can leave an internal note, approve progression to the questionnaire, request more information, or reject. Suggested states are new, in review, needs completion, approved for the next step, and rejected.
+A visitor can send an open application or apply to a specific listing without an account. Full name, email, and one CV are required. Phone and cover message are optional. An open application can select active catalog positions or leave them empty, including when the preferred position is absent. A job-specific application records the listing, employer name, and position as submitted. Filled listings can stay visible but cannot receive applications. Closed and expired listings and listings of archived employers cannot receive them either.
 
-One candidate can have multiple applications. Flag possible duplicates for staff review and use contact or other verified identity details when linking submissions. A name match alone is insufficient. Rejection preserves the existing candidate history.
+Staff can filter applications by listing, type, and review status, download CVs, and record decisions or internal notes. The detail view flags likely related applications and candidate profiles by email or normalized phone. Staff confirm links or create a minimal candidate record. Each application retains its own documents and history.
 
-## Open decisions
+The application receipt and requests for information are sent after the corresponding transaction commits. An information request requires a separate candidate-facing explanation and asks the candidate to reply with their application reference. Staff can see email status and retry pending or failed messages. Rejection is recorded without an automatic rejection email. Questionnaire invitations are handled by the next module.
 
-Confirm required fields, document types and limits, supplementation and rejection notifications, and whether an application to certain ads goes directly to the employer while also being recorded by the agency.
+## API and deployment
+
+- Public position search is available at `GET /api/applications/positions`.
+- Submit with `POST /api/applications` using the JSON multipart part `application`, the file part `cv`, and the CSRF token from `GET /api/auth/csrf`.
+- Staff review, CV downloads, candidate linking, and email retries are under `/api/admin/applications`.
+- CVs are stored in a private PostgreSQL table. Downloads are attachments available only to admins. The defaults accept PDF, DOC, DOCX, ODT, RTF, JPEG, PNG, WebP, and HEIC, with a 15 MB limit. Configure `app.applications.cv.max-size`, `app.applications.cv.extensions`, and `app.applications.max-request-size` together if changing upload limits. The enabled extension list selects from the validators implemented by the backend.
+- Configure `SPRING_MAIL_HOST`, `SPRING_MAIL_PORT`, `APP_MAIL_FROM`, and any SMTP credentials and TLS flags required by the provider. Messages that could not be sent remain visible for staff retry.
+
+## Later decisions
+
+Confirm whether some ads should route submissions directly to employers, whether applicants need a secure document supplementation link, and whether to notify candidates automatically when rejected.

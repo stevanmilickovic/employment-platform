@@ -147,6 +147,25 @@ class ListingServiceTest {
         assertThat(listing.getStatus()).isEqualTo(ListingStatus.CLOSED);
     }
 
+    @Test
+    void givenPublicListing_whenFilledOrEmployerArchived_thenStopsAcceptingApplications() {
+        Instant now = Instant.parse("2030-01-01T00:00:00Z");
+        JobListing listing = new JobListing(employer, position, details(now.plusSeconds(10), null, null), false, now);
+        listing.publish(now);
+
+        assertThat(listing.acceptsApplications(now, false)).isTrue();
+        assertThat(listing.acceptsApplications(now, true)).isFalse();
+        assertThat(listing.acceptsApplications(now.plusSeconds(10), false)).isFalse();
+
+        listing.setFilled(true);
+        assertThat(listing.acceptsApplications(now, false)).isFalse();
+        assertThat(listing.getStatus()).isEqualTo(ListingStatus.PUBLISHED);
+
+        listing.setFilled(false);
+        listing.close();
+        assertThat(listing.acceptsApplications(now, false)).isFalse();
+    }
+
     private JobListing draft(Instant deadline) {
         JobListing listing = new JobListing(employer, position, details(deadline, null, null), false, Instant.EPOCH);
         when(listings.findForUpdate(listing.getId())).thenReturn(Optional.of(listing));

@@ -21,6 +21,6 @@ public final class ListingViews {
     }
 
     public record PublicListing(UUID id, String employerName, Position position, ListingDetails details,
-                                Instant publishedAt) {
+                                Instant publishedAt, boolean acceptingApplications) {
     }
 }

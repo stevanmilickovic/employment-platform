@@ -1,5 +1,6 @@
 package com.employmentplatform.catalog.service;
 
+import java.util.List;
 import java.util.UUID;
 
 import com.employmentplatform.catalog.domain.CatalogEntry;
@@ -42,6 +43,17 @@ public class CatalogService {
         entry.rename(name);
         entry.setRetired(retired);
         return save(entry);
+    }
+
+    public void requireSelections(List<UUID> ids, CatalogKind kind) {
+        if (ids.isEmpty()) {
+            return;
+        }
+        List<CatalogEntry> selected = entries.findAllById(ids);
+        if (selected.size() != ids.size() || selected.stream().anyMatch(entry -> entry.getKind() != kind)) {
+            throw entryNotFound();
+        }
+        selected.forEach(entry -> requireSelectable(entry, null));
     }
 
     public CatalogEntry select(UUID id, UUID currentId, CatalogKind kind) {
