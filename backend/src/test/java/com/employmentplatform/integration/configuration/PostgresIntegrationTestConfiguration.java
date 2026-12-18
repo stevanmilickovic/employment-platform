@@ -6,25 +6,14 @@ import liquibase.integration.spring.SpringLiquibase;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.DependsOn;
+import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.simple.JdbcClient;
-import org.springframework.jdbc.datasource.DriverManagerDataSource;
 import org.springframework.jdbc.support.JdbcTransactionManager;
 import org.springframework.transaction.PlatformTransactionManager;
-import org.testcontainers.postgresql.PostgreSQLContainer;
 
 @TestConfiguration(proxyBeanMethods = false)
+@Import(PostgresContainerConfiguration.class)
 public class PostgresIntegrationTestConfiguration {
-
-    @Bean(initMethod = "start", destroyMethod = "stop")
-    PostgreSQLContainer postgresContainer() {
-        return new PostgreSQLContainer("postgres:16.9")
-                .withDatabaseName("employment_platform_test");
-    }
-
-    @Bean
-    DataSource dataSource(PostgreSQLContainer postgres) {
-        return new DriverManagerDataSource(postgres.getJdbcUrl(), postgres.getUsername(), postgres.getPassword());
-    }
 
     @Bean
     SpringLiquibase liquibase(DataSource dataSource) {
