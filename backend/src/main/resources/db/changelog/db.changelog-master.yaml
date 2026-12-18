@@ -23,3 +23,6 @@ databaseChangeLog:
   - include:
       file: 0.1/008-add-matching-criteria.sql
       relativeToChangelogFile: true
+  - include:
+      file: 0.1/009-create-referrals.sql
+      relativeToChangelogFile: true

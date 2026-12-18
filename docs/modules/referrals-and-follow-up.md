@@ -1,13 +1,21 @@
 # Referrals and follow-up
 
-Staff select recipients and openings, preview the documents, and confirm sending. A referral links a candidate, employer, and opening. Keep the original application intact when suggesting another position. Record the sending administrator, time, and delivery status per referral, warn about repeat sends, and retry failed deliveries individually. Share the approved document package only with the selected recipients and keep agency notes internal.
+## Version 0.1
+
+A referral is an administrative case for one candidate and one opening. Staff choose an approved, linked application as the CV source, select the employer contact, and prepare a preview. They can opt in to sharing the applicant's submitted email or phone and include a staff-written summary approved for sharing. Confirmation emails the contact a link to the documents. The original application and CV are preserved even when the referral is for a different opening. A duplicate warning requires explicit acknowledgment before staff prepare a repeat referral.
+
+The admin queue supports searches by case ID, candidate, employer, and opening title, and filters by agent, employer, candidate, outcome, delivery, and whether a case needs attention. Case details show what staff agreed to share, the assigned agent, send confirmation, delivery attempts, separate reply histories, internal notes, and changes to the official outcome. Staff can retry an individual failed email. A successful SMTP submission records the time the employer referral was sent.
 
 ## Replies and outcomes
 
-Store employer and candidate replies independently for each referral. Staff can compare both replies, distinguish missing answers from a reported lack of contact, and record notes and next steps. The workbook's `POSLATI KAND` sheet tracks both parties' statuses, confirmation date, start date, and salary. Keep delivery, contact, and hiring outcomes distinct.
+Each candidate and selected employer contact receives a reusable link. Employer links are scoped to the contact and email that received the referral, so contacts at the same employer can have different access. Links show only successfully sent referrals addressed to the recipient. Employers can download the CV for those cases and see the explicitly shared details. Candidates can see where they were sent and their own reply. Both sides can report no contact, contact, negotiation, a hire, or that they are not proceeding.
 
-The latest Word comments describe one reusable link per employer and candidate, with new referrals appearing at that link. Confirm how links are issued, revoked, and refreshed, which CVs and contact details are visible, and when reminders are sent. The main brief describes delayed per-referral emails, so notification timing still needs agreement.
+Staff can record a reply received by phone, email, or another channel, preserving the source and the staff member. The case comparison shows when replies agree, disagree, or are missing. It does not change the official outcome. Staff set the outcome and next action. For a confirmed hire they can record the confirmation date, start date, salary, currency, and pay period. Subsequent replies leave that official decision intact.
 
-## Open decisions
+A first candidate notice is sent after a successful employer send. Later referrals to the same candidate address appear at the existing link. Cases with a missing reply after seven days appear in the attention filter. Staff trigger reminders manually. Staff can replace a shared link if needed, which invalidates the old link across that recipient's cases.
 
-Confirm negotiation and hiring statuses, who can submit or view start date and salary, and whether candidates can share a timestamped availability update with previous recipients.
+## API and deployment
+
+Admin operations are under `/api/admin/referrals`. The public pages use `GET /api/referrals`, `GET /api/referrals/{id}/cv`, and `POST /api/referrals/{id}/replies` with the `X-Referral-Token` header. Browser mutations use the existing CSRF token. Referral email links point to the frontend's `referrals` page at `APP_PUBLIC_BASE_URL`, with the token in the URL fragment.
+
+The workbook's `POSLATI KAND` register is the baseline for staff tracking. Invoice records and applicant availability sharing are later scope.

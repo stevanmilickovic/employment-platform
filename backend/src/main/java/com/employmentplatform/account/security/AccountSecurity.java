@@ -28,6 +28,8 @@ public class AccountSecurity {
                         .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/auth/csrf").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/jobs", "/api/jobs/{id}").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/referrals", "/api/referrals/{id}/cv").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/referrals/{id}/replies").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/applications/positions",
                                 "/api/questionnaire", "/api/questionnaire/options/{kind}").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/auth/login", "/api/applications",
