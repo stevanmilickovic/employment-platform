@@ -4,6 +4,12 @@ Agency staff create and maintain employer records and contacts. Record the workp
 
 The workbook's `POSLODAVCI` and `POSLOD POPUNJ` sheets combine employer details with position, headcount, working conditions, and whether an ad was published. The application keeps staffing needs and working conditions on the relevant opening.
 
+## Version 0.1
+
+Administrators can create, view, update, search, and archive employers. Each employer has an internal ID. Name is required. Workplace type, city, and country are optional text fields until shared catalogs are introduced. Possible duplicates can be checked by name and, when supplied, city and country. The check includes archived records and leaves the decision to staff.
+
+An employer may have multiple contacts. A contact requires a name and either email or phone. The first contact becomes the default, and staff can select another contact belonging to the same employer. Archived employers and contacts stay readable, with archived employers listed through a separate search filter. Archived records are read-only.
+
 ## Open decisions
 
-Confirm whether to support multiple sites and contacts per employer and whether a referral recipient can vary by opening. Contract tracking, agreed commercial terms, and invoicing appear in the sources as possible extensions. Confirm release scope separately.
+Confirm whether to support multiple sites per employer and whether a referral recipient can vary by opening. Contract tracking, agreed commercial terms, and invoicing appear in the sources as possible extensions. Confirm release scope separately.
