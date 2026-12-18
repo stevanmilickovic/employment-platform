@@ -25,33 +25,38 @@ public class ApplicationRepository {
         this.jdbc = jdbc;
     }
 
-    public void insert(UUID id, UUID listingId, String position, String title, String employer, String name, String email,
+    public void insert(UUID id, UUID listingId, UUID positionId, String position, String title, String employer, String name, String email,
                        String phone, String normalizedPhone, String coverMessage, Cv cv, List<UUID> positionIds) {
         jdbc.sql("""
                 INSERT INTO job_application
-                    (id, listing_id, submitted_position, submitted_listing_title, submitted_employer_name,
+                    (id, listing_id, submitted_position_id, submitted_position, submitted_listing_title, submitted_employer_name,
                      name, email, phone, normalized_phone,
                      cover_message, status)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'NEW')
-                """).params(id, listingId, position, title, employer, name, email, phone, normalizedPhone, coverMessage).update();
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'PENDING_CONFIRMATION')
+                """).params(id, listingId, positionId, position, title, employer, name, email, phone, normalizedPhone, coverMessage).update();
         jdbc.sql("INSERT INTO application_cv (application_id, filename, content) VALUES (?, ?, ?)")
                 .params(id, cv.filename(), cv.content()).update();
-        for (UUID positionId : positionIds) {
+        for (UUID preferredPositionId : positionIds) {
             jdbc.sql("INSERT INTO application_position (application_id, position_id) VALUES (?, ?)")
-                    .params(id, positionId).update();
+                    .params(id, preferredPositionId).update();
         }
     }
 
     public List<Application> search(String status, UUID listingId, Boolean open, int limit, long offset) {
         return jdbc.sql("""
                 SELECT * FROM job_application
-                WHERE status = coalesce(:status, status)
+                WHERE status = coalesce(:status, status) AND (status <> 'PENDING_CONFIRMATION' OR :status = 'PENDING_CONFIRMATION')
                   AND (CAST(:listingId AS uuid) IS NULL OR listing_id = :listingId)
                   AND (CAST(:open AS boolean) IS NULL OR (listing_id IS NULL) = :open)
                 ORDER BY submitted_at DESC, id
                 LIMIT :limit OFFSET :offset
                 """).param("status", status).param("listingId", listingId).param("open", open)
                 .param("limit", limit).param("offset", offset).query(Application.class).list();
+    }
+
+    public List<Application> findByCandidate(UUID candidateId) {
+        return jdbc.sql("SELECT * FROM job_application WHERE candidate_id = ? ORDER BY submitted_at DESC, id")
+                .param(candidateId).query(Application.class).list();
     }
 
     public Optional<Application> find(UUID id) {
@@ -111,7 +116,7 @@ public class ApplicationRepository {
         return jdbc.sql("""
                 SELECT previous.id, previous.candidate_id, previous.name, previous.submitted_at
                 FROM job_application previous CROSS JOIN job_application current_application
-                WHERE current_application.id = :id AND previous.id <> :id
+                WHERE current_application.id = :id AND previous.id <> :id AND previous.status <> 'PENDING_CONFIRMATION'
                   AND (previous.email = current_application.email
                       OR previous.normalized_phone = current_application.normalized_phone)
                 ORDER BY previous.submitted_at DESC, previous.id LIMIT 25

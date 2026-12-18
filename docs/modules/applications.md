@@ -2,11 +2,11 @@
 
 ## Version 0.1
 
-A visitor can send an open application or apply to a specific listing without an account. Full name, email, and one CV are required. Phone and cover message are optional. An open application can select active catalog positions or leave them empty, including when the preferred position is absent. A job-specific application records the listing, employer name, and position as submitted. Filled listings can stay visible but cannot receive applications. Closed and expired listings and listings of archived employers cannot receive them either.
+A visitor can fill out either application type without signing in. The application stays pending until they confirm their email. Confirmation creates or reuses a passwordless applicant account and links the application to its candidate profile. Full name, email, and one CV are required. Phone and cover message are optional. An open application can select active catalog positions or leave them empty, including when the preferred position is absent. A job-specific application records the listing, employer name, and position as submitted. Filled listings can stay visible but cannot receive applications. Closed and expired listings and listings of archived employers cannot receive them either.
 
 Staff can filter applications by listing, type, and review status, download CVs, and record decisions or internal notes. The detail view flags likely related applications and candidate profiles by email or normalized phone. Staff confirm links or create a minimal candidate record. Each application retains its own documents and history.
 
-The application receipt and requests for information are sent after the corresponding transaction commits. An information request requires a separate candidate-facing explanation and asks the candidate to reply with their application reference. Staff can see email status and retry pending or failed messages. Rejection is recorded without an automatic rejection email. Questionnaire invitations are handled by the next module.
+The confirmation request is sent after intake is saved. The receipt goes out after the candidate confirms their email. Requests for information are sent after the review transaction commits. An information request requires a separate candidate-facing explanation and asks the candidate to reply with their application reference. Staff can see email status and retry pending or failed messages. Rejection is recorded without an automatic rejection email. After staff approve a linked application, the questionnaire module sends an invitation if answers are missing.
 
 ## API and deployment
 

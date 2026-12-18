@@ -23,8 +23,8 @@ public interface CatalogRepository extends JpaRepository<CatalogEntry, UUID> {
               and (:includeRetired = true or (entry.retired = false and (parent is null or parent.retired = false)))
               and (parent.id is not distinct from coalesce(:parentId, parent.id))
               and (:name = '' or locate(
-                  function('translate', lower(:name), 'čćšžđ', 'ccszd'),
-                  function('translate', lower(entry.name), 'čćšžđ', 'ccszd')
+                  lower(function('translate', :name, 'čćšžđČĆŠŽĐ', 'ccszdCCSZD')),
+                  lower(function('translate', entry.name, 'čćšžđČĆŠŽĐ', 'ccszdCCSZD'))
               ) > 0)
             """)
     Slice<CatalogEntry> search(@Param("kind") CatalogKind kind, @Param("name") String name,

@@ -63,6 +63,15 @@ public class CatalogService {
         return entry;
     }
 
+    public void requireLocations(List<UUID> ids) {
+        List<CatalogEntry> selected = entries.findAllById(ids);
+        if (selected.size() != ids.stream().distinct().count()
+                || selected.stream().anyMatch(entry -> entry.getKind() != CatalogKind.CITY && entry.getKind() != CatalogKind.COUNTRY)) {
+            throw entryNotFound();
+        }
+        selected.forEach(entry -> requireSelectable(entry, null));
+    }
+
     public CatalogEntry selectEmployerLocation(UUID id, UUID currentId) {
         CatalogEntry entry = entries.findById(id)
                 .filter(candidate -> candidate.getKind() == CatalogKind.CITY || candidate.getKind() == CatalogKind.COUNTRY)

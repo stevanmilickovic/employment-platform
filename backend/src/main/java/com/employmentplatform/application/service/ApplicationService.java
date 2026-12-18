@@ -12,6 +12,8 @@ import com.employmentplatform.application.domain.ApplicationRecords.Details;
 import com.employmentplatform.application.domain.ApplicationStatus;
 import com.employmentplatform.application.repository.ApplicationRepository;
 import com.employmentplatform.catalog.domain.CatalogKind;
+import com.employmentplatform.candidate.repository.ApplicantRepository;
+import com.employmentplatform.candidate.service.CandidateLinks;
 import com.employmentplatform.catalog.service.CatalogService;
 import com.employmentplatform.employer.repository.EmployerRepository;
 import com.employmentplatform.listing.domain.JobListing;
@@ -31,14 +33,19 @@ public class ApplicationService {
     private final EmployerRepository employers;
     private final CatalogService catalogs;
     private final UserAccountRepository accounts;
+    private final ApplicantRepository applicants;
+    private final CandidateLinks links;
 
     public ApplicationService(ApplicationRepository applications, JobListingRepository listings,
-                              EmployerRepository employers, CatalogService catalogs, UserAccountRepository accounts) {
+                              EmployerRepository employers, CatalogService catalogs, UserAccountRepository accounts,
+                              ApplicantRepository applicants, CandidateLinks links) {
         this.applications = applications;
         this.listings = listings;
         this.employers = employers;
         this.catalogs = catalogs;
         this.accounts = accounts;
+        this.applicants = applicants;
+        this.links = links;
     }
 
     @Transactional
@@ -50,23 +57,44 @@ public class ApplicationService {
             if (!positions.isEmpty()) {
                 throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Use preferred positions for open applications");
             }
-            listing = listings.findForUpdate(listingId)
-                    .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Job listing not found"));
-            boolean archived = employers.findForUpdate(listing.getEmployer().getId()).orElseThrow().isArchived();
-            if (!listing.acceptsApplications(Instant.now(), archived)) {
-                throw new ResponseStatusException(HttpStatus.CONFLICT, "This listing does not accept applications");
-            }
+            listing = acceptingListing(listingId);
         }
         catalogs.requireSelections(positions, CatalogKind.JOB_POSITION);
         UUID id = UUID.randomUUID();
         String contactPhone = optional(phone);
-        applications.insert(id, listingId, listing == null ? null : listing.getPosition().getName(),
+        applications.insert(id, listingId, listing == null ? null : listing.getPosition().getId(), listing == null ? null : listing.getPosition().getName(),
                 listing == null ? null : listing.getDetails().title(), listing == null ? null : listing.getEmployer().getName(),
                 name.strip(), email.strip().toLowerCase(Locale.ROOT),
                 contactPhone, contactPhone == null ? null : optional(contactPhone.replaceAll("[^0-9]", "")),
                 optional(message), cv, positions);
-        UUID receipt = applications.queueEmail(id, "Application received",
-                "We received your application. Your reference is " + id + ".");
+        String token = links.token();
+        applicants.addConfirmation(id, links.hash(token));
+        return new Submission(id, applications.queueEmail(id, "Confirm your application / Potvrdite prijavu",
+                "Confirm your email to submit your application. / Potvrdite imejl da pošaljete prijavu.\n\n"
+                        + links.url("confirm-application", token)));
+    }
+
+    @Transactional
+    public Submission confirm(String token) {
+        var confirmation = applicants.lockConfirmation(links.hash(token))
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Confirmation link is invalid or expired"));
+        UUID id = confirmation.applicationId();
+        if (confirmation.confirmed()) {
+            return new Submission(id, null);
+        }
+        Application application = applications.lock(id).orElseThrow(ApplicationService::notFound);
+        if (application.listingId() != null) {
+            acceptingListing(application.listingId());
+        }
+        applicants.lockEmailIdentity(application.email());
+        UUID candidateId = applicants.candidateByEmail(application.email()).orElseGet(() -> {
+            UUID candidate = application.candidateId() == null ? applications.createCandidate(id) : application.candidateId();
+            applicants.storeVerifiedAccount(application.email(), candidate);
+            return candidate;
+        });
+        applicants.confirm(id, candidateId);
+        UUID receipt = applications.queueEmail(id, "Application received / Prijava primljena",
+                "We received your application. / Primili smo vašu prijavu.\nReference / Broj prijave: " + id);
         return new Submission(id, receipt);
     }
 
@@ -87,6 +115,9 @@ public class ApplicationService {
     @Transactional
     public UUID review(UUID id, String reviewer, ApplicationStatus status, String note, String requestDetails) {
         Application application = applications.lock(id).orElseThrow(ApplicationService::notFound);
+        if (application.status() == ApplicationStatus.PENDING_CONFIRMATION) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Applicant email is awaiting confirmation");
+        }
         String internalNote = optional(note);
         String details = optional(requestDetails);
         if (status == null && internalNote == null) {
@@ -116,6 +147,16 @@ public class ApplicationService {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Candidate not found");
         }
         return selected;
+    }
+
+    private JobListing acceptingListing(UUID listingId) {
+        JobListing listing = listings.findForUpdate(listingId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Job listing not found"));
+        boolean archived = employers.findForUpdate(listing.getEmployer().getId()).orElseThrow().isArchived();
+        if (!listing.acceptsApplications(Instant.now(), archived)) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "This listing does not accept applications");
+        }
+        return listing;
     }
 
     private static String optional(String value) {

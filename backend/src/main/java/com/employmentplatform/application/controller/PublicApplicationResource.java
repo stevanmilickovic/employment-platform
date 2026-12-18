@@ -23,6 +23,7 @@ import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RequestPart;
 import org.springframework.web.bind.annotation.ResponseStatus;
@@ -64,6 +65,18 @@ public class PublicApplicationResource {
                 request.email(), request.phone(), request.coverMessage(), cvs.validate(file));
         emails.send(submission.id(), submission.receiptId());
         return new Accepted(submission.id());
+    }
+
+    @PostMapping("/confirm")
+    public Accepted confirm(@Valid @RequestBody Confirmation request) {
+        var submission = applications.confirm(request.token());
+        if (submission.receiptId() != null) {
+            emails.send(submission.id(), submission.receiptId());
+        }
+        return new Accepted(submission.id());
+    }
+
+    public record Confirmation(@NotBlank @Size(max = 100) String token) {
     }
 
     public record Intake(UUID listingId, @Size(max = 20) List<@NotNull UUID> preferredPositionIds,
