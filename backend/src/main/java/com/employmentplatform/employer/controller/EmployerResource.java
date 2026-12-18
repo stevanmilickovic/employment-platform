@@ -1,5 +1,6 @@
 package com.employmentplatform.employer.controller;
 
+import java.net.URI;
 import java.util.List;
 import java.util.UUID;
 
@@ -9,6 +10,7 @@ import com.employmentplatform.employer.dto.EmployerResponse;
 import com.employmentplatform.employer.mapper.EmployerMapper;
 import com.employmentplatform.employer.service.EmployerService;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
@@ -70,13 +72,19 @@ public class EmployerResource {
     @ResponseStatus(HttpStatus.CREATED)
     public EmployerResponse create(@Valid @RequestBody EmployerRequest request) {
         return mapper.toResponse(employers.create(
-                request.name(), request.workplaceType(), request.city(), request.country()));
+                request.name(), request.workplaceType(), request.city(), request.country(), request.websiteUrl()));
     }
 
     @PutMapping("/{id}")
     public EmployerResponse update(@PathVariable UUID id, @Valid @RequestBody EmployerRequest request) {
         return mapper.toResponse(employers.update(
-                id, request.name(), request.workplaceType(), request.city(), request.country()));
+                id, request.name(), request.workplaceType(), request.city(), request.country(), request.websiteUrl()));
+    }
+
+    @PutMapping("/{id}/internal-notes")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void updateInternalNotes(@PathVariable UUID id, @Valid @RequestBody NotesRequest request) {
+        employers.updateInternalNotes(id, stripToNull(request.notes()));
     }
 
     @PostMapping("/{id}/archive")
@@ -119,14 +127,33 @@ public class EmployerResource {
     }
 
     public record EmployerRequest(@NotBlank @Size(max = 200) String name, @Size(max = 100) String workplaceType,
-                                  @Size(max = 100) String city, @Size(max = 100) String country) {
+                                  @Size(max = 100) String city, @Size(max = 100) String country,
+                                  @Size(max = 2048) String websiteUrl) {
 
         public EmployerRequest {
             name = stripToNull(name);
             workplaceType = stripToNull(workplaceType);
             city = stripToNull(city);
             country = stripToNull(country);
+            websiteUrl = stripToNull(websiteUrl);
         }
+
+        @AssertTrue(message = "Website must be an absolute HTTP or HTTPS URL")
+        public boolean isWebsiteUrlValid() {
+            if (websiteUrl == null) {
+                return true;
+            }
+            try {
+                URI uri = URI.create(websiteUrl);
+                return uri.getHost() != null && uri.getUserInfo() == null
+                        && ("https".equalsIgnoreCase(uri.getScheme()) || "http".equalsIgnoreCase(uri.getScheme()));
+            } catch (IllegalArgumentException exception) {
+                return false;
+            }
+        }
+    }
+
+    public record NotesRequest(@Size(max = 10000) String notes) {
     }
 
     public record ContactRequest(@NotBlank @Size(max = 200) String name, @Email @Size(max = 254) String email,

@@ -5,3 +5,9 @@ databaseChangeLog:
   - include:
       file: 0.1/002-create-employers.sql
       relativeToChangelogFile: true
+  - include:
+      file: 0.1/003-create-job-listings.sql
+      relativeToChangelogFile: true
+  - include:
+      file: 0.1/004-add-employer-and-listing-details.sql
+      relativeToChangelogFile: true

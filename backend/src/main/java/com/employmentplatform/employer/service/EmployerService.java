@@ -40,15 +40,23 @@ public class EmployerService {
     }
 
     @Transactional
-    public Employer create(String name, String workplaceType, String city, String country) {
-        return employers.save(new Employer(name, workplaceType, city, country));
+    public Employer create(String name, String workplaceType, String city, String country, String websiteUrl) {
+        Employer employer = new Employer(name, workplaceType, city, country);
+        employer.setWebsiteUrl(websiteUrl);
+        return employers.save(employer);
     }
 
     @Transactional
-    public Employer update(UUID id, String name, String workplaceType, String city, String country) {
+    public Employer update(UUID id, String name, String workplaceType, String city, String country, String websiteUrl) {
         Employer employer = activeEmployerForUpdate(id);
         employer.update(name, workplaceType, city, country);
+        employer.setWebsiteUrl(websiteUrl);
         return employer;
+    }
+
+    @Transactional
+    public void updateInternalNotes(UUID id, String notes) {
+        activeEmployerForUpdate(id).setInternalNotes(notes);
     }
 
     @Transactional

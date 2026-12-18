@@ -29,6 +29,12 @@ public class Employer {
 
     private UUID defaultContactId;
 
+    @Column(length = 2048)
+    private String websiteUrl;
+
+    @Column(length = 10000)
+    private String internalNotes;
+
     protected Employer() {
     }
 
@@ -42,6 +48,14 @@ public class Employer {
         this.workplaceType = workplaceType;
         this.city = city;
         this.country = country;
+    }
+
+    public void setWebsiteUrl(String websiteUrl) {
+        this.websiteUrl = websiteUrl;
+    }
+
+    public void setInternalNotes(String internalNotes) {
+        this.internalNotes = internalNotes;
     }
 
     public void archive() {
@@ -74,6 +88,14 @@ public class Employer {
 
     public boolean isArchived() {
         return archived;
+    }
+
+    public String getWebsiteUrl() {
+        return websiteUrl;
+    }
+
+    public String getInternalNotes() {
+        return internalNotes;
     }
 
     public UUID getDefaultContactId() {

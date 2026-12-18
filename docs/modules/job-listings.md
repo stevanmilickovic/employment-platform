@@ -1,11 +1,15 @@
 # Job listings
 
-Staff create openings under an employer and publish selected listings. A public listing includes the position, description, conditions, location, application instructions, and deadline where applicable. Public browsing shows active listings. Closing a listing preserves applications and referrals.
+## Version 0.1
 
-## Staffing needs and conditions
+Staff create listings under an active employer. Each listing has one position from an administrator-managed catalog and a headcount for that position. Staff can search listings by title, edit drafts and published listings, publish, and close. Closing preserves the listing and prevents republication. Staff manage the filled flag separately from publication, including after closing. The admin list can filter for filled or unfilled openings. Staff can maintain internal notes independently of public listing details, including after closing.
 
-The workbook tracks required positions and headcount, start and end dates, pay range, hours, days off, meals, and accommodation. Store conditions on the opening and use shared catalog values for classifications that candidates or staff will search on. Track publication status separately from whether the staffing need has been filled.
+Listings capture a title, description, city, country, application instructions, application deadline, work dates, pay range with currency and pay period, working hours, days off, meals, and accommodation. The listing can use a different location from the employer's office or venue.
 
-## Open decisions
+Anonymous visitors can browse and view published listings while the employer is active and the deadline has yet to pass. Deadlines are stored as instants. Archiving an employer immediately hides its listings from public browsing and prevents publication and creation for that employer. Staff retain access to listing history.
 
-Confirm whether all active listings show the employer name, how a deadline affects publication and submissions, and whether each listing represents a single position. Direct-to-employer delivery, promoted listings, paid advertising, and employer self-publication are separate scope decisions.
+The public response omits employer and contact IDs. Staff can opt in to displaying the employer's name on each listing. The default is to hide it.
+
+## Later work
+
+Public applications are handled by the Applications module. Direct-to-employer delivery, promoted listings, paid advertising, and employer self-publication remain scope decisions.
