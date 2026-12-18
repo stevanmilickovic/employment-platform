@@ -6,7 +6,7 @@ The workbook's `POSLODAVCI` and `POSLOD POPUNJ` sheets combine employer details 
 
 ## Version 0.1
 
-Administrators can create, view, update, search, and archive employers. Each employer has an internal ID. Name is required. Workplace type, city, and country are optional text fields until shared catalogs are introduced. Possible duplicates can be checked by name and, when supplied, city and country. The check includes archived records and leaves the decision to staff. Staff can save an optional employer website as an HTTP or HTTPS URL and record internal notes. Notes are editable separately from employer details and visible only to administrators.
+Administrators can create, view, update, search, and archive employers. Each employer has an internal ID. Name is required. Staff can select a workplace type and a city or country from the matching catalogs. Existing unmatched text stays visible until staff replace it with a catalog selection. Possible duplicates can be checked by name and, when supplied, city and country. The check includes archived records and leaves the decision to staff. Staff can save an optional employer website as an HTTP or HTTPS URL and record internal notes. Notes are editable separately from employer details and visible only to administrators.
 
 An employer may have multiple contacts. A contact requires a name and either email or phone. The first contact becomes the default, and staff can select another contact belonging to the same employer. Archived employers and contacts stay readable, with archived employers listed through a separate search filter. Archived records are read-only.
 

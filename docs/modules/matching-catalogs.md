@@ -6,8 +6,12 @@ Database migrations define catalog tables and relationships. Staff can add value
 
 ## Version 0.1
 
-Administrators can list and add job positions. Position names are unique regardless of case. Listings reference positions by ID. The remaining catalogs will be introduced with the workflows that need them.
+The initial catalogs are seeded with reviewed workbook values for job positions, workplace types, countries, cities, languages, and skills. Administrators can add, rename, retire, or restore an entry. Names are unique without regard to case within a catalog, or within a country for cities. Renaming preserves the ID. A retired entry remains linked to existing records. Retiring a country also removes its cities from new selections.
+
+The admin frontend can search with `GET /api/admin/catalogs/{kind}?q=...`. Searches ignore case and common local diacritics, support paging, and omit retired entries by default. Pass `parentId` to filter cities by country or `includeRetired=true` to manage retired values. Supported kinds are `JOB_POSITION`, `WORKPLACE_TYPE`, `COUNTRY`, `CITY`, `LANGUAGE`, and `SKILL`.
+
+Employers can select a workplace type and either a country or a city. Listings can select a city independently of the employer. The migration links existing text where it matches a seeded value exactly apart from capitalization and surrounding spaces. Unmatched text remains readable and can be replaced with a catalog selection by staff.
 
 ## Open decisions
 
-Confirm initial values and aliases from the workbook, the location granularity, language proficiency levels, and how retired or merged catalog values affect existing records. Add catalogs as the workflows that use them are built.
+Confirm any additional aliases or duplicate merges with staff. Language proficiency and role-specific candidate answers will be defined with questionnaires and matching.

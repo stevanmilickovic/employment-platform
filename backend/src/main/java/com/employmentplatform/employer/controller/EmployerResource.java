@@ -72,13 +72,15 @@ public class EmployerResource {
     @ResponseStatus(HttpStatus.CREATED)
     public EmployerResponse create(@Valid @RequestBody EmployerRequest request) {
         return mapper.toResponse(employers.create(
-                request.name(), request.workplaceType(), request.city(), request.country(), request.websiteUrl()));
+                request.name(), request.workplaceType(), request.city(), request.country(), request.websiteUrl(),
+                request.workplaceTypeId(), request.locationId()));
     }
 
     @PutMapping("/{id}")
     public EmployerResponse update(@PathVariable UUID id, @Valid @RequestBody EmployerRequest request) {
         return mapper.toResponse(employers.update(
-                id, request.name(), request.workplaceType(), request.city(), request.country(), request.websiteUrl()));
+                id, request.name(), request.workplaceType(), request.city(), request.country(), request.websiteUrl(),
+                request.workplaceTypeId(), request.locationId()));
     }
 
     @PutMapping("/{id}/internal-notes")
@@ -128,7 +130,7 @@ public class EmployerResource {
 
     public record EmployerRequest(@NotBlank @Size(max = 200) String name, @Size(max = 100) String workplaceType,
                                   @Size(max = 100) String city, @Size(max = 100) String country,
-                                  @Size(max = 2048) String websiteUrl) {
+                                  @Size(max = 2048) String websiteUrl, UUID workplaceTypeId, UUID locationId) {
 
         public EmployerRequest {
             name = stripToNull(name);

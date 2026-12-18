@@ -23,25 +23,25 @@ public interface JobListingRepository extends JpaRepository<JobListing, UUID> {
               and (listing.details.applicationDeadline is null or listing.details.applicationDeadline > :now)
             """;
 
-    @EntityGraph(attributePaths = {"employer", "position"})
+    @EntityGraph(attributePaths = {"employer", "position", "location.parent"})
     Page<JobListing> findByDetailsTitleContainingIgnoreCase(String title, Pageable page);
 
-    @EntityGraph(attributePaths = {"employer", "position"})
+    @EntityGraph(attributePaths = {"employer", "position", "location.parent"})
     Page<JobListing> findByDetailsTitleContainingIgnoreCaseAndFilled(String title, boolean filled, Pageable page);
 
     @Override
-    @EntityGraph(attributePaths = {"employer", "position"})
+    @EntityGraph(attributePaths = {"employer", "position", "location.parent"})
     Optional<JobListing> findById(UUID id);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select listing from JobListing listing where listing.id = :id")
     Optional<JobListing> findForUpdate(@Param("id") UUID id);
 
-    @EntityGraph(attributePaths = {"employer", "position"})
+    @EntityGraph(attributePaths = {"employer", "position", "location.parent"})
     @Query("select listing " + PUBLIC_LISTINGS)
     Page<JobListing> findPublicListings(@Param("now") Instant now, Pageable page);
 
-    @EntityGraph(attributePaths = {"employer", "position"})
+    @EntityGraph(attributePaths = {"employer", "position", "location.parent"})
     @Query("select listing " + PUBLIC_LISTINGS + " and listing.id = :id")
     Optional<JobListing> findPublicListing(@Param("id") UUID id, @Param("now") Instant now);
 }

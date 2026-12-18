@@ -4,15 +4,16 @@ import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.Optional;
 
+import com.employmentplatform.catalog.domain.CatalogEntry;
+import com.employmentplatform.catalog.domain.CatalogKind;
+import com.employmentplatform.catalog.service.CatalogService;
 import com.employmentplatform.employer.domain.Employer;
 import com.employmentplatform.employer.repository.EmployerRepository;
 import com.employmentplatform.listing.domain.JobListing;
-import com.employmentplatform.listing.domain.JobPosition;
 import com.employmentplatform.listing.domain.ListingDetails;
 import com.employmentplatform.listing.domain.ListingStatus;
 import com.employmentplatform.listing.mapper.ListingMapper;
 import com.employmentplatform.listing.repository.JobListingRepository;
-import com.employmentplatform.listing.repository.JobPositionRepository;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -36,14 +37,14 @@ class ListingServiceTest {
     @Mock
     private EmployerRepository employers;
     @Mock
-    private JobPositionRepository positions;
+    private CatalogService catalogs;
     @Mock
     private ListingMapper mapper;
     @InjectMocks
     private ListingService service;
 
     private final Employer employer = new Employer("Example Hotel", "Hotel", "Budva", "Montenegro");
-    private final JobPosition position = new JobPosition("Cook");
+    private final CatalogEntry position = new CatalogEntry(CatalogKind.JOB_POSITION, "Cook", null);
 
     @Test
     void givenActiveEmployerAndDraft_whenPublishing_thenPublishes() {
@@ -105,9 +106,9 @@ class ListingServiceTest {
         ListingDetails details = details(null, new BigDecimal("2000"), new BigDecimal("1000"));
 
         assertThatExceptionOfType(ResponseStatusException.class)
-                .isThrownBy(() -> service.create(employer.getId(), position.getId(), details, false))
+                .isThrownBy(() -> service.create(employer.getId(), position.getId(), null, details, false))
                 .matches(error -> error.getStatusCode() == HttpStatus.BAD_REQUEST);
-        verifyNoInteractions(listings, employers, positions);
+        verifyNoInteractions(listings, employers, catalogs);
     }
 
     @Test

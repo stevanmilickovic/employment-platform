@@ -3,6 +3,7 @@ package com.employmentplatform.listing.domain;
 import java.time.Instant;
 import java.util.UUID;
 
+import com.employmentplatform.catalog.domain.CatalogEntry;
 import com.employmentplatform.employer.domain.Employer;
 import jakarta.persistence.Column;
 import jakarta.persistence.Embedded;
@@ -23,7 +24,10 @@ public class JobListing {
     private Employer employer;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    private JobPosition position;
+    private CatalogEntry position;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    private CatalogEntry location;
 
     @Embedded
     private ListingDetails details;
@@ -43,7 +47,7 @@ public class JobListing {
     protected JobListing() {
     }
 
-    public JobListing(Employer employer, JobPosition position, ListingDetails details,
+    public JobListing(Employer employer, CatalogEntry position, ListingDetails details,
                       boolean showEmployerName, Instant createdAt) {
         id = UUID.randomUUID();
         this.employer = employer;
@@ -52,7 +56,7 @@ public class JobListing {
         update(position, details, showEmployerName);
     }
 
-    public void update(JobPosition position, ListingDetails details, boolean showEmployerName) {
+    public void update(CatalogEntry position, ListingDetails details, boolean showEmployerName) {
         this.position = position;
         this.details = details;
         this.showEmployerName = showEmployerName;
@@ -87,12 +91,20 @@ public class JobListing {
         return employer;
     }
 
-    public JobPosition getPosition() {
+    public CatalogEntry getPosition() {
         return position;
     }
 
+    public UUID getLocationId() {
+        return location == null ? null : location.getId();
+    }
+
+    public void setLocation(CatalogEntry location) {
+        this.location = location;
+    }
+
     public ListingDetails getDetails() {
-        return details;
+        return location == null ? details : details.withLocation(location.getName(), location.countryName());
     }
 
     public ListingStatus getStatus() {

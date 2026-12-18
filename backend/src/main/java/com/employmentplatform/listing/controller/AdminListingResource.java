@@ -67,12 +67,12 @@ public class AdminListingResource {
     @ResponseStatus(HttpStatus.CREATED)
     public AdminListing create(@Valid @RequestBody CreateListing request) {
         ListingInput listing = request.listing();
-        return listings.create(request.employerId(), listing.positionId(), listing.details(), listing.showEmployerName());
+        return listings.create(request.employerId(), listing.positionId(), listing.locationId(), listing.details(), listing.showEmployerName());
     }
 
     @PutMapping("/job-listings/{id}")
     public AdminListing update(@PathVariable UUID id, @Valid @RequestBody ListingInput request) {
-        return listings.update(id, request.positionId(), request.details(), request.showEmployerName());
+        return listings.update(id, request.positionId(), request.locationId(), request.details(), request.showEmployerName());
     }
 
     @PostMapping("/job-listings/{id}/publish")
@@ -105,7 +105,7 @@ public class AdminListingResource {
     public record CreateListing(@NotNull UUID employerId, @Valid @NotNull ListingInput listing) {
     }
 
-    public record ListingInput(@NotNull UUID positionId, @Valid @NotNull ListingDetails details,
+    public record ListingInput(@NotNull UUID positionId, UUID locationId, @Valid @NotNull ListingDetails details,
                                Boolean showEmployerName) {
 
         public ListingInput {

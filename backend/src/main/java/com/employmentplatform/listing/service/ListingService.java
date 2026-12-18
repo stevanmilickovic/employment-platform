@@ -4,10 +4,12 @@ import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 
+import com.employmentplatform.catalog.domain.CatalogEntry;
+import com.employmentplatform.catalog.domain.CatalogKind;
+import com.employmentplatform.catalog.service.CatalogService;
 import com.employmentplatform.employer.domain.Employer;
 import com.employmentplatform.employer.repository.EmployerRepository;
 import com.employmentplatform.listing.domain.JobListing;
-import com.employmentplatform.listing.domain.JobPosition;
 import com.employmentplatform.listing.domain.ListingDetails;
 import com.employmentplatform.listing.domain.ListingStatus;
 import com.employmentplatform.listing.dto.ListingViews.AdminListing;
@@ -15,8 +17,6 @@ import com.employmentplatform.listing.dto.ListingViews.Position;
 import com.employmentplatform.listing.dto.ListingViews.PublicListing;
 import com.employmentplatform.listing.mapper.ListingMapper;
 import com.employmentplatform.listing.repository.JobListingRepository;
-import com.employmentplatform.listing.repository.JobPositionRepository;
-import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
@@ -24,6 +24,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
+import org.springframework.util.StringUtils;
 
 @Service
 @Transactional(readOnly = true)
@@ -31,28 +32,26 @@ public class ListingService {
 
     private final JobListingRepository listings;
     private final EmployerRepository employers;
-    private final JobPositionRepository positions;
+    private final CatalogService catalogs;
     private final ListingMapper mapper;
 
     public ListingService(JobListingRepository listings, EmployerRepository employers,
-                          JobPositionRepository positions, ListingMapper mapper) {
+                          CatalogService catalogs, ListingMapper mapper) {
         this.listings = listings;
         this.employers = employers;
-        this.positions = positions;
+        this.catalogs = catalogs;
         this.mapper = mapper;
     }
 
     public List<Position> listPositions() {
-        return positions.findAll(Sort.by("name", "id")).stream().map(mapper::toPosition).toList();
+        return catalogs.search(CatalogKind.JOB_POSITION, "", null, false, Pageable.unpaged(Sort.by("name", "id")))
+                .stream().map(entry -> new Position(entry.id(), entry.name())).toList();
     }
 
     @Transactional
     public Position createPosition(String name) {
-        try {
-            return mapper.toPosition(positions.saveAndFlush(new JobPosition(name)));
-        } catch (DataIntegrityViolationException exception) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "Job position already exists", exception);
-        }
+        var entry = catalogs.create(CatalogKind.JOB_POSITION, name, null);
+        return new Position(entry.id(), entry.name());
     }
 
     public Page<AdminListing> search(String title, Boolean filled, Pageable page) {
@@ -77,21 +76,34 @@ public class ListingService {
     }
 
     @Transactional
-    public AdminListing create(UUID employerId, UUID positionId, ListingDetails details, boolean showEmployerName) {
+    public AdminListing create(UUID employerId, UUID positionId, UUID locationId, ListingDetails details,
+                               boolean showEmployerName) {
         validateDetails(details);
         Employer employer = activeEmployerForUpdate(employerId);
-        JobListing listing = new JobListing(employer, position(positionId), details, showEmployerName, Instant.now());
+        CatalogEntry location = location(locationId, null);
+        JobListing listing = new JobListing(employer, catalogs.select(positionId, null, CatalogKind.JOB_POSITION),
+                resolveDetails(details, location), showEmployerName, Instant.now());
+        listing.setLocation(location);
         return mapper.toAdmin(listings.save(listing));
     }
 
     @Transactional
-    public AdminListing update(UUID id, UUID positionId, ListingDetails details, boolean showEmployerName) {
+    public AdminListing update(UUID id, UUID positionId, UUID locationId, ListingDetails details, boolean showEmployerName) {
         JobListing listing = listingForUpdate(id);
         if (listing.getStatus() == ListingStatus.CLOSED) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Listing is closed");
         }
         validateDetails(details);
-        listing.update(position(positionId), details, showEmployerName);
+        // Older clients round-trip location labels without a catalog ID.
+        if (locationId == null && listing.getLocationId() != null
+                && listing.getDetails().city().equals(details.city())
+                && listing.getDetails().country().equals(details.country())) {
+            locationId = listing.getLocationId();
+        }
+        CatalogEntry location = location(locationId, listing.getLocationId());
+        CatalogEntry position = catalogs.select(positionId, listing.getPosition().getId(), CatalogKind.JOB_POSITION);
+        listing.update(position, resolveDetails(details, location), showEmployerName);
+        listing.setLocation(location);
         return mapper.toAdmin(listing);
     }
 
@@ -131,9 +143,18 @@ public class ListingService {
         return listings.findForUpdate(id).orElseThrow(ListingService::listingNotFound);
     }
 
-    private JobPosition position(UUID id) {
-        return positions.findById(id)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Job position not found"));
+    private CatalogEntry location(UUID id, UUID currentId) {
+        return id == null ? null : catalogs.select(id, currentId, CatalogKind.CITY);
+    }
+
+    private static ListingDetails resolveDetails(ListingDetails details, CatalogEntry location) {
+        if (location != null) {
+            return details.withLocation(location.getName(), location.countryName());
+        }
+        if (!StringUtils.hasText(details.city()) || !StringUtils.hasText(details.country())) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Provide a catalog city or a city and country");
+        }
+        return details;
     }
 
     private Employer activeEmployerForUpdate(UUID id) {

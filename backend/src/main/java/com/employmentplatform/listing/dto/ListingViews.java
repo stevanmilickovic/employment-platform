@@ -14,7 +14,7 @@ public final class ListingViews {
     public record Position(UUID id, String name) {
     }
 
-    public record AdminListing(UUID id, UUID employerId, String employerName, Position position,
+    public record AdminListing(UUID id, UUID employerId, String employerName, Position position, UUID locationId,
                                ListingDetails details, ListingStatus status, boolean filled,
                                boolean showEmployerName, Instant createdAt, Instant publishedAt,
                                String internalNotes) {

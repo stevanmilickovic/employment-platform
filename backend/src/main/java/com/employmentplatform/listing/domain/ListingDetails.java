@@ -19,8 +19,8 @@ import jakarta.validation.constraints.Size;
 public record ListingDetails(
         @NotBlank @Size(max = 200) @Column(nullable = false, length = 200) String title,
         @NotBlank @Size(max = 10000) @Column(nullable = false, length = 10000) String description,
-        @NotBlank @Size(max = 100) @Column(nullable = false, length = 100) String city,
-        @NotBlank @Size(max = 100) @Column(nullable = false, length = 100) String country,
+        @Size(max = 100) @Column(nullable = false, length = 100) String city,
+        @Size(max = 100) @Column(nullable = false, length = 100) String country,
         @Positive @Column(nullable = false) int headcount,
         @Size(max = 1000) @Column(length = 1000) String applicationInstructions,
         Instant applicationDeadline,
@@ -34,6 +34,12 @@ public record ListingDetails(
         @Size(max = 200) @Column(length = 200) String daysOff,
         @Size(max = 200) @Column(length = 200) String meals,
         @Size(max = 200) @Column(length = 200) String accommodation) {
+
+    public ListingDetails withLocation(String city, String country) {
+        return new ListingDetails(title, description, city, country, headcount, applicationInstructions,
+                applicationDeadline, startDate, endDate, minimumPay, maximumPay, currency, payPeriod,
+                workingHours, daysOff, meals, accommodation);
+    }
 
     public boolean hasDeadlinePassed(Instant now) {
         return applicationDeadline != null && !applicationDeadline.isAfter(now);

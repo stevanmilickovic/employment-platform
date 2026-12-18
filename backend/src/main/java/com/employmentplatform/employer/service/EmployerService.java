@@ -1,8 +1,12 @@
 package com.employmentplatform.employer.service;
 
 import java.util.List;
+import java.util.Objects;
 import java.util.UUID;
 
+import com.employmentplatform.catalog.domain.CatalogEntry;
+import com.employmentplatform.catalog.domain.CatalogKind;
+import com.employmentplatform.catalog.service.CatalogService;
 import com.employmentplatform.employer.domain.Employer;
 import com.employmentplatform.employer.domain.EmployerContact;
 import com.employmentplatform.employer.repository.EmployerContactRepository;
@@ -21,9 +25,12 @@ public class EmployerService {
     private final EmployerRepository employers;
     private final EmployerContactRepository contacts;
 
-    public EmployerService(EmployerRepository employers, EmployerContactRepository contacts) {
+    private final CatalogService catalogs;
+
+    public EmployerService(EmployerRepository employers, EmployerContactRepository contacts, CatalogService catalogs) {
         this.employers = employers;
         this.contacts = contacts;
+        this.catalogs = catalogs;
     }
 
     public Page<Employer> search(String name, boolean archived, Pageable page) {
@@ -40,16 +47,26 @@ public class EmployerService {
     }
 
     @Transactional
-    public Employer create(String name, String workplaceType, String city, String country, String websiteUrl) {
+    public Employer create(String name, String workplaceType, String city, String country, String websiteUrl,
+                           UUID workplaceTypeId, UUID locationId) {
         Employer employer = new Employer(name, workplaceType, city, country);
         employer.setWebsiteUrl(websiteUrl);
+        applyCatalogs(employer, workplaceTypeId, locationId);
         return employers.save(employer);
     }
 
     @Transactional
-    public Employer update(UUID id, String name, String workplaceType, String city, String country, String websiteUrl) {
+    public Employer update(UUID id, String name, String workplaceType, String city, String country, String websiteUrl,
+                           UUID workplaceTypeId, UUID locationId) {
         Employer employer = activeEmployerForUpdate(id);
+        if (workplaceTypeId == null && Objects.equals(workplaceType, employer.getWorkplaceType())) {
+            workplaceTypeId = employer.getWorkplaceTypeId();
+        }
+        if (locationId == null && Objects.equals(city, employer.getCity()) && Objects.equals(country, employer.getCountry())) {
+            locationId = employer.getLocationId();
+        }
         employer.update(name, workplaceType, city, country);
+        applyCatalogs(employer, workplaceTypeId, locationId);
         employer.setWebsiteUrl(websiteUrl);
         return employer;
     }
@@ -93,6 +110,14 @@ public class EmployerService {
     public void selectDefaultContact(UUID employerId, UUID contactId) {
         Employer employer = activeEmployerForUpdate(employerId);
         employer.selectDefaultContact(getContact(employerId, contactId).getId());
+    }
+
+    private void applyCatalogs(Employer employer, UUID workplaceTypeId, UUID locationId) {
+        CatalogEntry workplaceType = workplaceTypeId == null ? null
+                : catalogs.select(workplaceTypeId, employer.getWorkplaceTypeId(), CatalogKind.WORKPLACE_TYPE);
+        CatalogEntry location = locationId == null ? null
+                : catalogs.selectEmployerLocation(locationId, employer.getLocationId());
+        employer.setCatalogs(workplaceType, location);
     }
 
     private Employer activeEmployerForUpdate(UUID id) {

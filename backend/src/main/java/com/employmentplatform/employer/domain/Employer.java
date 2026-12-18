@@ -2,9 +2,14 @@ package com.employmentplatform.employer.domain;
 
 import java.util.UUID;
 
+import com.employmentplatform.catalog.domain.CatalogEntry;
+import com.employmentplatform.catalog.domain.CatalogKind;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.ManyToOne;
+import jakarta.persistence.JoinColumn;
 
 @Entity
 public class Employer {
@@ -27,6 +32,13 @@ public class Employer {
     @Column(nullable = false)
     private boolean archived;
 
+    @ManyToOne(fetch = FetchType.LAZY)
+    private CatalogEntry location;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "workplace_type_id")
+    private CatalogEntry workplaceTypeEntry;
+
     private UUID defaultContactId;
 
     @Column(length = 2048)
@@ -48,6 +60,19 @@ public class Employer {
         this.workplaceType = workplaceType;
         this.city = city;
         this.country = country;
+    }
+
+    public void setCatalogs(CatalogEntry workplaceType, CatalogEntry location) {
+        workplaceTypeEntry = workplaceType;
+        this.location = location;
+    }
+
+    public UUID getWorkplaceTypeId() {
+        return workplaceTypeEntry == null ? null : workplaceTypeEntry.getId();
+    }
+
+    public UUID getLocationId() {
+        return location == null ? null : location.getId();
     }
 
     public void setWebsiteUrl(String websiteUrl) {
@@ -75,15 +100,18 @@ public class Employer {
     }
 
     public String getWorkplaceType() {
-        return workplaceType;
+        return workplaceTypeEntry == null ? workplaceType : workplaceTypeEntry.getName();
     }
 
     public String getCity() {
-        return city;
+        if (location == null) {
+            return city;
+        }
+        return location.getKind() == CatalogKind.CITY ? location.getName() : null;
     }
 
     public String getCountry() {
-        return country;
+        return location == null ? country : location.countryName();
     }
 
     public boolean isArchived() {

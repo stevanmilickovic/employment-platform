@@ -3,6 +3,7 @@ package com.employmentplatform.employer.service;
 import java.util.Optional;
 import java.util.UUID;
 
+import com.employmentplatform.catalog.service.CatalogService;
 import com.employmentplatform.employer.domain.Employer;
 import com.employmentplatform.employer.domain.EmployerContact;
 import com.employmentplatform.employer.repository.EmployerContactRepository;
@@ -28,6 +29,8 @@ class EmployerServiceTest {
     private EmployerRepository employers;
     @Mock
     private EmployerContactRepository contacts;
+    @Mock
+    private CatalogService catalogs;
     @InjectMocks
     private EmployerService service;
 
