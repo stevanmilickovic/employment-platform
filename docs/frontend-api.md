@@ -1,6 +1,6 @@
 # Frontend API reference
 
-Backend version **0.1**. For business rules, see the [module documentation](modules/README.md).
+Backend version **0.2**. For business rules, see the [module documentation](modules/README.md).
 
 ## Conventions
 
@@ -10,6 +10,8 @@ Backend version **0.1**. For business rules, see the [module documentation](modu
 - Send UUIDs as strings, timestamps as ISO 8601 strings, and dates as `YYYY-MM-DD`. Enums are case-sensitive. In schemas, `?` marks optional input, `?` after a type means a nullable response value, and `[]` means an array.
 - Paged routes start at `page=0`, with `size=20` by default and a maximum of 100 unless noted. `Page<T>` returns `{content: T[], page, size, totalElements, totalPages}`. `Slice<T>` returns `{content: T[], hasNext}`.
 - Handle `400` for invalid inputs, `401` for unauthenticated sessions, `403` for denied requests including missing CSRF, `404` for missing or inaccessible records, and `409` for business-rule conflicts. Uploads can also return `413` or `415`. Use the status code even if there is no response body.
+
+Admin collection endpoints accept `sort=NEWEST|OLDEST|NAME_ASC|NAME_DESC` and default to `NEWEST`. Name sorting uses the primary display field, such as listing title, account email, or referral candidate name. Existing records without a historical creation timestamp share the migration timestamp, with ID as the stable tie-breaker.
 
 ## Session and accounts
 
@@ -62,11 +64,13 @@ Backend version **0.1**. For business rules, see the [module documentation](modu
 | `PUT /api/admin/job-listings/{id}/filled` | `{filled: boolean}` | `204` |
 | `GET /api/admin/job-positions` | — | `Position[]` |
 | `POST /api/admin/job-positions` | `{name}` | `201 Position` |
+| `GET /api/admin/catalogs` | Query `q?`, `includeRetired=false`, `page`, `size` max 50 | `{content: CatalogEntry[], page, hasNext}` |
 | `GET /api/admin/catalogs/{kind}` | Query `q?`, `parentId?`, `includeRetired=false`, `page`, `size` max 50 | `{content: CatalogEntry[], page, hasNext}` |
+| `GET /api/admin/catalogs/selection` | Query `ids` (up to 100 comma-separated UUIDs) | `CatalogEntry[]` |
 | `POST /api/admin/catalogs/{kind}` | `{name, parentId?}` | `201 CatalogEntry` |
 | `PUT /api/admin/catalogs/{kind}/{id}` | `{name, retired: boolean}` | `CatalogEntry` |
 
-- `Position = {id, name}`. `CatalogEntry = {id, name, parentId, parentName, retired, selectable}`. A city's `parentId` is its country ID. Retired entries (and cities in retired countries) stay attached to existing records.
+- `Position = {id, name}`. `CatalogEntry = {id, kind, name, parentId, parentName, retired, selectable}`. A city's `parentId` is its country ID. Retired entries (and cities in retired countries) stay attached to existing records.
 - `kind` is `JOB_POSITION`, `WORKPLACE_TYPE`, `COUNTRY`, `CITY`, `LANGUAGE`, or `SKILL`. Use catalog search for dropdowns. It ignores case and common local diacritics. Filter cities by `parentId`. Creating a city requires a country ID, and other kinds omit it.
 - `ListingInput = {positionId, locationId?, details: ListingDetails, showEmployerName?}`. Use a city as `locationId`. Without it, supply `details.city` and `details.country`. Employer name display defaults to false.
 - `ListingDetails = {title, description, headcount, city?, country?, applicationInstructions?, applicationDeadline?, startDate?, endDate?, minimumPay?, maximumPay?, currency?, payPeriod?, workingHours?, daysOff?, meals?, accommodation?}`. Headcount is a positive integer. Supply currency and pay period with any pay amount. `payPeriod` is `HOURLY`, `DAILY`, `WEEKLY`, or `MONTHLY`.
@@ -80,7 +84,7 @@ Backend version **0.1**. For business rules, see the [module documentation](modu
 | `GET /api/applications/positions` | Query `q?`, `page`, `size` max 50 | `Slice<Position>` |
 | `POST /api/applications` | Multipart `application` JSON part and `cv` file part | `201 {id}` |
 | `POST /api/applications/confirm` | `{token}` | `{id}` |
-| `GET /api/admin/applications` | Query `status?`, `listingId?`, `open?`, `page`, `size` | `Slice<Application>` |
+| `GET /api/admin/applications` | Query `q?` (name, email, or ID), `status?`, `listingId?`, `open?`, `page`, `size` | `Slice<Application>` |
 | `GET /api/admin/applications/{id}` | — | `ApplicationDetail` |
 | `GET /api/admin/applications/{id}/cv` | — | File attachment |
 | `POST /api/admin/applications/{id}/reviews` | `{status?, note?, requestDetails?}` | `204` |
@@ -107,6 +111,7 @@ Backend version **0.1**. For business rules, see the [module documentation](modu
 | `GET /api/admin/questionnaires/sections` | — | `Section[]` |
 | `POST /api/admin/questionnaires/sections` | `SectionInput` | `201 {id}` |
 | `PUT /api/admin/questionnaires/sections/{id}` | `SectionInput` | `{id}` |
+| `POST /api/admin/questionnaires/sections/editor` | `{id?, section: SectionInput, questions: {id?, question: QuestionInput}[]}` | `{id}` |
 | `GET /api/admin/questionnaires/sections/{id}/questions` | — | `Question[]` |
 | `POST /api/admin/questionnaires/sections/{id}/questions` | `QuestionInput` | `201 {id}` |
 | `PUT /api/admin/questionnaires/sections/{id}/questions/{questionId}` | `QuestionInput` | `{id}` |
@@ -118,6 +123,7 @@ Backend version **0.1**. For business rules, see the [module documentation](modu
 
 - The frontend route `/questionnaire#token=…` sends the fragment token as `X-Questionnaire-Token`. These links last 30 days. The access endpoint always accepts a valid email-shaped request and only sends a link if eligible.
 - Candidate `q` searches name, email, or ID. Position, location, and language filters are catalog UUIDs. `experience` is minimum years, and `availableBy` is a date. Filters use approved answers. A review requesting corrections requires feedback. An empty invite body `{}` requests missing questions.
+- The questionnaire editor saves the section and supplied question changes in one transaction. Send only new or edited questions. Existing questions omitted from the request stay unchanged.
 - `SectionInput = {positionId?, titleEn, titleSr, active: boolean}`. Omit the position for a common section. `Section = SectionInput + {id}`.
 - `QuestionInput = {labelEn, labelSr, kind, required: boolean, sortOrder: number, active: boolean}`. `Question = QuestionInput + {id, sectionId, versionId, version, fieldKey}`. A custom question can have a null field key.
 - `Profile = {candidate: Candidate, approvedAnswers: ApprovedAnswer[], questionnaires: Form[], applications: Application[]}`.

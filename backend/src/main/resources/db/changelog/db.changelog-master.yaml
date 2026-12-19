@@ -26,3 +26,6 @@ databaseChangeLog:
   - include:
       file: 0.1/009-create-referrals.sql
       relativeToChangelogFile: true
+  - include:
+      file: 0.2/001-add-admin-creation-dates.sql
+      relativeToChangelogFile: true

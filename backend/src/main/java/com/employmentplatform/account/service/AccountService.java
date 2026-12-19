@@ -1,6 +1,8 @@
 package com.employmentplatform.account.service;
 
 import java.nio.charset.StandardCharsets;
+import org.springframework.data.domain.Sort;
+
 import java.util.List;
 import java.util.Locale;
 import java.util.UUID;
@@ -61,8 +63,8 @@ public class AccountService {
     }
 
     @Transactional(readOnly = true)
-    public List<UserAccount> listAdmins() {
-        return accounts.findAllByRoleOrderByEmail(AccountRole.ADMIN);
+    public List<UserAccount> listAdmins(Sort sort) {
+        return accounts.findAllByRole(AccountRole.ADMIN, sort);
     }
 
     public static String normalizeEmail(String email) {

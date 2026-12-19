@@ -11,6 +11,7 @@ import com.employmentplatform.application.domain.ApplicationStatus;
 import com.employmentplatform.application.service.ApplicationEmailService;
 import com.employmentplatform.application.service.ApplicationService;
 import com.employmentplatform.candidate.service.QuestionnaireService;
+import com.employmentplatform.shared.AdminOrder;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
@@ -47,12 +48,14 @@ public class AdminApplicationResource {
     }
 
     @GetMapping
-    public ApplicationPage search(@RequestParam(required = false) ApplicationStatus status,
+    public ApplicationPage search(@RequestParam(defaultValue = "") @Size(max = 254) String q,
+                                  @RequestParam(required = false) ApplicationStatus status,
                                   @RequestParam(required = false) UUID listingId,
                                   @RequestParam(required = false) Boolean open,
-                                  @RequestParam(defaultValue = "0") @Min(0) int page,
+                                  @RequestParam(defaultValue = "NEWEST") AdminOrder sort,
+                                @RequestParam(defaultValue = "0") @Min(0) int page,
                                   @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size) {
-        List<Application> results = applications.search(status, listingId, open, size + 1, (long) page * size);
+        List<Application> results = applications.search(q, status, listingId, open, sort, size + 1, (long) page * size);
         return new ApplicationPage(results.stream().limit(size).toList(), results.size() > size);
     }
 

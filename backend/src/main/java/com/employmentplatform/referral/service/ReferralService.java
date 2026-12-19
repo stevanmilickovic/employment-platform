@@ -35,6 +35,7 @@ import com.employmentplatform.referral.domain.ReferralRecords.ReplyStatus;
 import com.employmentplatform.referral.domain.ReferralRecords.Side;
 import com.employmentplatform.referral.domain.ReferralRecords.Source;
 import com.employmentplatform.referral.repository.ReferralRepository;
+import com.employmentplatform.shared.AdminOrder;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -66,8 +67,8 @@ public class ReferralService {
     }
 
     public QueuePage search(String query, UUID agentId, UUID employerId, UUID candidateId, Outcome outcome, Boolean attention,
-                            String delivery, int page, int size) {
-        List<QueueRow> rows = referrals.search(query.strip(), agentId, employerId, candidateId, outcome, attention, delivery,
+                            String delivery, AdminOrder sort, int page, int size) {
+        List<QueueRow> rows = referrals.search(query.strip(), agentId, employerId, candidateId, outcome, attention, delivery, sort,
                 size + 1, (long) page * size);
         return new QueuePage(rows.stream().limit(size).map(row -> new QueueItem(row, row.comparison())).toList(), rows.size() > size);
     }

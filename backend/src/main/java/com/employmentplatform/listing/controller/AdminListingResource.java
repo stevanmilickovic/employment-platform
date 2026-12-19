@@ -8,6 +8,7 @@ import com.employmentplatform.listing.dto.ListingPage;
 import com.employmentplatform.listing.dto.ListingViews.AdminListing;
 import com.employmentplatform.listing.dto.ListingViews.Position;
 import com.employmentplatform.listing.service.ListingService;
+import com.employmentplatform.shared.AdminOrder;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
@@ -15,7 +16,6 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 import org.springframework.data.domain.PageRequest;
-import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.util.StringUtils;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -51,11 +51,12 @@ public class AdminListingResource {
 
     @GetMapping("/job-listings")
     public ListingPage<AdminListing> search(@RequestParam(defaultValue = "") @Size(max = 200) String title,
+                                    @RequestParam(defaultValue = "NEWEST") AdminOrder sort,
                                            @RequestParam(required = false) Boolean filled,
                                            @RequestParam(defaultValue = "0") @Min(0) @Max(20_000_000) int page,
                                            @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size) {
         return ListingPage.from(listings.search(title, filled, PageRequest.of(page, size,
-                Sort.by(Sort.Order.desc("createdAt"), Sort.Order.asc("id")))));
+                sort.by("createdAt", "details.title"))));
     }
 
     @GetMapping("/job-listings/{id}")

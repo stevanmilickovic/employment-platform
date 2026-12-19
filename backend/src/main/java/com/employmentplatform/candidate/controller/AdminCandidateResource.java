@@ -11,6 +11,7 @@ import com.employmentplatform.candidate.domain.QuestionnaireRecords.Candidate;
 import com.employmentplatform.candidate.domain.QuestionnaireRecords.Detail;
 import com.employmentplatform.candidate.domain.QuestionnaireRecords.Profile;
 import com.employmentplatform.candidate.service.QuestionnaireService;
+import com.employmentplatform.shared.AdminOrder;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
@@ -45,10 +46,11 @@ public class AdminCandidateResource {
                                 @RequestParam(required = false) UUID language,
                                 @RequestParam(required = false) @Min(0) @Max(999) Integer experience,
                                 @RequestParam(required = false) LocalDate availableBy,
+                                @RequestParam(defaultValue = "NEWEST") AdminOrder sort,
                                 @RequestParam(defaultValue = "0") @Min(0) int page,
                                 @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size) {
         List<Candidate> candidates = questionnaires.search(q, position, location, language, experience, availableBy,
-                size + 1, (long) page * size);
+                sort, size + 1, (long) page * size);
         return new CandidatePage(candidates.stream().limit(size).toList(), candidates.size() > size);
     }
 

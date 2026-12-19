@@ -18,6 +18,7 @@ import com.employmentplatform.catalog.service.CatalogService;
 import com.employmentplatform.employer.repository.EmployerRepository;
 import com.employmentplatform.listing.domain.JobListing;
 import com.employmentplatform.listing.repository.JobListingRepository;
+import com.employmentplatform.shared.AdminOrder;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -98,8 +99,8 @@ public class ApplicationService {
         return new Submission(id, receipt);
     }
 
-    public List<Application> search(ApplicationStatus status, UUID listingId, Boolean open, int limit, long offset) {
-        return applications.search(status == null ? null : status.name(), listingId, open, limit, offset);
+    public List<Application> search(String query, ApplicationStatus status, UUID listingId, Boolean open, AdminOrder sort, int limit, long offset) {
+        return applications.search(query.strip(), status == null ? null : status.name(), listingId, open, sort, limit, offset);
     }
 
     public Details get(UUID id) {

@@ -26,6 +26,7 @@ import com.employmentplatform.candidate.repository.QuestionnaireRepository;
 import com.employmentplatform.catalog.domain.CatalogKind;
 import com.employmentplatform.catalog.service.CatalogService;
 import com.employmentplatform.listing.domain.PayPeriod;
+import com.employmentplatform.shared.AdminOrder;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -63,9 +64,9 @@ public class QuestionnaireService {
     }
 
     public List<Candidate> search(String query, UUID position, UUID location, UUID language, Integer experience,
-                                  LocalDate availableBy, int limit, long offset) {
+                                  LocalDate availableBy, AdminOrder sort, int limit, long offset) {
         return questionnaires.search(query.strip(), position, location, language, experience,
-                availableBy == null ? null : availableBy.toString(), limit, offset);
+                availableBy == null ? null : availableBy.toString(), sort, limit, offset);
     }
 
     public Detail detail(UUID candidateId, UUID formId) {

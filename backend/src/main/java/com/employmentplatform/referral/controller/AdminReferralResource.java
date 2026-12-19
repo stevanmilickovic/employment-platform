@@ -16,6 +16,7 @@ import com.employmentplatform.referral.domain.ReferralRecords.Side;
 import com.employmentplatform.referral.domain.ReferralRecords.Source;
 import com.employmentplatform.referral.service.ReferralDelivery;
 import com.employmentplatform.referral.service.ReferralService;
+import com.employmentplatform.shared.AdminOrder;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Digits;
 import jakarta.validation.constraints.Max;
@@ -54,9 +55,10 @@ public class AdminReferralResource {
                             @RequestParam(required = false) UUID candidateId, @RequestParam(required = false) Outcome outcome,
                             @RequestParam(required = false) Boolean attention,
                             @RequestParam(required = false) @Pattern(regexp = "DRAFT|PENDING|SENT|FAILED") String deliveryStatus,
-                            @RequestParam(defaultValue = "0") @Min(0) int page,
+                            @RequestParam(defaultValue = "NEWEST") AdminOrder sort,
+                                @RequestParam(defaultValue = "0") @Min(0) int page,
                             @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size) {
-        return referrals.search(q, agentId, employerId, candidateId, outcome, attention, deliveryStatus, page, size);
+        return referrals.search(q, agentId, employerId, candidateId, outcome, attention, deliveryStatus, sort, page, size);
     }
 
     @GetMapping("/{id}")

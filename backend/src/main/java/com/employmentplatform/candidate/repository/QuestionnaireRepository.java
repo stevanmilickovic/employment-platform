@@ -11,6 +11,7 @@ import com.employmentplatform.candidate.domain.QuestionnaireRecords.Item;
 import com.employmentplatform.candidate.domain.QuestionnaireRecords.Question;
 import com.employmentplatform.candidate.domain.QuestionnaireRecords.Section;
 import com.employmentplatform.candidate.domain.QuestionKind;
+import com.employmentplatform.shared.AdminOrder;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 
@@ -30,8 +31,9 @@ public class QuestionnaireRepository {
         this.jdbc = jdbc;
     }
 
-    public List<Section> sections() {
-        return jdbc.sql("SELECT * FROM questionnaire_section ORDER BY title_en, id").query(Section.class).list();
+    public List<Section> sections(AdminOrder sort) {
+        return jdbc.sql("SELECT id, position_id, title_en, title_sr, active FROM questionnaire_section ORDER BY "
+                + sort.sql("created_at", "title_en", "id")).query(Section.class).list();
     }
 
     public List<Question> questions(UUID sectionId) {
@@ -81,7 +83,7 @@ public class QuestionnaireRepository {
     }
 
     public List<Candidate> search(String query, UUID position, UUID location, UUID language, Integer experience,
-                                  String availableBy, int limit, long offset) {
+                                  String availableBy, AdminOrder sort, int limit, long offset) {
         return jdbc.sql("""
                 SELECT c.id, c.name, c.email FROM candidate c
                 WHERE (:q = '' OR strpos(lower(c.name), lower(:q)) > 0
@@ -103,8 +105,8 @@ public class QuestionnaireRepository {
                     SELECT 1 FROM candidate_approved_answer a JOIN questionnaire_question q ON q.id = a.question_id
                     WHERE a.candidate_id = c.id AND q.field_key = 'availability'
                       AND a.answer->>0 <> 'unsure' AND a.answer->>0 <= :availableBy))
-                ORDER BY c.name, c.id LIMIT :limit OFFSET :offset
-                """).param("q", query).param("position", string(position)).param("location", string(location))
+                ORDER BY %s LIMIT :limit OFFSET :offset
+                """.formatted(sort.sql("c.created_at", "c.name", "c.id"))).param("q", query).param("position", string(position)).param("location", string(location))
                 .param("language", string(language)).param("experience", experience).param("availableBy", availableBy)
                 .param("limit", limit).param("offset", offset).query(Candidate.class).list();
     }

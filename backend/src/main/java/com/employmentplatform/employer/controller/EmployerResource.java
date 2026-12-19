@@ -9,6 +9,7 @@ import com.employmentplatform.employer.dto.EmployerContactResponse;
 import com.employmentplatform.employer.dto.EmployerResponse;
 import com.employmentplatform.employer.mapper.EmployerMapper;
 import com.employmentplatform.employer.service.EmployerService;
+import com.employmentplatform.shared.AdminOrder;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.Email;
@@ -47,10 +48,11 @@ public class EmployerResource {
 
     @GetMapping
     public EmployerPage search(@RequestParam(defaultValue = "") @Size(max = 200) String name,
+                                    @RequestParam(defaultValue = "NEWEST") AdminOrder sort,
                                @RequestParam(defaultValue = "false") boolean archived,
                                @RequestParam(defaultValue = "0") @Min(0) @Max(20_000_000) int page,
                                @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size) {
-        return toPage(employers.search(name, archived, PageRequest.of(page, size, EMPLOYER_ORDER)));
+        return toPage(employers.search(name, archived, PageRequest.of(page, size, sort.by("createdAt", "name"))));
     }
 
     @GetMapping("/possible-duplicates")

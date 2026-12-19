@@ -13,6 +13,7 @@ import com.employmentplatform.application.domain.ApplicationRecords.Position;
 import com.employmentplatform.application.domain.ApplicationRecords.PriorApplication;
 import com.employmentplatform.application.domain.ApplicationRecords.Review;
 import com.employmentplatform.application.domain.ApplicationStatus;
+import com.employmentplatform.shared.AdminOrder;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 
@@ -42,15 +43,16 @@ public class ApplicationRepository {
         }
     }
 
-    public List<Application> search(String status, UUID listingId, Boolean open, int limit, long offset) {
+    public List<Application> search(String query, String status, UUID listingId, Boolean open, AdminOrder sort, int limit, long offset) {
         return jdbc.sql("""
                 SELECT * FROM job_application
                 WHERE status = coalesce(:status, status) AND (status <> 'PENDING_CONFIRMATION' OR :status = 'PENDING_CONFIRMATION')
+                  AND (:q = '' OR strpos(lower(name), lower(:q)) > 0 OR strpos(lower(email), lower(:q)) > 0 OR id::text = :q)
                   AND (CAST(:listingId AS uuid) IS NULL OR listing_id = :listingId)
                   AND (CAST(:open AS boolean) IS NULL OR (listing_id IS NULL) = :open)
-                ORDER BY submitted_at DESC, id
+                ORDER BY %s
                 LIMIT :limit OFFSET :offset
-                """).param("status", status).param("listingId", listingId).param("open", open)
+                """.formatted(sort.sql("submitted_at", "name", "id"))).param("q", query).param("status", status).param("listingId", listingId).param("open", open)
                 .param("limit", limit).param("offset", offset).query(Application.class).list();
     }
 

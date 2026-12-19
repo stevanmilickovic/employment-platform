@@ -1,5 +1,7 @@
 package com.employmentplatform.catalog.repository;
 
+import java.util.Collection;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -19,7 +21,7 @@ public interface CatalogRepository extends JpaRepository<CatalogEntry, UUID> {
     @EntityGraph(attributePaths = "parent")
     @Query("""
             select entry from CatalogEntry entry left join entry.parent parent
-            where entry.kind = :kind
+            where (:kind is null or entry.kind = :kind)
               and (:includeRetired = true or (entry.retired = false and (parent is null or parent.retired = false)))
               and (parent.id is not distinct from coalesce(:parentId, parent.id))
               and (:name = '' or locate(
@@ -30,6 +32,9 @@ public interface CatalogRepository extends JpaRepository<CatalogEntry, UUID> {
     Slice<CatalogEntry> search(@Param("kind") CatalogKind kind, @Param("name") String name,
                                @Param("parentId") UUID parentId, @Param("includeRetired") boolean includeRetired,
                                Pageable page);
+
+    @EntityGraph(attributePaths = "parent")
+    List<CatalogEntry> findByIdIn(Collection<UUID> ids);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select entry from CatalogEntry entry where entry.id = :id and entry.kind = :kind")

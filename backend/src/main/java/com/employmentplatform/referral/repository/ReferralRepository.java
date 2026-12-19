@@ -20,6 +20,7 @@ import com.employmentplatform.referral.domain.ReferralRecords.Reply;
 import com.employmentplatform.referral.domain.ReferralRecords.ReplyStatus;
 import com.employmentplatform.referral.domain.ReferralRecords.Side;
 import com.employmentplatform.referral.domain.ReferralRecords.Source;
+import com.employmentplatform.shared.AdminOrder;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 
@@ -33,7 +34,7 @@ public class ReferralRepository {
     }
 
     public List<QueueRow> search(String query, UUID agentId, UUID employerId, UUID candidateId, Outcome outcome, Boolean attention,
-                                 String delivery, int limit, long offset) {
+                                 String delivery, AdminOrder sort, int limit, long offset) {
         return jdbc.sql("""
                 WITH queue AS (
                     SELECT r.id, r.candidate_id, r.candidate_name, r.employer_id, r.employer_name, r.listing_id,
@@ -63,8 +64,8 @@ public class ReferralRepository {
                 SELECT * FROM queue
                 WHERE needs_attention = coalesce(:attention, needs_attention)
                   AND delivery_status = coalesce(:delivery, delivery_status)
-                ORDER BY created_at DESC, id LIMIT :limit OFFSET :offset
-                """).param("query", query).param("agentId", agentId).param("employerId", employerId).param("candidateId", candidateId)
+                ORDER BY %s LIMIT :limit OFFSET :offset
+                """.formatted(sort.sql("created_at", "candidate_name", "id"))).param("query", query).param("agentId", agentId).param("employerId", employerId).param("candidateId", candidateId)
                 .param("outcome", outcome == null ? null : outcome.name()).param("attention", attention)
                 .param("delivery", delivery).param("limit", limit).param("offset", offset).query(QueueRow.class).list();
     }

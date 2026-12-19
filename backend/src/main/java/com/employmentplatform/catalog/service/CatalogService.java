@@ -28,6 +28,10 @@ public class CatalogService {
         return entries.search(kind, name.strip(), parentId, includeRetired, page).map(Entry::from);
     }
 
+    public List<Entry> selection(List<UUID> ids) {
+        return entries.findByIdIn(ids).stream().map(Entry::from).toList();
+    }
+
     @Transactional
     public Entry create(CatalogKind kind, String name, UUID parentId) {
         if ((kind == CatalogKind.CITY) != (parentId != null)) {
@@ -98,11 +102,11 @@ public class CatalogService {
         return new ResponseStatusException(HttpStatus.NOT_FOUND, "Catalog entry not found");
     }
 
-    public record Entry(UUID id, String name, UUID parentId, String parentName, boolean retired, boolean selectable) {
+    public record Entry(UUID id, CatalogKind kind, String name, UUID parentId, String parentName, boolean retired, boolean selectable) {
 
         private static Entry from(CatalogEntry entry) {
             CatalogEntry parent = entry.getParent();
-            return new Entry(entry.getId(), entry.getName(), parent == null ? null : parent.getId(),
+            return new Entry(entry.getId(), entry.getKind(), entry.getName(), parent == null ? null : parent.getId(),
                     parent == null ? null : parent.getName(), entry.isRetired(), entry.isSelectable());
         }
     }

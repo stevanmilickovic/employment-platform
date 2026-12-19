@@ -1,5 +1,6 @@
 package com.employmentplatform.employer.domain;
 
+import java.time.Instant;
 import java.util.UUID;
 
 import com.employmentplatform.catalog.domain.CatalogEntry;
@@ -13,6 +14,9 @@ import jakarta.persistence.JoinColumn;
 
 @Entity
 public class Employer {
+
+    @Column(nullable = false, insertable = false, updatable = false)
+    private Instant createdAt;
 
     @Id
     private UUID id;

@@ -7,6 +7,8 @@ import com.employmentplatform.candidate.domain.QuestionKind;
 import com.employmentplatform.candidate.domain.QuestionnaireRecords.Question;
 import com.employmentplatform.candidate.domain.QuestionnaireRecords.Section;
 import com.employmentplatform.candidate.service.QuestionnaireSettings;
+import com.employmentplatform.candidate.service.QuestionnaireSettings.QuestionEdit;
+import com.employmentplatform.shared.AdminOrder;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
@@ -18,6 +20,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
@@ -33,8 +36,8 @@ public class QuestionnaireSettingsResource {
     }
 
     @GetMapping
-    public List<Section> sections() {
-        return settings.sections();
+    public List<Section> sections(@RequestParam(defaultValue = "NEWEST") AdminOrder sort) {
+        return settings.sections(sort);
     }
 
     @PostMapping
@@ -46,6 +49,14 @@ public class QuestionnaireSettingsResource {
     @PutMapping("/{id}")
     public Saved updateSection(@PathVariable UUID id, @Valid @RequestBody SectionInput input) {
         return saveSection(id, input);
+    }
+
+    @PostMapping("/editor")
+    public Saved saveEditor(@Valid @RequestBody EditorInput request) {
+        SectionInput section = request.section();
+        List<QuestionEdit> changes = request.questions().stream().map(QuestionChange::toEdit).toList();
+        return new Saved(settings.saveEditor(request.id(), section.positionId(), section.titleEn(), section.titleSr(),
+                section.active(), changes));
     }
 
     @GetMapping("/{id}/questions")
@@ -71,6 +82,17 @@ public class QuestionnaireSettingsResource {
     private Saved saveQuestion(UUID id, UUID questionId, QuestionInput input) {
         return new Saved(settings.saveQuestion(id, questionId, input.labelEn(), input.labelSr(), input.kind(),
                 input.required(), input.sortOrder(), input.active()));
+    }
+
+    public record EditorInput(UUID id, @NotNull @Valid SectionInput section,
+                              @NotNull List<@NotNull @Valid QuestionChange> questions) {
+    }
+
+    public record QuestionChange(UUID id, @NotNull @Valid QuestionInput question) {
+        QuestionEdit toEdit() {
+            return new QuestionEdit(id, question.labelEn(), question.labelSr(), question.kind(), question.required(),
+                    question.sortOrder(), question.active());
+        }
     }
 
     public record Saved(UUID id) {

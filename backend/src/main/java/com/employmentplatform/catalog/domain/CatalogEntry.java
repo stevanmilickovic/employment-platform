@@ -1,5 +1,6 @@
 package com.employmentplatform.catalog.domain;
 
+import java.time.Instant;
 import java.util.UUID;
 
 import jakarta.persistence.Column;
@@ -13,6 +14,9 @@ import jakarta.persistence.ManyToOne;
 
 @Entity
 public class CatalogEntry {
+
+    @Column(nullable = false, insertable = false, updatable = false)
+    private Instant createdAt;
 
     @Id
     private UUID id;
