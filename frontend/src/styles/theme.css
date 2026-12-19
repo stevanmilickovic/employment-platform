@@ -1,27 +1,40 @@
 :root {
   --brand-main: #6eb9eb;
   --brand-accent: #c6fc76;
-  --brand-light: #e8f4fc;
-  --brand-dark: #213847;
+  --brand-light: #e2f1fd;
+  --brand-dark: #192e43;
+  --action: #1266a4;
+  --action-hover: #10588e;
+  --text-body: #374c60;
+  --text-muted: #50647a;
+  --text-placeholder: #617288;
+  --canvas: #f5f7fa;
   --surface: #ffffff;
-  --border-control: #647f90;
+  --surface-subtle: #f0f4f8;
+  --border-subtle: #dfe6ee;
+  --border-control: #8392a3;
   --border-error: #ab3030;
-  --radius-card: 2rem;
-  --radius-field: 1rem;
+  --radius-card: 1.125rem;
+  --radius-field: .625rem;
   --radius-pill: 999px;
-  --shadow-raised: 0 2px 5px rgb(33 56 71 / .09), 0 8px 20px rgb(33 56 71 / .14);
+  --shadow-selection: 0 1px 4px rgb(21 49 78 / .15);
+  --shadow-card: 0 0 0 1px var(--border-subtle), 0 1px 3px rgb(25 51 80 / .05), 0 6px 20px rgb(25 51 80 / .035);
+  --shadow-raised: 0 2px 5px rgb(25 46 67 / .08), 0 8px 20px rgb(25 46 67 / .12);
   --motion-fast: 160ms;
   --motion-enter: 240ms;
   --ease-out: cubic-bezier(.2, .75, .3, 1);
-  color: var(--brand-dark);
-  background: var(--brand-light);
-  font-family: "Avenir Next", system-ui, sans-serif;
+  color: var(--text-body);
+  background: var(--canvas);
+  font-family: "Avenir Next", "Segoe UI", Arial, sans-serif;
 }
 
 *, *::before, *::after { box-sizing: border-box; }
 body { margin: 0; line-height: 1.55; }
+h1, h2, h3 { color: var(--brand-dark); }
+h1 { font-size: 1.75rem; letter-spacing: -.025em; }
 button, input { font: inherit; }
-:focus-visible { outline: 3px solid var(--brand-dark); outline-offset: 4px; }
+::placeholder { color: var(--text-placeholder); opacity: 1; }
+:focus-visible { outline: 2px solid var(--action); outline-offset: 2px; }
 
 @view-transition { navigation: auto; }
 

@@ -13,7 +13,7 @@ const { type = 'button', ...attributes } = Astro.props;
     padding: .65rem 1.35rem;
     border: 0;
     border-radius: var(--radius-pill);
-    background: var(--brand-dark);
+    background: var(--action);
     color: var(--surface);
     font-weight: 700;
     cursor: pointer;
@@ -21,7 +21,7 @@ const { type = 'button', ...attributes } = Astro.props;
       transform var(--motion-fast) var(--ease-out);
   }
 
-  button:enabled:hover { background: var(--brand-accent); color: var(--brand-dark); }
+  button:enabled:hover { background: var(--action-hover); }
   button:enabled:active { transform: scale(.97); }
   button:disabled { opacity: .55; cursor: default; }
 

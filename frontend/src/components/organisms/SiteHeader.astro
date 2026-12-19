@@ -19,13 +19,24 @@ import SiteNavigation from '../molecules/SiteNavigation.astro';
     grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
     align-items: center;
     gap: .5rem;
-    padding: 1rem clamp(1rem, 4vw, 2.5rem);
+    padding: .85rem clamp(1rem, 4vw, 2.5rem);
+    background: var(--surface);
+    border-bottom: 1px solid var(--border-subtle);
   }
 
   img {
     display: block;
-    width: clamp(5.85rem, 14.3vw, 8.775rem);
+    width: 8.25rem;
     max-width: 100%;
     height: auto;
+  }
+
+  @media (max-width: 40rem) {
+    header { grid-template-columns: 1fr auto; gap: .75rem; }
+    header :global([data-site-navigation]) {
+      grid-row: 2;
+      grid-column: 1 / -1;
+      justify-self: center;
+    }
   }
 </style>

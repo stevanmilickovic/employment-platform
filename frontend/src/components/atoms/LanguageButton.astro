@@ -44,8 +44,7 @@
     justify-self: end;
     padding: .2rem;
     border-radius: var(--radius-pill);
-    background: var(--surface);
-    box-shadow: var(--shadow-raised);
+    background: var(--surface-subtle);
   }
 
   .language-menu::before {
@@ -55,7 +54,8 @@
     inset-inline-start: .2rem;
     width: calc(50% - .2rem);
     border-radius: var(--radius-pill);
-    background: var(--brand-main);
+    background: var(--surface);
+    box-shadow: var(--shadow-selection);
     content: '';
     transition: translate var(--motion-enter) var(--ease-out);
   }
@@ -66,13 +66,13 @@
     border-radius: var(--radius-pill);
     padding: .35rem clamp(.35rem, 1vw, .65rem);
     background: transparent;
-    color: var(--brand-dark);
+    color: var(--text-muted);
     font: inherit;
     font-size: .82rem;
-    font-weight: 750;
+    font-weight: 600;
     cursor: pointer;
     transition: background var(--motion-fast);
   }
-  button[aria-pressed="false"]:hover { background: var(--brand-light); }
-  button:active { background: var(--brand-accent); }
+  button[aria-pressed="true"] { color: var(--action); }
+  button[aria-pressed="false"]:hover, button:active { background: var(--brand-light); }
 </style>

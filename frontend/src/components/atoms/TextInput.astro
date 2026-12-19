@@ -18,7 +18,7 @@ const { type = "text", ...attributes } = Astro.props;
     transition: border-color var(--motion-fast), background var(--motion-fast);
   }
 
-  input:enabled:hover, input:focus { border-color: var(--brand-dark); }
-  input:disabled { background: var(--brand-light); }
+  input:enabled:hover, input:focus { border-color: var(--action); }
+  input:disabled { background: var(--surface-subtle); }
   input:user-invalid, input[aria-invalid="true"] { border-color: var(--border-error); }
 </style>
