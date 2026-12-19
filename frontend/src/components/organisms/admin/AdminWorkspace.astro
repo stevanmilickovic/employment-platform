@@ -1,0 +1,705 @@
+<admin-workspace data-admin-workspace hidden></admin-workspace>
+
+<script>
+  import { api, query, rows } from '../../../lib/admin-api';
+  import { button, control, element } from '../../../lib/admin-controls';
+  import { catalogTypes, format, tables, type Section } from '../../../lib/admin-tables';
+  import { translate as t } from '../../../lib/language';
+
+  class AdminWorkspace extends HTMLElement {
+    connectedCallback() {
+      void this.mount();
+    }
+
+    async mount() {
+      try {
+        const account = await api<{ authorities: string[] }>('/auth/me');
+        if (!this.isConnected) return;
+        if (!account.authorities.includes('ROLE_ADMIN')) {
+          location.replace('/');
+          return;
+        }
+      } catch {
+        if (!this.isConnected) return;
+        this.replaceChildren(element('p', t('Administration is unavailable.', 'Administracija nije dostupna.')));
+        this.hidden = false;
+        return;
+      }
+
+      const sidebar = element('nav', '', 'admin-sidebar');
+      const selection = element('span', '', 'admin-sidebar-selection');
+      selection.setAttribute('aria-hidden', 'true');
+      const panel = element('section', '', 'admin-panel');
+      const panelBody = element('div', '', 'admin-panel-body');
+      const toolbar = element('div', '', 'admin-toolbar');
+      const filters = element('form', '', 'admin-filters');
+      const types = element('div', '', 'admin-types');
+      const table = element('div', '', 'admin-table');
+      const content = element('div', '', 'admin-content');
+      const loader = element('div', '', 'admin-loader');
+      loader.hidden = true;
+      loader.setAttribute('role', 'status');
+      loader.append(element('span', '', 'admin-spinner'), element('span'));
+      const paging = element('div', '', 'admin-paging');
+      const feedback = element('p', '', 'admin-feedback');
+      const dialogs = element('div');
+      feedback.setAttribute('role', 'status');
+      content.append(feedback, table, paging);
+      panelBody.append(toolbar, types, filters, content);
+      panel.append(panelBody, loader);
+      this.replaceChildren(sidebar, panel, dialogs);
+      this.hidden = false;
+
+      let section: Section = 'applications';
+      let page = 0;
+      let request = 0;
+      let filterValues: Record<string, string> = {};
+      let definitions = tables(dialogs);
+      let busy = false;
+      let resize: Animation | undefined;
+      let slide: Animation | undefined;
+
+      const moveSelection = () => {
+        const current = sidebar.querySelector<HTMLButtonElement>('button[aria-pressed="true"]');
+        if (!current) return;
+        const rail = sidebar.getBoundingClientRect();
+        const tab = current.getBoundingClientRect();
+        const top = tab.top - rail.top;
+        const bottom = top + tab.height;
+        selection.style.setProperty('--tab-x', (tab.left - rail.left + sidebar.scrollLeft) + 'px');
+        this.style.setProperty('--tab-y', top + 'px');
+        selection.style.setProperty('--tab-width', tab.width + 'px');
+        this.style.setProperty('--tab-height', tab.height + 'px');
+        panel.toggleAttribute('data-joined-at-top', current === sidebar.querySelector('button'));
+        const cornerRadius = Number.parseFloat(getComputedStyle(panel).borderBottomRightRadius);
+        panel.toggleAttribute('data-joined-at-bottom', panelBody.getBoundingClientRect().height - bottom < cornerRadius);
+      };
+
+      const report = (error: unknown) => { feedback.textContent = (error as Error).message; };
+      const run = async (action: () => Promise<void>) => {
+        if (busy) return;
+        busy = true;
+        feedback.textContent = '';
+        try { await action(); }
+        catch (error) { report(error); }
+        finally { busy = false; }
+      };
+
+      const load = async (direction = 0, previousHeight = panel.getBoundingClientRect().height) => {
+        const current = ++request;
+        const definition = definitions[section];
+        const path = definition.path + (section === 'catalogs' && dialogs.dataset.catalogKind ? '/' + dialogs.dataset.catalogKind : '');
+        const motion = getComputedStyle(panel);
+        const duration = Number.parseFloat(motion.getPropertyValue('--motion-enter'));
+        const easing = motion.getPropertyValue('--ease-out').trim();
+        resize?.cancel();
+        panel.removeAttribute('data-resizing');
+        slide?.cancel();
+        loader.lastElementChild!.textContent = t('Loading…', 'Učitavanje…');
+        loader.style.top = (content.offsetTop + 24) + 'px';
+        loader.hidden = false;
+        panel.setAttribute('aria-busy', 'true');
+        content.inert = true;
+        feedback.textContent = '';
+        if (direction && duration) {
+          slide = content.animate([{ opacity: 1 }, { opacity: .22, translate: `0 ${-direction * 18}px` }],
+            { duration: duration / 2, easing, fill: 'forwards' });
+        }
+        try {
+          const result = await rows(query(path, { ...filterValues, page, size: 20 }));
+          if (current !== request || !this.isConnected) return;
+          if (slide && direction) await slide.finished.catch(() => {});
+          if (current !== request || !this.isConnected) return;
+          if (!result.content.length && page > 0) { page--; void load(); return; }
+          slide?.cancel();
+          table.replaceChildren();
+          paging.replaceChildren();
+          feedback.textContent = result.content.length ? '' : t('No records found.', 'Nema zapisa.');
+          const grid = element('table');
+          grid.setAttribute('aria-label', definition.label);
+          const heading = grid.createTHead().insertRow();
+          for (const column of definition.columns) {
+            const th = element('th', column.label);
+            th.scope = 'col';
+            heading.append(th);
+          }
+          const actionHeading = element('th', t('Actions', 'Radnje'));
+          actionHeading.scope = 'col';
+          heading.append(actionHeading);
+          const body = grid.createTBody();
+          for (const row of result.content) {
+            const tr = body.insertRow();
+            for (const column of definition.columns) tr.insertCell().textContent = format(column.read(row));
+            tr.insertCell().append(button(t('Open', 'Otvori'), () => { void run(() => definition.open(row)); }));
+          }
+          if (result.content.length) table.append(grid);
+
+          paging.hidden = !definition.paged;
+          if (definition.paged) {
+            const previous = button(t('Previous', 'Prethodna'), () => { page--; void load(); });
+            const next = button(t('Next', 'Sljedeća'), () => { page++; void load(); });
+            previous.disabled = page === 0;
+            next.disabled = !(result.hasNext ?? (page + 1 < (result.totalPages ?? 1)));
+            const count = result.totalPages ? ` / ${result.totalPages}` : '';
+            paging.append(previous, element('span', `${t('Page', 'Strana')} ${page + 1}${count}`), next);
+          }
+        } catch (error) {
+          if (current !== request) return;
+          slide?.cancel();
+          table.replaceChildren();
+          paging.replaceChildren();
+          paging.hidden = true;
+          report(error);
+        }
+        if (current !== request) return;
+        loader.hidden = true;
+        panel.setAttribute('aria-busy', 'false');
+        content.inert = false;
+        const nextHeight = panel.getBoundingClientRect().height;
+        if (duration && Math.abs(previousHeight - nextHeight) > 1) {
+          panel.setAttribute('data-resizing', '');
+          const animation = panel.animate([{ height: previousHeight + 'px' }, { height: nextHeight + 'px' }], { duration, easing });
+          resize = animation;
+          void animation.finished.catch(() => {}).then(() => {
+            if (resize === animation) panel.removeAttribute('data-resizing');
+          });
+        }
+        if (direction && duration) {
+          slide = content.animate([{ opacity: 0, translate: `0 ${direction * 20}px` },
+            { opacity: 1, translate: '0 0' }], { duration, easing });
+        }
+      };
+
+      function setTypePills() {
+        types.hidden = section !== 'catalogs';
+        if (types.hidden) return;
+        types.setAttribute('role', 'group');
+        types.setAttribute('aria-label', t('Catalog type', 'Vrsta šifrarnika'));
+        const options = Object.entries({ '': t('All', 'Sve'), ...catalogTypes() });
+        types.style.setProperty('--types-count', String(options.length));
+        const highlight = element('span', '', 'admin-type-highlight');
+        highlight.setAttribute('aria-hidden', 'true');
+        types.replaceChildren(highlight, ...options.map(([kind, label], index) => {
+          const pill = button(label, () => {
+            if (kind) dialogs.dataset.catalogKind = kind;
+            else delete dialogs.dataset.catalogKind;
+            types.style.setProperty('--type-index', String(index));
+            for (const control of types.querySelectorAll('button')) {
+              control.setAttribute('aria-pressed', String(control === pill));
+            }
+            page = 0;
+            void load();
+          });
+          const selected = (dialogs.dataset.catalogKind ?? '') === kind;
+          pill.setAttribute('aria-pressed', String(selected));
+          if (selected) types.style.setProperty('--type-index', String(index));
+          return pill;
+        }));
+      }
+
+      function render(direction = 0, previousHeight = panel.getBoundingClientRect().height) {
+        definitions = tables(dialogs);
+        sidebar.setAttribute('aria-label', t('Administration sections', 'Administrativne cjeline'));
+        const definition = definitions[section];
+        sidebar.replaceChildren(selection, ...Object.entries(definitions).map(([key, config], index, entries) => {
+          const tab = button(config.label, () => {
+            if (key === section) return;
+            const previous = entries.findIndex(([name]) => name === section);
+            const height = panel.getBoundingClientRect().height;
+            section = key as Section;
+            page = 0;
+            filterValues = {};
+            render(index > previous ? 1 : -1, height);
+            sidebar.querySelector<HTMLElement>('[aria-pressed="true"]')?.focus();
+          });
+          tab.setAttribute('aria-pressed', String(key === section));
+          return tab;
+        }));
+        moveSelection();
+        toolbar.replaceChildren(element('h1', definition.label));
+        const add = definition.add;
+        if (add?.choices) {
+          const menu = element('details', '', 'admin-add-menu');
+          const trigger = element('summary', add.label, 'admin-primary');
+          const options = element('div', '', 'admin-add-options');
+          options.append(...Object.entries(add.choices).map(([kind, label]) => button(label, () => {
+            menu.open = false;
+            trigger.focus();
+            void run(() => add.run(kind));
+          })));
+          menu.append(trigger, options);
+          menu.addEventListener('keydown', event => {
+            if (event.key !== 'Escape' || !menu.open) return;
+            event.preventDefault();
+            menu.open = false;
+            trigger.focus();
+          });
+          toolbar.append(menu);
+        } else if (add) {
+          toolbar.append(button(add.label, () => { void run(() => add.run()); }, 'admin-primary'));
+        }
+        setTypePills();
+        const fields = [...definition.filters, {
+          key: 'sort',
+          label: t('Sort by', 'Sortiraj po'),
+          options: {
+            NEWEST: t('Newest first', 'Najnovije prvo'),
+            OLDEST: t('Oldest first', 'Najstarije prvo'),
+            NAME_ASC: t('A to Z', 'A do Z'),
+            NAME_DESC: t('Z to A', 'Z do A'),
+          },
+        }].map(field => ({
+          key: field.key,
+          ...control({ ...field, lookup: field.lookup && { ...field.lookup, create: undefined },
+            value: field.type === 'checkbox' ? filterValues[field.key] === 'true' :
+            filterValues[field.key] ?? field.value }),
+        }));
+        const apply = button(t('Apply filters', 'Primijeni filtere'), undefined, 'admin-primary');
+        apply.type = 'submit';
+        filters.replaceChildren(...fields.map(field => field.node), apply);
+        filters.onsubmit = event => {
+          event.preventDefault();
+          filterValues = Object.fromEntries(fields.flatMap(field => {
+            const value = field.value();
+            return value === null ? [] : [[field.key, String(value)]];
+          }));
+          page = 0;
+          void load();
+        };
+        void load(direction, previousHeight);
+      }
+
+      const lifecycle = new AbortController();
+      dialogs.addEventListener('admin:refresh', () => { void load(); }, { signal: lifecycle.signal });
+      document.addEventListener('site:language', () => render(), { signal: lifecycle.signal });
+      const observer = new ResizeObserver(moveSelection);
+      observer.observe(sidebar);
+      observer.observe(panelBody);
+      document.addEventListener('astro:before-swap', () => {
+        lifecycle.abort();
+        observer.disconnect();
+      }, { once: true, signal: lifecycle.signal });
+      render();
+    }
+  }
+
+  if (!customElements.get('admin-workspace')) customElements.define('admin-workspace', AdminWorkspace);
+</script>
+
+<style is:global>
+  [data-admin-workspace] {
+    display: grid;
+    grid-template-columns: clamp(10rem, 19vw, 15rem) minmax(0, 1fr);
+    align-items: start;
+    margin: clamp(1rem, 3vw, 2rem) auto 3rem;
+    max-width: 95rem;
+    padding: 0 clamp(.6rem, 3vw, 2rem);
+    color: var(--brand-dark);
+  }
+
+  html:has(dialog.admin-dialog[open]) { overflow-y: hidden; }
+
+  [data-admin-workspace][hidden], [data-admin-workspace] [hidden] { display: none; }
+  .admin-sidebar {
+    position: relative;
+    isolation: isolate;
+    display: grid;
+    gap: .25rem;
+    z-index: 1;
+  }
+
+  .admin-sidebar-selection {
+    position: absolute;
+    inset: 0 auto auto 0;
+    z-index: -1;
+    width: var(--tab-width, 0px);
+    height: var(--tab-height, 0px);
+    translate: var(--tab-x, 0px) var(--tab-y, 0px);
+    border-radius: var(--radius-pill) 0 0 var(--radius-pill);
+    background: var(--brand-main);
+    box-shadow: -5px 3px 12px rgb(33 56 71 / .16);
+    clip-path: inset(-1rem 0 -1rem -1rem);
+    transition: translate var(--motion-enter) var(--ease-out), height var(--motion-enter) var(--ease-out),
+      width var(--motion-enter) var(--ease-out);
+  }
+
+  .admin-sidebar button { width: 100%; text-align: start; min-height: 3rem; }
+  .admin-sidebar button[aria-pressed="true"] { font-weight: 800; }
+
+  .admin-panel {
+    --panel-padding: clamp(1rem, 3vw, 2rem);
+    --panel-top-corner: var(--radius-card);
+    --panel-bottom-corner: var(--radius-card);
+    position: relative;
+    min-width: 0;
+    min-block-size: calc(var(--tab-y, 0px) + var(--tab-height, 3rem));
+    background: var(--surface);
+    border-radius: var(--panel-top-corner) var(--radius-card) var(--radius-card) var(--panel-bottom-corner);
+    box-shadow: var(--shadow-raised);
+    transition: min-block-size var(--motion-enter) var(--ease-out);
+  }
+
+  .admin-panel-body { display: flow-root; }
+  @media (width > 48rem) {
+    .admin-panel[data-joined-at-top] { --panel-top-corner: 0px; }
+    .admin-panel[data-joined-at-bottom] { --panel-bottom-corner: 0px; }
+  }
+  .admin-panel[data-resizing] { overflow: clip; }
+
+  .admin-toolbar, .admin-modal-heading {
+    background: var(--brand-main);
+    color: var(--brand-dark);
+    border-radius: var(--radius-card) var(--radius-card) 0 0;
+  }
+
+  .admin-toolbar { border-start-start-radius: var(--panel-top-corner); }
+
+  .admin-toolbar, .admin-paging, .admin-modal-actions, .admin-option-actions, .admin-question-heading {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .65rem;
+  }
+
+  .admin-toolbar, .admin-question-heading { justify-content: space-between; }
+  .admin-toolbar { min-height: 4.5rem; padding: .75rem var(--panel-padding); }
+  .admin-toolbar h1, .admin-dialog h2, .admin-question-heading h3 { margin: 0; line-height: 1.15; }
+  .admin-panel-body > :is(.admin-types, .admin-filters, .admin-content) { margin-inline: var(--panel-padding); }
+  .admin-content { min-height: 7rem; padding-block: .65rem 1rem; }
+  .admin-panel:has(.admin-filters) .admin-content { border-top: 1px solid color-mix(in srgb, var(--border-control) 25%, var(--brand-light)); }
+  .admin-loader {
+    position: absolute;
+    inset-inline-start: 50%;
+    z-index: 3;
+    translate: -50% 0;
+    display: flex;
+    align-items: center;
+    gap: .65rem;
+    padding: .6rem .95rem;
+    border-radius: var(--radius-pill);
+    background: var(--surface);
+    box-shadow: var(--shadow-raised);
+    white-space: nowrap;
+  }
+  .admin-spinner {
+    width: 1.2rem;
+    height: 1.2rem;
+    border: 2px solid var(--brand-light);
+    border-top-color: var(--brand-dark);
+    border-radius: 50%;
+    animation: admin-spin .7s linear infinite;
+  }
+  @keyframes admin-spin { to { rotate: 1turn; } }
+
+  .admin-filters { display: flex; flex-wrap: wrap; align-items: end; gap: .7rem; margin: 1rem 0; }
+  .admin-field { display: grid; gap: .25rem; font-weight: 650; }
+  .admin-check { display: flex; align-items: center; gap: .6rem; min-height: 2.6rem; }
+
+  [data-admin-workspace] :is(button, summary, input, select, textarea) {
+    font: inherit;
+    color: var(--brand-dark);
+  }
+
+  [data-admin-workspace] :is(button, summary) {
+    cursor: pointer;
+    border: 0;
+    border-radius: var(--radius-pill);
+    padding: .55rem .95rem;
+    background: var(--brand-light);
+    font-weight: 650;
+    transition: background var(--motion-fast), color var(--motion-fast), scale var(--motion-fast);
+  }
+
+  [data-admin-workspace] .admin-sidebar button {
+    background: transparent;
+    border-radius: var(--radius-pill) 0 0 var(--radius-pill);
+  }
+
+  [data-admin-workspace] .admin-sidebar button[aria-pressed="true"] { background: transparent; }
+  @media (width > 48rem) {
+    [data-admin-workspace] .admin-sidebar button {
+      position: relative;
+      isolation: isolate;
+    }
+
+    [data-admin-workspace] .admin-sidebar button[aria-pressed="false"]:hover {
+      background: transparent;
+    }
+
+    [data-admin-workspace] .admin-sidebar button[aria-pressed="false"]::before {
+      position: absolute;
+      z-index: -1;
+      inset: 0 .55rem 0 0;
+      border-radius: var(--radius-pill);
+      background: var(--brand-main);
+      opacity: 0;
+      content: '';
+      transition: opacity var(--motion-fast), inset-inline-end var(--motion-fast), border-radius var(--motion-fast);
+    }
+
+    [data-admin-workspace] .admin-sidebar button[aria-pressed="false"]:hover::before {
+      opacity: 1;
+    }
+
+    [data-admin-workspace] .admin-sidebar button[aria-pressed="false"]:active::before {
+      inset-inline-end: 0;
+      border-start-end-radius: 0;
+      border-end-end-radius: 0;
+      opacity: 1;
+    }
+
+    [data-admin-workspace] .admin-sidebar button:active { scale: none; }
+  }
+
+  [data-admin-workspace] button.admin-primary { background: var(--brand-dark); color: var(--surface); box-shadow: var(--shadow-raised); }
+  [data-admin-workspace] .admin-toolbar button.admin-primary:hover { background: var(--brand-accent); color: var(--brand-dark); }
+  [data-admin-workspace] :is(button, summary):hover { background: var(--brand-main); color: var(--brand-dark); }
+  [data-admin-workspace] button:active { scale: .97; }
+  [data-admin-workspace] button:disabled { opacity: .5; cursor: default; }
+
+  [data-admin-workspace] :is(input, select, textarea) {
+    min-height: 2.65rem;
+    min-width: 0;
+    max-width: 100%;
+    border: 1px solid var(--border-control);
+    border-radius: var(--radius-field);
+    background-color: var(--surface);
+    padding: .45rem .7rem;
+  }
+
+  [data-admin-workspace] :is(select, .admin-lookup > input) {
+    appearance: none;
+    padding-inline-end: 2rem;
+    background-image: linear-gradient(45deg, transparent 50%, var(--brand-dark) 50%),
+      linear-gradient(135deg, var(--brand-dark) 50%, transparent 50%);
+    background-position: calc(100% - 1rem) 55%, calc(100% - .72rem) 55%;
+    background-size: .28rem .28rem;
+    background-repeat: no-repeat;
+  }
+
+  [data-admin-workspace] input[type="checkbox"] {
+    appearance: none;
+    display: grid;
+    place-items: center;
+    min-height: 0;
+    inline-size: 1.3rem;
+    block-size: 1.3rem;
+    padding: 0;
+    border-radius: .42rem;
+    margin: 0;
+    cursor: pointer;
+  }
+
+  [data-admin-workspace] input[type="checkbox"]:checked { background: var(--brand-accent); }
+  [data-admin-workspace] input[type="checkbox"]:checked::after {
+    content: '';
+    width: .35rem;
+    height: .62rem;
+    border: solid var(--brand-dark);
+    border-width: 0 .14rem .14rem 0;
+    transform: translateY(-.06rem) rotate(45deg);
+  }
+
+  @media (forced-colors: active) {
+    [data-admin-workspace] :is(select, input[type="checkbox"]) { appearance: auto; }
+  }
+
+  .admin-types {
+    --pill-padding: .25rem;
+    --type-index: 0;
+    position: relative;
+    isolation: isolate;
+    display: grid;
+    grid-template-columns: repeat(var(--types-count), minmax(6.25rem, 1fr));
+    overflow-x: auto;
+    margin-top: 1rem;
+    padding: var(--pill-padding);
+    border-radius: var(--radius-pill);
+    background: var(--brand-light);
+  }
+
+  .admin-type-highlight {
+    grid-area: 1 / 1;
+    margin: 0;
+    border-radius: var(--radius-pill);
+    background: var(--brand-main);
+    translate: calc(100% * var(--type-index));
+    transition: translate var(--motion-enter) var(--ease-out);
+    pointer-events: none;
+  }
+
+  [data-admin-workspace] .admin-types button {
+    grid-row: 1;
+    z-index: 1;
+    background: transparent;
+    white-space: nowrap;
+    font-size: .85rem;
+  }
+
+  [data-admin-workspace] .admin-types button:first-of-type { grid-column: 1; }
+  [data-admin-workspace] .admin-types button:hover { background: rgb(110 185 235 / .25); }
+
+  .admin-table { overflow-x: auto; }
+  .admin-table table { width: 100%; border-collapse: collapse; text-align: start; }
+  .admin-table :is(th, td) {
+    padding: .7rem .6rem;
+    border-bottom: 1px solid var(--brand-light);
+    text-align: start;
+    vertical-align: middle;
+  }
+
+  .admin-table tbody tr:hover { background: var(--brand-light); }
+  .admin-table tbody button { white-space: nowrap; }
+  .admin-paging { justify-content: end; margin-top: .65rem; padding-top: .75rem; border-top: 1px solid color-mix(in srgb, var(--border-control) 25%, var(--brand-light)); }
+  .admin-feedback:empty, .admin-error:empty, .admin-option-actions:empty { display: none; }
+  .admin-error { display: block; color: var(--border-error); }
+
+  .admin-dialog {
+    width: min(calc(100% - 2rem), 42rem);
+    max-height: 88dvh;
+    padding: 0;
+    overflow: hidden;
+    border: 0;
+    border-radius: var(--radius-card);
+    color: var(--brand-dark);
+    box-shadow: var(--shadow-raised);
+  }
+
+  .admin-dialog[open] { animation: admin-dialog-in var(--motion-enter) var(--ease-out); }
+  .admin-dialog::backdrop { background: rgb(33 56 71 / .34); }
+  .admin-dialog form {
+    display: grid;
+    max-height: 88dvh;
+    grid-template-rows: auto minmax(0, 1fr) auto;
+  }
+  .admin-modal-heading { padding: 1rem clamp(1rem, 3vw, 2rem); }
+  .admin-modal-body {
+    display: grid;
+    gap: .75rem;
+    overflow: auto;
+    scrollbar-gutter: stable;
+    padding: 1rem clamp(1rem, 3vw, 2rem);
+  }
+  .admin-detail, .admin-question-editor, .admin-question-cards { display: grid; gap: .75rem; }
+  .admin-detail :is(h3, p) { margin: .15rem 0; }
+  .admin-modal-actions {
+    justify-content: end;
+    padding: .75rem clamp(1rem, 3vw, 2rem);
+    border-top: 1px solid color-mix(in srgb, var(--border-control) 25%, var(--brand-light));
+  }
+  .admin-question-card {
+    min-width: 0;
+    display: grid;
+    gap: .65rem;
+    margin: 0;
+    padding: 1rem;
+    border: 1px solid var(--brand-light);
+    border-radius: var(--radius-field);
+  }
+  .admin-question-card legend { font-weight: 750; padding-inline: .3rem; }
+
+  .admin-lookup { position: relative; min-width: 0; }
+  .admin-lookup-panel {
+    display: grid;
+    gap: .35rem;
+    padding: .55rem;
+    margin-top: .25rem;
+    border-radius: var(--radius-field);
+    box-shadow: var(--shadow-raised);
+    background: var(--surface);
+  }
+
+  .admin-options { max-height: 11rem; overflow: auto; scrollbar-gutter: stable; }
+  .admin-options:empty, .admin-lookup-feedback:empty { display: none; }
+  .admin-option {
+    padding: .45rem .55rem;
+    border-bottom: 1px solid var(--brand-light);
+    font-weight: 500;
+    cursor: pointer;
+  }
+  .admin-option:last-child { border-bottom: 0; }
+  .admin-option:hover, .admin-option[data-current] { background: var(--brand-light); }
+  .admin-option[aria-selected="true"] { background: var(--brand-main); }
+  .admin-filters .admin-lookup-panel { position: absolute; inset-inline-start: 0; min-width: 14rem; z-index: 2; }
+
+  .admin-add-menu { position: relative; }
+  [data-admin-workspace] .admin-add-menu summary {
+    list-style: none;
+    background: var(--brand-dark);
+    color: var(--surface);
+    box-shadow: var(--shadow-raised);
+  }
+  .admin-add-menu summary::-webkit-details-marker { display: none; }
+  .admin-add-menu summary::after { content: '⌄'; margin-inline-start: .5rem; }
+  .admin-add-options {
+    position: absolute;
+    z-index: 4;
+    inset-block-start: calc(100% + .35rem);
+    inset-inline-end: 0;
+    display: grid;
+    min-inline-size: max-content;
+    padding: .35rem;
+    border-radius: var(--radius-field);
+    background: var(--surface);
+    box-shadow: var(--shadow-raised);
+  }
+  [data-admin-workspace] .admin-add-options button {
+    border-radius: .65rem;
+    background: transparent;
+    text-align: start;
+    font-weight: 500;
+  }
+  [data-admin-workspace] .admin-add-options button:hover { background: var(--brand-light); }
+
+  .admin-lookup-panel:not([hidden]), .admin-add-menu[open] .admin-add-options {
+    transform-origin: top;
+    animation: admin-dropdown-in var(--motion-enter) var(--ease-out);
+  }
+
+  .admin-options:not(:empty) {
+    animation: admin-dropdown-results-in var(--motion-enter) var(--ease-out);
+  }
+
+  @keyframes admin-dropdown-in {
+    from {
+      opacity: 0;
+      translate: 0 -.45rem;
+      clip-path: inset(0 0 80% 0 round var(--radius-field));
+    }
+    to {
+      opacity: 1;
+      translate: 0 0;
+      clip-path: inset(-1rem -1rem -1rem -1rem round var(--radius-field));
+    }
+  }
+
+  @keyframes admin-dropdown-results-in {
+    from { opacity: 0; translate: 0 -.25rem; }
+    to { opacity: 1; translate: 0 0; }
+  }
+
+  @keyframes admin-dialog-in {
+    from { opacity: 0; translate: 0 .65rem; }
+    to { opacity: 1; translate: 0 0; }
+  }
+
+  @media (max-width: 48rem) {
+    [data-admin-workspace] { grid-template-columns: minmax(0, 1fr); }
+    .admin-sidebar { display: flex; overflow-x: auto; padding: 0 .5rem; }
+    .admin-sidebar-selection { border-radius: var(--radius-field) var(--radius-field) 0 0; box-shadow: var(--shadow-raised); }
+    [data-admin-workspace] .admin-sidebar button {
+      width: auto;
+      white-space: nowrap;
+      border-radius: var(--radius-field) var(--radius-field) 0 0;
+    }
+    .admin-panel {
+      --panel-top-corner: var(--radius-field);
+      min-block-size: 0;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    [data-admin-workspace] button:active { scale: none; }
+    .admin-spinner { animation: none; }
+  }
+</style>

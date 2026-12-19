@@ -1,0 +1,74 @@
+---
+import { ClientRouter } from 'astro:transitions';
+import '../styles/theme.css';
+import SiteHeader from '../components/organisms/SiteHeader.astro';
+
+interface Props {
+  title: string;
+  titleSr?: string;
+}
+
+const { title, titleSr } = Astro.props;
+const path = Astro.url.pathname.replace(/\/$/, '') || '/';
+const isMenuPage = path === '/' || path === '/administration';
+---
+<!doctype html>
+<html lang="en" transition:animate="none" data-menu-page={isMenuPage ? path : undefined}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    {isMenuPage && <ClientRouter fallback="swap" />}
+  </head>
+  <body data-title-en={title} data-title-sr={titleSr}>
+    <SiteHeader />
+    {isMenuPage ? (
+      <main class="page-content" transition:name="site-content" transition:animate="none">
+        <slot />
+      </main>
+    ) : <slot />}
+  </body>
+</html>
+
+<style>
+  body:has(.page-content) {
+    display: flex;
+    flex-direction: column;
+    min-block-size: 100dvh;
+  }
+
+  .page-content { flex: 1; }
+</style>
+
+<style is:global>
+  @media (prefers-reduced-motion: no-preference) {
+    html[data-menu-page]::view-transition-group(site-content) { overflow: clip; }
+
+    html[data-menu-page]::view-transition-old(site-content),
+    html[data-menu-page]::view-transition-new(site-content) {
+      animation-duration: var(--motion-enter);
+      animation-timing-function: var(--ease-out);
+    }
+
+    html[data-menu-page="/administration"]::view-transition-old(site-content) {
+      animation-name: content-out-left;
+    }
+
+    html[data-menu-page="/administration"]::view-transition-new(site-content) {
+      animation-name: content-in-right;
+    }
+
+    html[data-menu-page="/"]::view-transition-old(site-content) {
+      animation-name: content-out-right;
+    }
+
+    html[data-menu-page="/"]::view-transition-new(site-content) {
+      animation-name: content-in-left;
+    }
+  }
+
+  @keyframes content-out-left { to { translate: -100%; } }
+  @keyframes content-out-right { to { translate: 100%; } }
+  @keyframes content-in-left { from { translate: -100%; } }
+  @keyframes content-in-right { from { translate: 100%; } }
+</style>

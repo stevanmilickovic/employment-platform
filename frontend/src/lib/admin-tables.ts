@@ -1,0 +1,604 @@
+import { api, query, rows, type Row } from './admin-api';
+import { button, control, editor, element, type Field, type Lookup, type Options, type Values } from './admin-controls';
+import { language, translate as t } from './language';
+
+export const catalogTypes = (): Options => ({
+  JOB_POSITION: t('Positions', 'Pozicije'),
+  WORKPLACE_TYPE: t('Workplace types', 'Vrste objekata'),
+  COUNTRY: t('Countries', 'Države'),
+  CITY: t('Cities', 'Gradovi'),
+  LANGUAGE: t('Languages', 'Jezici'),
+  SKILL: t('Skills', 'Vještine'),
+});
+
+const catalogCreateLabels = (): Options => ({
+  JOB_POSITION: t('Add job position', 'Dodaj radnu poziciju'),
+  WORKPLACE_TYPE: t('Add workplace type', 'Dodaj vrstu objekta'),
+  COUNTRY: t('Add country', 'Dodaj državu'),
+  CITY: t('Add city', 'Dodaj grad'),
+  LANGUAGE: t('Add language', 'Dodaj jezik'),
+  SKILL: t('Add skill', 'Dodaj vještinu'),
+});
+
+const catalogEditLabels = (): Options => ({
+  JOB_POSITION: t('Edit job position', 'Uredi radnu poziciju'),
+  WORKPLACE_TYPE: t('Edit workplace type', 'Uredi vrstu objekta'),
+  COUNTRY: t('Edit country', 'Uredi državu'),
+  CITY: t('Edit city', 'Uredi grad'),
+  LANGUAGE: t('Edit language', 'Uredi jezik'),
+  SKILL: t('Edit skill', 'Uredi vještinu'),
+});
+
+const addEmployer = () => t('Add employer', 'Dodaj poslodavca');
+const addContact = () => t('Add contact', 'Dodaj kontakt');
+const addListing = () => t('Add job listing', 'Dodaj oglas');
+const addReferral = () => t('Add referral', 'Dodaj prosljeđivanje');
+const addSection = () => t('Add questionnaire section', 'Dodaj odjeljak upitnika');
+const addAccount = () => t('Add admin account', 'Dodaj administratorski nalog');
+const addQuestion = () => t('Add question', 'Dodaj pitanje');
+
+export type Section = 'applications' | 'candidates' | 'employers' | 'job-listings' |
+  'referrals' | 'questionnaires' | 'catalogs' | 'accounts';
+
+export interface Column {
+  label: string;
+  read: (row: Row) => unknown;
+}
+
+interface Table {
+  label: string;
+  path: string;
+  columns: Column[];
+  filters: Field[];
+  paged?: boolean;
+  open: (row: Row) => Promise<void>;
+  add?: { label: string; run: (kind?: string) => Promise<void>; choices?: Options };
+}
+
+function column(label: string, key: string): Column {
+  return { label, read: row => row[key] };
+}
+
+function field(key: string, label: string, value?: Field['value'], type?: Field['type'], required = false): Field {
+  return { key, label, value, type, required };
+}
+
+function choice(key: string, label: string, options: Options, value?: string): Field {
+  return { key, label, options, value };
+}
+
+function linked(key: string, label: string, lookup: Lookup, value?: string | string[], display?: string, required = false): Field {
+  return { key, label, lookup, value, display, required };
+}
+
+const active = () => t('Active', 'Aktivno');
+const name = () => t('Name', 'Naziv');
+const email = () => t('Email', 'Email');
+const status = () => t('Status', 'Status');
+const notes = () => t('Internal notes', 'Interne napomene');
+const employerLabel = () => t('Employer', 'Poslodavac');
+const locationLabel = () => t('Location', 'Lokacija');
+const titleLabel = () => t('Title', 'Naslov');
+const positionLabel = () => t('Position', 'Pozicija');
+const all = () => t('All', 'Sve');
+const save = (path: string, id: string | undefined, data: object) =>
+  api(id ? path + '/' + id : path, id ? 'PUT' : 'POST', data);
+
+const applicationStatus = (): Options => ({
+  PENDING_CONFIRMATION: t('Pending confirmation', 'Čeka potvrdu'),
+  NEW: t('New', 'Nova'),
+  IN_REVIEW: t('In review', 'U pregledu'),
+  NEEDS_INFORMATION: t('Needs information', 'Potrebna dopuna'),
+  APPROVED: t('Approved', 'Odobrena'),
+  REJECTED: t('Rejected', 'Odbijena'),
+});
+
+const outcomes = (): Options => ({
+  OPEN: t('Open', 'Otvoreno'),
+  FOLLOW_UP_NEEDED: t('Follow-up needed', 'Potrebna provjera'),
+  IN_NEGOTIATION: t('In negotiation', 'U pregovorima'),
+  HIRE_CONFIRMED: t('Hire confirmed', 'Zaposlenje potvrđeno'),
+  CLOSED_WITHOUT_PLACEMENT: t('Closed without placement', 'Zatvoreno bez zaposlenja'),
+});
+
+const payPeriods = (): Options => ({
+  '': t('Unspecified', 'Nije navedeno'),
+  HOURLY: t('Hourly', 'Po satu'),
+  DAILY: t('Daily', 'Dnevno'),
+  WEEKLY: t('Weekly', 'Nedjeljno'),
+  MONTHLY: t('Monthly', 'Mjesečno'),
+});
+
+const questionKinds = (): Options => ({
+  TEXT: t('Text', 'Tekst'),
+  NUMBER: t('Number', 'Broj'),
+  BOOLEAN: t('Yes / No', 'Da / Ne'),
+  DATE: t('Date', 'Datum'),
+  AVAILABILITY: t('Availability', 'Dostupnost'),
+  POSITIONS: catalogTypes().JOB_POSITION,
+  LOCATIONS: t('Locations', 'Lokacije'),
+  LANGUAGES: catalogTypes().LANGUAGE,
+  SKILLS: catalogTypes().SKILL,
+  WORKPLACE_TYPES: catalogTypes().WORKPLACE_TYPE,
+  PAY_AMOUNT: t('Pay amount', 'Iznos plate'),
+  CURRENCY: t('Currency', 'Valuta'),
+  PAY_PERIOD: t('Pay period', 'Obračunski period'),
+  WEEKLY_HOURS: t('Weekly hours', 'Sati nedjeljno'),
+  WEEKLY_DAYS_OFF: t('Weekly days off', 'Slobodni dani nedjeljno'),
+});
+
+function localizedTitle(row: Row) {
+  return language() === 'sr' ? row.titleSr : row.titleEn;
+}
+
+export function tables(host: HTMLElement): Record<Section, Table> {
+  const catalogPath = '/admin/catalogs';
+  const employerPath = '/admin/employers';
+  const listingPath = '/admin/job-listings';
+  const candidatePath = '/admin/candidates';
+  const appPath = '/admin/applications';
+  const referralPath = '/admin/referrals';
+  const accountPath = '/admin/accounts';
+  const questionnairePath = '/admin/questionnaires/sections';
+
+  const refresh = () => host.dispatchEvent(new Event('admin:refresh'));
+  const edit = (title: string, fields: Field[], submit?: (values: Values) => Promise<Row | void>, content?: HTMLElement, snapshot?: () => unknown) =>
+    editor(host, title, fields, submit && (async values => {
+      const result = await submit(values);
+      refresh();
+      return result;
+    }), content, snapshot);
+  const confirm = async (title: string, path: string, data?: object, method = 'POST') => {
+    await edit(title, [], () => api<void>(path, method, data));
+  };
+
+  function line(label: string, value: unknown) {
+    const entry = element('p');
+    entry.append(element('strong', label + ' · '), document.createTextNode(String(value ?? '—')));
+    return entry;
+  }
+
+  function details(...children: HTMLElement[]) {
+    const group = element('section', '', 'admin-detail');
+    group.append(...children);
+    return group;
+  }
+
+  function asyncButton(label: string, action: () => Promise<unknown>) {
+    const control = button(label, async () => {
+      control.disabled = true;
+      error.textContent = '';
+      try { await action(); }
+      catch (failure) { error.textContent = (failure as Error).message; }
+      finally { control.disabled = false; }
+    });
+    const error = element('span', '', 'admin-error');
+    error.setAttribute('role', 'alert');
+    const wrapper = element('div');
+    wrapper.append(control, error);
+    return wrapper;
+  }
+
+  function linkedCatalog(kind: string, multiple = false): Lookup {
+    return {
+      path: catalogPath + '/' + kind,
+      label: row => row.parentName ? `${row.name}, ${row.parentName}` : row.name,
+      create: { label: () => catalogCreateLabels()[kind], run: () => catalogEditor(kind) },
+      resolve: ids => api<Row[]>(query(catalogPath + '/selection', { ids: ids.join(',') })),
+      multiple,
+    };
+  }
+
+  function catalogEditor(kind: string, row?: Row) {
+    const fields: Field[] = [{ ...field('name', name(), row?.name, 'text', true), maxLength: 100 }];
+    if (!row && kind === 'CITY') {
+      fields.push(linked('parentId', t('Country', 'Država'), linkedCatalog('COUNTRY'), undefined, undefined, true));
+    }
+    if (row) fields.push(field('retired', t('Retired', 'Povučeno'), row.retired, 'checkbox'));
+    const title = (row ? catalogEditLabels() : catalogCreateLabels())[kind];
+    return edit(title, fields, values => save(catalogPath + '/' + kind, row?.id, values));
+  }
+
+  const locationLookup: Lookup = {
+    ...linkedCatalog('CITY'), path: catalogPath,
+    choices: { CITY: catalogTypes().CITY, COUNTRY: catalogTypes().COUNTRY },
+    create: {
+      label: (kind = 'CITY') => catalogCreateLabels()[kind],
+      run: (kind = 'CITY') => catalogEditor(kind),
+    },
+  };
+
+  function contactEditor(employerId: string, row?: Row) {
+    return edit(row ? t('Edit contact', 'Uredi kontakt') : addContact(), [
+      field('name', name(), row?.name, 'text', true),
+      field('email', email(), row?.email, 'email'),
+      field('phone', t('Phone', 'Telefon'), row?.phone),
+    ], values => save(employerPath + '/' + employerId + '/contacts', row?.id, values));
+  }
+
+  function employerEditor(row?: Row) {
+    return edit(row ? t('Edit employer', 'Uredi poslodavca') : addEmployer(), [
+      field('name', name(), row?.name, 'text', true),
+      linked('workplaceTypeId', t('Workplace type', 'Vrsta objekta'), linkedCatalog('WORKPLACE_TYPE'), row?.workplaceTypeId, row?.workplaceType),
+      linked('locationId', locationLabel(), locationLookup, row?.locationId, [row?.city, row?.country].filter(Boolean).join(', ')),
+      field('websiteUrl', t('Website', 'Veb-sajt'), row?.websiteUrl, 'url'),
+    ], values => save(employerPath, row?.id, {
+      ...values,
+      workplaceType: row?.workplaceTypeId ? null : row?.workplaceType,
+      city: row?.locationId ? null : row?.city,
+      country: row?.locationId ? null : row?.country,
+    }));
+  }
+
+  const employerLookup: Lookup = { path: employerPath, search: 'name', label: row => row.name, create: { label: addEmployer, run: () => employerEditor() } };
+  const listingLookup: Lookup = { path: listingPath, search: 'title', label: row => row.details.title };
+  const candidateLookup: Lookup = { path: candidatePath, label: row => `${row.name} · ${row.email}` };
+  const applicationLookup: Lookup = { path: appPath, label: row => `${row.name} · ${row.email}` };
+  const accountLookup: Lookup = {
+    path: accountPath, search: '', label: row => row.email,
+    resolve: async ids => (await rows(accountPath)).content.filter(row => ids.includes(row.id)),
+  };
+
+  function listingEditor(row?: Row) {
+    const values = row?.details ?? {};
+    const fields = [
+      linked('positionId', positionLabel(), linkedCatalog('JOB_POSITION'), row?.position?.id, row?.position?.name, true),
+      linked('locationId', locationLabel(), linkedCatalog('CITY'), row?.locationId,
+        [values.city, values.country].filter(Boolean).join(', '), !row || !!row.locationId),
+      field('title', titleLabel(), values.title, 'text', true),
+      field('description', t('Description', 'Opis'), values.description, 'textarea', true),
+      { ...field('headcount', t('Openings', 'Broj radnih mjesta'), values.headcount ?? 1, 'number', true), min: 1 },
+      field('applicationInstructions', t('Application instructions', 'Uputstva za prijavu'), values.applicationInstructions, 'textarea'),
+      field('applicationDeadline', t('Application deadline', 'Rok za prijavu'), values.applicationDeadline, 'datetime-local'),
+      field('startDate', t('Start date', 'Datum početka'), values.startDate, 'date'),
+      field('endDate', t('End date', 'Datum završetka'), values.endDate, 'date'),
+      { ...field('minimumPay', t('Minimum pay', 'Minimalna plata'), values.minimumPay, 'number'), min: 0, step: '0.01' },
+      { ...field('maximumPay', t('Maximum pay', 'Maksimalna plata'), values.maximumPay, 'number'), min: 0, step: '0.01' },
+      field('currency', t('Currency code', 'Oznaka valute'), values.currency),
+      choice('payPeriod', t('Pay period', 'Obračunski period'), payPeriods(), values.payPeriod),
+      field('workingHours', t('Working hours', 'Radno vrijeme'), values.workingHours),
+      field('daysOff', t('Days off', 'Slobodni dani'), values.daysOff),
+      field('meals', t('Meals', 'Obroci'), values.meals),
+      field('accommodation', t('Accommodation', 'Smještaj'), values.accommodation),
+      field('showEmployerName', t('Show employer publicly', 'Javno prikaži poslodavca'), row?.showEmployerName, 'checkbox'),
+    ];
+    if (!row) fields.unshift(linked('employerId', employerLabel(), employerLookup, undefined, undefined, true));
+    return edit(row ? t('Edit listing', 'Uredi oglas') : addListing(), fields, data => {
+      const { employerId, positionId, locationId, showEmployerName, ...listingDetails } = data;
+      const listing = { positionId, locationId, showEmployerName, details: { ...values, ...listingDetails } };
+      return save(listingPath, row?.id, row ? listing : { employerId, listing });
+    });
+  }
+
+  function accountEditor() {
+    return edit(addAccount(), [
+      field('email', email(), undefined, 'email', true),
+      field('password', t('Password (at least 12 characters)', 'Lozinka (najmanje 12 znakova)'), undefined, 'password', true),
+    ], values => save(accountPath, undefined, values));
+  }
+
+  async function sectionEditor(row?: Row) {
+    const questions = row ? (await rows(questionnairePath + '/' + row.id + '/questions')).content : [];
+    const group = element('section', '', 'admin-question-editor');
+    const cards = element('div', '', 'admin-question-cards');
+    const changes = new Map<HTMLElement, () => { id?: string; question: Values } | undefined>();
+    const heading = element('div', '', 'admin-question-heading');
+
+    function addCard(question?: Row) {
+      const card = element('fieldset', '', 'admin-question-card');
+      const fields = [
+        { ...field('labelEn', t('English question', 'Pitanje na engleskom'), question?.labelEn, 'text', true), maxLength: 500 },
+        { ...field('labelSr', t('Serbian question', 'Pitanje na srpskom'), question?.labelSr, 'text', true), maxLength: 500 },
+        { ...choice('kind', t('Answer type', 'Vrsta odgovora'), questionKinds(), question?.kind), readOnly: !!question?.fieldKey },
+        { ...field('sortOrder', t('Display order', 'Redosljed prikaza'), question?.sortOrder ?? cards.children.length, 'number', true), min: 0 },
+        field('required', t('Required', 'Obavezno'), question?.required, 'checkbox'),
+        field('active', active(), question?.active ?? true, 'checkbox'),
+      ].map(field => ({ key: field.key, ...control(field) }));
+      const read = () => Object.fromEntries(fields.map(item => [item.key, item.value()]));
+      const initial = JSON.stringify(read());
+      changes.set(card, () => {
+        const values = read();
+        return !question || JSON.stringify(values) !== initial ? { id: question?.id, question: values } : undefined;
+      });
+      card.append(element('legend', question ? (language() === 'sr' ? question.labelSr : question.labelEn) :
+        t('New question', 'Novo pitanje')), ...fields.map(item => item.node));
+      if (!question) card.append(button(t('Remove draft question', 'Ukloni nacrt pitanja'), () => {
+        changes.delete(card);
+        card.remove();
+      }));
+      cards.append(card);
+      if (!question) card.querySelector('input')?.focus();
+    }
+
+    const payload = () => Array.from(changes.values()).flatMap(read => {
+      const change = read();
+      return change ? [change] : [];
+    });
+    heading.append(element('h3', t('Questions', 'Pitanja')),
+      button('+ ' + addQuestion(), () => addCard(), 'admin-primary'));
+    group.append(heading, cards);
+    for (const question of questions) addCard(question);
+
+    await edit(row ? localizedTitle(row) : addSection(), [
+      linked('positionId', positionLabel(), linkedCatalog('JOB_POSITION'), row?.positionId),
+      { ...field('titleEn', t('English title', 'Naslov na engleskom'), row?.titleEn, 'text', true), maxLength: 200 },
+      { ...field('titleSr', t('Serbian title', 'Naslov na srpskom'), row?.titleSr, 'text', true), maxLength: 200 },
+      field('active', active(), row?.active ?? true, 'checkbox'),
+    ], section => api(questionnairePath + '/editor', 'POST', { id: row?.id, section, questions: payload() }), group, payload);
+  }
+
+  async function openMatches(path: string) {
+    const group = details();
+    let page = 0;
+    async function load() {
+      const data = await rows(query(path, { page, size: 20 }));
+      const previous = button(t('Previous', 'Prethodna'), () => { page--; void load(); });
+      const next = button(t('Next', 'Sljedeća'), () => { page++; void load(); });
+      previous.disabled = page === 0;
+      next.disabled = !data.hasNext;
+      group.replaceChildren(...data.content.map(row => line(row.candidateName, `${row.listingTitle} · ${row.score}`)),
+        ...(data.content.length ? [] : [element('p', t('No results', 'Nema rezultata'))]), previous, next);
+    }
+    await load();
+    await edit(t('Matches', 'Predlozi'), [], undefined, group);
+  }
+
+  function createReferral() {
+    let employerId: string | undefined;
+    const contactLookup: Lookup = {
+      path: '',
+      source: () => employerId ? employerPath + '/' + employerId + '/contacts' : undefined,
+      search: '',
+      label: row => [row.name, row.email].filter(Boolean).join(' · '),
+      create: { label: addContact, run: async () => employerId ? contactEditor(employerId) : undefined },
+    };
+    return edit(addReferral(), [
+      linked('applicationId', t('Application', 'Prijava'), applicationLookup, undefined, undefined, true),
+      linked('listingId', t('Job listing', 'Oglas'), {
+        ...listingLookup, onPick: row => { employerId = row?.employerId; },
+      }, undefined, undefined, true),
+      linked('contactId', t('Employer contact (optional)', 'Kontakt poslodavca (opciono)'), contactLookup),
+      linked('agentId', t('Assigned admin', 'Zaduženi administrator'), accountLookup),
+      field('shareEmail', t('Share email', 'Podijeli email'), false, 'checkbox'),
+      field('sharePhone', t('Share phone', 'Podijeli telefon'), false, 'checkbox'),
+      field('summary', t('Summary', 'Sažetak'), null, 'textarea'),
+      field('allowRepeat', t('Allow repeat referral', 'Dozvoli ponovno prosljeđivanje'), false, 'checkbox'),
+    ], values => save(referralPath, undefined, values));
+  }
+
+  return {
+    applications: {
+      label: t('Applications', 'Prijave'), path: appPath, paged: true,
+      columns: [column(name(), 'name'), column(email(), 'email'), column(status(), 'status'),
+        column(t('Submitted', 'Podnijeto'), 'submittedAt')],
+      filters: [field('q', t('Search name or email', 'Pretraži ime ili email')),
+        choice('status', status(), { '': all(), ...applicationStatus() }),
+        choice('open', t('Application type', 'Vrsta prijave'), { '': all(), true: t('Open', 'Otvorena'), false: t('For a listing', 'Za oglas') }),
+        linked('listingId', t('Job listing', 'Oglas'), listingLookup)],
+      async open(row) {
+        const detail = await api(appPath + '/' + row.id);
+        const cv = element('a', t('Download CV', 'Preuzmi CV'));
+        cv.href = '/api' + appPath + '/' + row.id + '/cv';
+        const content = details(line(email(), row.email), line(t('Phone', 'Telefon'), row.phone),
+          line(t('Cover message', 'Propratna poruka'), row.coverMessage), cv,
+          ...detail.reviews.map((review: Row) => line(format(review.status), review.note)),
+          asyncButton(t('Link candidate', 'Poveži kandidata'), () => edit(t('Link candidate', 'Poveži kandidata'), [
+            linked('candidateId', t('Candidate', 'Kandidat'), candidateLookup, row.candidateId, row.name),
+          ], values => api(appPath + '/' + row.id + '/candidate', 'PUT', values))),
+          ...detail.deliveries.filter((delivery: Row) => delivery.status === 'FAILED').map((delivery: Row) =>
+            asyncButton(t('Retry email', 'Ponovi slanje mejla') + ' · ' + delivery.subject,
+              () => confirm(t('Retry email', 'Ponovi slanje mejla'), appPath + '/' + row.id + '/emails/' + delivery.id + '/retry'))));
+        await edit(row.name, [
+          choice('status', status(), { '': t('Keep current status', 'Zadrži trenutni status'), ...applicationStatus() }),
+          field('note', notes(), null, 'textarea'),
+          field('requestDetails', t('Candidate-facing request', 'Poruka kandidatu za dopunu'), null, 'textarea'),
+        ], values => api(appPath + '/' + row.id + '/reviews', 'POST', values), content);
+      },
+    },
+    candidates: {
+      label: t('Candidates', 'Kandidati'), path: candidatePath, paged: true,
+      columns: [column(name(), 'name'), column(email(), 'email')],
+      filters: [field('q', t('Search name or email', 'Pretraži ime ili email')),
+        linked('position', positionLabel(), linkedCatalog('JOB_POSITION')),
+        linked('location', locationLabel(), locationLookup),
+        linked('language', t('Language', 'Jezik'), linkedCatalog('LANGUAGE')),
+        { ...field('experience', t('Minimum experience', 'Minimalno iskustvo'), null, 'number'), min: 0 },
+        field('availableBy', t('Available by', 'Dostupan do'), null, 'date')],
+      async open(row) {
+        const path = candidatePath + '/' + row.id;
+        const profile = await api(path);
+        const content = details(line(email(), row.email),
+          asyncButton(t('Send questionnaire invitation', 'Pošalji poziv za upitnik'),
+            () => confirm(t('Send invitation', 'Pošalji poziv'), path + '/questionnaires/invite', {})),
+          asyncButton(t('Find matching listings', 'Pronađi odgovarajuće oglase'), () => openMatches(path + '/matches')),
+          element('h3', t('Application history', 'Istorija prijava')),
+          ...profile.applications.map((application: Row) => line(application.submittedListingTitle ?? t('Open application', 'Otvorena prijava'), format(application.status))),
+          element('h3', t('Questionnaires', 'Upitnici')),
+          ...profile.questionnaires.map((form: Row) => asyncButton(format(form.status) + ' · ' + format(form.createdAt), async () => {
+            const item = await api(path + '/questionnaires/' + form.id);
+            const answers = details(...item.items.map((answer: Row) =>
+              line(language() === 'sr' ? answer.labelSr : answer.labelEn, answer.answer?.join(', '))));
+            const review = form.status === 'SUBMITTED';
+            await edit(t('Questionnaire', 'Upitnik'), review ? [
+              choice('approve', t('Decision', 'Odluka'), { true: t('Approve', 'Odobri'), false: t('Request changes', 'Traži izmjene') }),
+              field('feedback', t('Feedback', 'Povratna informacija'), null, 'textarea'),
+            ] : [], review ? values => api(path + '/questionnaires/' + form.id + '/review', 'POST',
+              { ...values, approve: values.approve === 'true' }) : undefined, answers);
+          })));
+        await edit(row.name, [], undefined, content);
+      },
+    },
+    employers: {
+      label: t('Employers', 'Poslodavci'), path: employerPath, paged: true,
+      columns: [column(name(), 'name'), column(t('Workplace type', 'Vrsta objekta'), 'workplaceType'),
+        column(t('City', 'Grad'), 'city'), column(t('Country', 'Država'), 'country')],
+      filters: [field('name', t('Search name', 'Pretraži naziv')),
+        choice('archived', status(), { false: active(), true: t('Archived', 'Arhivirano') })],
+      add: { label: addEmployer(), async run() { await employerEditor(); } },
+      async open(row) {
+        const path = employerPath + '/' + row.id;
+        const contacts = details();
+        async function loadContacts() {
+          const { content } = await rows(path + '/contacts');
+          contacts.replaceChildren(element('h3', t('Contacts', 'Kontakti')),
+            asyncButton(addContact(), async () => { await contactEditor(row.id); await loadContacts(); }),
+            ...content.map(contact => details(line(contact.name, [contact.email, contact.phone].filter(Boolean).join(' · ')),
+              asyncButton(t('Edit contact', 'Uredi kontakt'), async () => { await contactEditor(row.id, contact); await loadContacts(); }),
+              asyncButton(t('Set as default', 'Postavi kao glavni'), () =>
+                confirm(t('Set default contact', 'Postavi glavni kontakt'), path + '/default-contact/' + contact.id, undefined, 'PUT')))));
+        }
+        await loadContacts();
+        await edit(row.name, [], undefined, details(
+          asyncButton(t('Edit employer', 'Uredi poslodavca'), () => employerEditor(row)),
+          asyncButton(notes(), () => edit(notes(), [field('notes', notes(), row.internalNotes, 'textarea')],
+            values => api(path + '/internal-notes', 'PUT', values))),
+          ...(row.archived ? [] : [asyncButton(t('Archive', 'Arhiviraj'), () => confirm(t('Archive employer', 'Arhiviraj poslodavca'), path + '/archive'))]),
+          contacts));
+      },
+    },
+    'job-listings': {
+      label: t('Job Listings', 'Oglasi'), path: listingPath, paged: true,
+      columns: [{ label: titleLabel(), read: row => row.details.title }, column(employerLabel(), 'employerName'),
+        column(status(), 'status'), column(t('Filled', 'Popunjeno'), 'filled')],
+      filters: [field('title', t('Search title', 'Pretraži naslov')),
+        choice('filled', t('Filled', 'Popunjeno'), { '': all(), true: t('Yes', 'Da'), false: t('No', 'Ne') })],
+      add: { label: addListing(), async run() { await listingEditor(); } },
+      async open(row) {
+        const path = listingPath + '/' + row.id;
+        await edit(row.details.title, [], undefined, details(
+          line(employerLabel(), row.employerName), line(status(), format(row.status)),
+          asyncButton(t('Edit listing', 'Uredi oglas'), () => listingEditor(row)),
+          ...(row.status === 'DRAFT' ? [asyncButton(t('Publish listing', 'Objavi oglas'),
+            () => confirm(t('Publish listing', 'Objavi oglas'), path + '/publish'))] : []),
+          ...(row.status !== 'CLOSED' ? [asyncButton(t('Close listing', 'Zatvori oglas'),
+            () => confirm(t('Close listing', 'Zatvori oglas'), path + '/close'))] : []),
+          asyncButton(row.filled ? t('Mark unfilled', 'Označi kao nepopunjeno') : t('Mark filled', 'Označi kao popunjeno'),
+            () => confirm(t('Change filled status', 'Promijeni status popunjenosti'), path + '/filled', { filled: !row.filled }, 'PUT')),
+          asyncButton(notes(), () => edit(notes(), [field('notes', notes(), row.internalNotes, 'textarea')],
+            values => api(path + '/internal-notes', 'PUT', values))),
+          asyncButton(t('Find matching candidates', 'Pronađi odgovarajuće kandidate'), () => openMatches(path + '/matches')),
+          asyncButton(t('Matching requirements', 'Uslovi za uparivanje'), async () => {
+            const current = await api(path + '/matching-requirements');
+            await edit(t('Matching requirements', 'Uslovi za uparivanje'), [
+              field('weeklyHours', t('Weekly hours', 'Sati nedjeljno'), current.weeklyHours, 'number'),
+              field('weeklyDaysOff', t('Weekly days off', 'Slobodni dani nedjeljno'), current.weeklyDaysOff, 'number'),
+              field('minimumExperience', t('Minimum experience', 'Minimalno iskustvo'), current.minimumExperience, 'number'),
+              linked('requiredLanguages', catalogTypes().LANGUAGE, linkedCatalog('LANGUAGE', true), current.requiredLanguages),
+              linked('requiredSkills', catalogTypes().SKILL, linkedCatalog('SKILL', true), current.requiredSkills),
+            ], values => api(path + '/matching-requirements', 'PUT', values));
+          })));
+      },
+    },
+    referrals: {
+      label: t('Referrals & Follow-up', 'Prosljeđivanja i praćenje'), path: referralPath, paged: true,
+      columns: [
+        { label: t('Candidate', 'Kandidat'), read: row => row.referral.candidateName },
+        { label: employerLabel(), read: row => row.referral.employerName },
+        { label: t('Outcome', 'Ishod'), read: row => row.referral.outcome },
+        { label: t('Delivery', 'Slanje'), read: row => row.referral.deliveryStatus },
+      ],
+      filters: [field('q', t('Search referrals', 'Pretraži prosljeđivanja')),
+        choice('outcome', t('Outcome', 'Ishod'), { '': all(), ...outcomes() }),
+        choice('deliveryStatus', t('Delivery', 'Slanje'), { '': all(), DRAFT: format('DRAFT'), PENDING: format('PENDING'), SENT: format('SENT'), FAILED: format('FAILED') }),
+        choice('attention', t('Needs attention', 'Potrebna pažnja'), { '': all(), true: t('Yes', 'Da'), false: t('No', 'Ne') }),
+        linked('employerId', employerLabel(), employerLookup), linked('candidateId', t('Candidate', 'Kandidat'), candidateLookup),
+        linked('agentId', t('Assigned admin', 'Zaduženi administrator'), accountLookup)],
+      add: { label: addReferral(), async run() { await createReferral(); } },
+      async open(item) {
+        const path = referralPath + '/' + item.referral.id;
+        const detail = await api(path);
+        const row = detail.referral;
+        const group = details(line(employerLabel(), row.employerName), line(titleLabel(), row.listingTitle),
+          line(t('Comparison', 'Poređenje'), format(detail.comparison)),
+          ...detail.replies.map((reply: Row) => line(format(reply.side), format(reply.status))),
+          ...(row.sentAt ? [] : [asyncButton(t('Send referral', 'Pošalji kandidata'), () => confirm(t('Send referral', 'Pošalji kandidata'), path + '/send'))]),
+          ...detail.deliveries.filter((delivery: Row) => delivery.status === 'FAILED').map((delivery: Row) =>
+            asyncButton(t('Retry email', 'Ponovi slanje mejla') + ' · ' + format(delivery.kind),
+              () => confirm(t('Retry email', 'Ponovi slanje mejla'), path + '/emails/' + delivery.id + '/retry'))),
+          asyncButton(t('Add note', 'Dodaj napomenu'), () => edit(t('Add note', 'Dodaj napomenu'),
+            [field('text', notes(), null, 'textarea', true)], values => api(path + '/notes', 'POST', values))));
+        if (row.sentAt) {
+          for (const side of ['CANDIDATE', 'EMPLOYER']) {
+            group.append(asyncButton(t('Send reminder', 'Pošalji podsjetnik') + ' · ' + format(side),
+              () => confirm(t('Send reminder', 'Pošalji podsjetnik'), path + '/reminders/' + side)));
+            group.append(asyncButton(t('Replace access link', 'Zamijeni pristupni link') + ' · ' + format(side),
+              () => confirm(t('Replace access link', 'Zamijeni pristupni link'), path + '/links/' + side + '/replace')));
+          }
+          group.append(asyncButton(t('Record reply', 'Evidentiraj odgovor'), () => edit(t('Record reply', 'Evidentiraj odgovor'), [
+            choice('side', t('Party', 'Strana'), { CANDIDATE: t('Candidate', 'Kandidat'), EMPLOYER: employerLabel() }),
+            choice('status', status(), Object.fromEntries(['NO_CONTACT', 'CONTACT_MADE', 'IN_NEGOTIATION', 'HIRED', 'NOT_PROCEEDING']
+              .map(status => [status, format(status)]))),
+            choice('source', t('Source', 'Izvor'), { EMAIL: email(), PHONE: t('Phone', 'Telefon'), OTHER: t('Other', 'Drugo') }),
+            field('note', notes(), null, 'textarea'),
+          ], values => api(path + '/replies', 'POST', values))));
+        }
+        group.append(element('h3', t('History', 'Istorija')),
+          ...detail.timeline.map((event: Row) => line(format(event.recordedAt), event.note ?? format(event.kind))));
+        await edit(row.candidateName, [
+          linked('agentId', t('Assigned admin', 'Zaduženi administrator'), accountLookup, row.agentId, undefined, true),
+          choice('outcome', t('Outcome', 'Ishod'), outcomes(), row.outcome),
+          field('nextAction', t('Next action', 'Naredni korak'), row.nextAction),
+          field('reason', t('Reason', 'Razlog'), null, 'textarea'),
+          field('confirmationDate', t('Confirmation date', 'Datum potvrde'), row.confirmationDate, 'date'),
+          field('startDate', t('Start date', 'Datum početka'), row.startDate, 'date'),
+          { ...field('salary', t('Salary', 'Plata'), row.salary, 'number'), min: 0, step: '0.01' },
+          field('currency', t('Currency code', 'Oznaka valute'), row.currency),
+          choice('payPeriod', t('Pay period', 'Obračunski period'), payPeriods(), row.payPeriod),
+        ], values => api(path + '/case', 'PUT', values), group);
+      },
+    },
+    questionnaires: {
+      label: t('Questionnaire Setup', 'Podešavanje upitnika'), path: questionnairePath,
+      columns: [{ label: titleLabel(), read: localizedTitle }, column(active(), 'active')],
+      filters: [],
+      add: { label: addSection(), async run() { await sectionEditor(); } },
+      async open(row) { await sectionEditor(row); },
+    },
+    catalogs: {
+      label: t('Catalogs', 'Šifrarnici'), path: catalogPath, paged: true,
+      columns: [column(name(), 'name'), { label: t('Type', 'Vrsta'), read: row => catalogTypes()[row.kind] },
+        column(t('Country', 'Država'), 'parentName'), column(t('Retired', 'Povučeno'), 'retired')],
+      filters: [field('q', t('Search name', 'Pretraži naziv')),
+        field('includeRetired', t('Include retired', 'Prikaži povučene'), false, 'checkbox')],
+      add: {
+        label: t('Add catalog entry', 'Dodaj stavku šifrarnika'),
+        choices: catalogCreateLabels(),
+        async run(kind) { if (kind) await catalogEditor(kind); },
+      },
+      async open(row) { await catalogEditor(row.kind, row); },
+    },
+    accounts: {
+      label: t('Admin Accounts', 'Administratorski nalozi'), path: accountPath,
+      columns: [column(email(), 'email'), column(active(), 'enabled')], filters: [],
+      add: { label: addAccount(), async run() { await accountEditor(); } },
+      async open(row) {
+        if (row.enabled) await confirm(t('Disable admin account', 'Onemogući administratorski nalog') + ' · ' + row.email,
+          accountPath + '/' + row.id + '/disable');
+        else await edit(row.email, [], undefined, line(status(), t('Disabled', 'Onemogućen')));
+      },
+    },
+  };
+}
+
+export function format(value: unknown): string {
+  if (value === null || value === undefined || value === '') return '—';
+  if (typeof value === 'boolean') return value ? t('Yes', 'Da') : t('No', 'Ne');
+  if (typeof value !== 'string') return String(value);
+  if (/^\d{4}-\d\d-\d\dT/.test(value)) return new Date(value).toLocaleString(language() === 'sr' ? 'sr-Latn' : 'en');
+  return ({
+    ...applicationStatus(), ...outcomes(),
+    DRAFT: t('Draft', 'Nacrt'), PUBLISHED: t('Published', 'Objavljen'), CLOSED: t('Closed', 'Zatvoren'),
+    SENT: t('Sent', 'Poslato'), FAILED: t('Failed', 'Neuspjelo'), PENDING: t('Pending', 'Na čekanju'),
+    SUBMITTED: t('Submitted', 'Podnijet'), CHANGES_REQUESTED: t('Changes requested', 'Tražena dopuna'),
+    CANDIDATE: t('Candidate', 'Kandidat'), EMPLOYER: employerLabel(),
+    AWAITING_BOTH: t('Awaiting both', 'Čeka oba odgovora'),
+    AWAITING_CANDIDATE: t('Awaiting candidate', 'Čeka kandidata'),
+    AWAITING_EMPLOYER: t('Awaiting employer', 'Čeka poslodavca'),
+    AGREE: t('Agree', 'Slažu se'), DISAGREE: t('Disagree', 'Ne slažu se'),
+    CONTACT_MADE: t('Contact made', 'Kontakt ostvaren'), NO_CONTACT: t('No contact', 'Nema kontakta'),
+    HIRED: t('Hired', 'Zaposlen'), NOT_PROCEEDING: t('Not proceeding', 'Bez nastavka'),
+    DOCUMENTS: t('Documents', 'Dokumentacija'), CANDIDATE_LINK: t('Candidate link', 'Link za kandidata'),
+    EMPLOYER_REMINDER: t('Employer reminder', 'Podsjetnik za poslodavca'),
+    CANDIDATE_REMINDER: t('Candidate reminder', 'Podsjetnik za kandidata'),
+  } as Options)[value] ?? value;
+}

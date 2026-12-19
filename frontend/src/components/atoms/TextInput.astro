@@ -1,0 +1,24 @@
+---
+import type { HTMLAttributes } from 'astro/types';
+
+type Props = Omit<HTMLAttributes<'input'>, 'type'> & { type?: 'text' | 'email' | 'password' };
+const { type = "text", ...attributes } = Astro.props;
+---
+<input {...attributes} type={type} />
+
+<style>
+  input {
+    inline-size: 100%;
+    min-block-size: 3rem;
+    padding: .65rem 1rem;
+    border: 1px solid var(--border-control);
+    border-radius: var(--radius-field);
+    background: var(--surface);
+    color: var(--brand-dark);
+    transition: border-color var(--motion-fast), background var(--motion-fast);
+  }
+
+  input:enabled:hover, input:focus { border-color: var(--brand-dark); }
+  input:disabled { background: var(--brand-light); }
+  input:user-invalid, input[aria-invalid="true"] { border-color: var(--border-error); }
+</style>

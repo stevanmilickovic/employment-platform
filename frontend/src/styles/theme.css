@@ -1,0 +1,55 @@
+:root {
+  --brand-main: #6eb9eb;
+  --brand-accent: #c6fc76;
+  --brand-light: #e8f4fc;
+  --brand-dark: #213847;
+  --surface: #ffffff;
+  --border-control: #647f90;
+  --border-error: #ab3030;
+  --radius-card: 2rem;
+  --radius-field: 1rem;
+  --radius-pill: 999px;
+  --shadow-raised: 0 2px 5px rgb(33 56 71 / .09), 0 8px 20px rgb(33 56 71 / .14);
+  --motion-fast: 160ms;
+  --motion-enter: 240ms;
+  --ease-out: cubic-bezier(.2, .75, .3, 1);
+  color: var(--brand-dark);
+  background: var(--brand-light);
+  font-family: "Avenir Next", system-ui, sans-serif;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+body { margin: 0; line-height: 1.55; }
+button, input { font: inherit; }
+:focus-visible { outline: 3px solid var(--brand-dark); outline-offset: 4px; }
+
+@view-transition { navigation: auto; }
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --motion-fast: 0ms;
+    --motion-enter: 0ms;
+  }
+
+  ::view-transition-group(*) { animation-duration: 0ms; }
+  ::view-transition-old(*), ::view-transition-new(*) { animation-duration: 0ms; }
+}
+
+html { scrollbar-gutter: stable both-edges; }
+
+@supports selector(::-webkit-scrollbar) {
+  ::-webkit-scrollbar { width: 12px; height: 12px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb {
+    background: var(--border-control);
+    border: 3px solid transparent;
+    border-radius: var(--radius-pill);
+    background-clip: padding-box;
+  }
+  ::-webkit-scrollbar-thumb:hover { background-color: var(--brand-dark); }
+  ::-webkit-scrollbar-corner { background: transparent; }
+}
+
+@supports not selector(::-webkit-scrollbar) {
+  * { scrollbar-color: var(--border-control) transparent; scrollbar-width: thin; }
+}

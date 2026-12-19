@@ -1,0 +1,78 @@
+<div class="language-menu" role="group" aria-label="Language" data-language-menu>
+  <button type="button" data-language="en" lang="en" aria-label="English" aria-pressed="true">EN</button>
+  <button type="button" data-language="sr" lang="sr-Latn" aria-label="Srpski" aria-pressed="false">SR</button>
+</div>
+
+<script>
+  import { language } from '../../lib/language';
+
+  function updateLanguage() {
+    const selected = language();
+    const isSerbian = selected === 'sr';
+    document.documentElement.lang = isSerbian ? 'sr-Latn' : 'en';
+    for (const menu of document.querySelectorAll<HTMLElement>('[data-language-menu]')) {
+      menu.setAttribute('aria-label', isSerbian ? 'Jezik' : 'Language');
+      for (const button of menu.querySelectorAll<HTMLButtonElement>('[data-language]')) {
+        button.setAttribute('aria-pressed', String(button.dataset.language === selected));
+      }
+    }
+    for (const element of document.querySelectorAll<HTMLElement>('[data-en][data-sr]')) {
+      element.textContent = (isSerbian ? element.dataset.sr : element.dataset.en) ?? '';
+    }
+    const title = isSerbian ? document.body.dataset.titleSr : document.body.dataset.titleEn;
+    if (title) document.title = title;
+  }
+
+  document.addEventListener('click', (event) => {
+    if (!(event.target instanceof Element)) return;
+    const button = event.target.closest<HTMLButtonElement>('[data-language-menu] [data-language]');
+    if (!button || button.dataset.language === language()) return;
+    localStorage.setItem('language', button.dataset.language === 'sr' ? 'sr' : 'en');
+    updateLanguage();
+    document.dispatchEvent(new Event('site:language'));
+  });
+  document.addEventListener('astro:after-swap', updateLanguage);
+  updateLanguage();
+</script>
+
+<style>
+  .language-menu {
+    position: relative;
+    isolation: isolate;
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    justify-self: end;
+    padding: .2rem;
+    border-radius: var(--radius-pill);
+    background: var(--surface);
+    box-shadow: var(--shadow-raised);
+  }
+
+  .language-menu::before {
+    position: absolute;
+    z-index: -1;
+    inset-block: .2rem;
+    inset-inline-start: .2rem;
+    width: calc(50% - .2rem);
+    border-radius: var(--radius-pill);
+    background: var(--brand-main);
+    content: '';
+    transition: translate var(--motion-enter) var(--ease-out);
+  }
+
+  .language-menu:has([data-language="sr"][aria-pressed="true"])::before { translate: 100%; }
+  button {
+    border: 0;
+    border-radius: var(--radius-pill);
+    padding: .35rem clamp(.35rem, 1vw, .65rem);
+    background: transparent;
+    color: var(--brand-dark);
+    font: inherit;
+    font-size: .82rem;
+    font-weight: 750;
+    cursor: pointer;
+    transition: background var(--motion-fast);
+  }
+  button[aria-pressed="false"]:hover { background: var(--brand-light); }
+  button:active { background: var(--brand-accent); }
+</style>

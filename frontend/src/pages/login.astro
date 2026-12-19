@@ -1,0 +1,82 @@
+---
+import Button from '../components/atoms/Button.astro';
+import Card from '../components/atoms/Card.astro';
+import TextField from '../components/molecules/TextField.astro';
+import BaseLayout from '../layouts/BaseLayout.astro';
+---
+<BaseLayout title="Admin sign in · Sezonski Poslovi STAR" titleSr="Prijava administratora · Sezonski Poslovi STAR">
+  <main>
+    <Card>
+      <h1 data-en="Admin sign in" data-sr="Prijava administratora">Admin sign in</h1>
+      <form id="admin-login" method="post" action="/api/auth/login">
+        <TextField id="email" name="email" label="Email" type="email" autocomplete="username" required />
+        <TextField id="password" name="password" label="Password" labelSr="Lozinka" type="password" autocomplete="current-password" required />
+        <Button type="submit" disabled><span data-en="Sign in" data-sr="Prijavi se">Sign in</span></Button>
+        <p role="alert"></p>
+      </form>
+      <noscript>Enable JavaScript to sign in. Omogućite JavaScript za prijavu.</noscript>
+    </Card>
+  </main>
+</BaseLayout>
+
+<script>
+  import { translate } from "../lib/language";
+  const form = document.querySelector<HTMLFormElement>('#admin-login');
+  const submit = form?.querySelector<HTMLButtonElement>('button[type="submit"]');
+  const submitLabel = submit?.querySelector('span');
+  const feedback = form?.querySelector('[role="alert"]');
+
+  if (form && submit && submitLabel && feedback) {
+    form.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      if (submit.disabled) return;
+
+      submit.disabled = true;
+      submitLabel.textContent = translate('Signing in…', 'Prijavljivanje…');
+      feedback.textContent = '';
+
+      try {
+        const csrfResponse = await fetch('/api/auth/csrf', { cache: 'no-store' });
+        if (!csrfResponse.ok) throw new Error('Could not start a sign-in session.');
+
+        const { headerName, token } = await csrfResponse.json();
+        const fields = new FormData(form);
+        const body = new URLSearchParams({
+          email: String(fields.get('email')),
+          password: String(fields.get('password')),
+        });
+        const response = await fetch(form.action, {
+          method: 'POST',
+          headers: { [headerName]: token },
+          body,
+        });
+
+        if (response.status === 204) {
+          window.location.replace('/');
+          return;
+        }
+
+        feedback.textContent = response.status === 401
+          ? translate('The email or password is incorrect.', 'Email ili lozinka nisu ispravni.')
+          : translate('Sign-in is unavailable. Try again.', 'Prijava nije dostupna. Pokušajte ponovo.');
+      } catch {
+        feedback.textContent = translate('Sign-in is unavailable. Try again.', 'Prijava nije dostupna. Pokušajte ponovo.');
+      }
+
+      submit.disabled = false;
+      submitLabel.textContent = translate('Sign in', 'Prijavi se');
+    });
+
+    submit.disabled = false;
+  }
+</script>
+
+<style>
+  main { max-width: 30rem; margin: clamp(1rem, 8vw, 5rem) auto; padding: 0 1rem; }
+  h1 { margin: 0 0 1.4rem; line-height: 1.15; }
+  form { display: grid; gap: 1rem; }
+  [role="alert"] { color: var(--border-error); margin: 0; }
+  [role="alert"]:empty { margin-block-start: -1rem; }
+  [role="alert"]:not(:empty) { animation: feedback-in var(--motion-enter) var(--ease-out); }
+  @keyframes feedback-in { from { opacity: .4; } to { opacity: 1; } }
+</style>

@@ -1,0 +1,44 @@
+---
+import type { HTMLAttributes } from 'astro/types';
+
+type Props = Omit<HTMLAttributes<'input'>, 'type'>;
+---
+<input {...Astro.props} type="checkbox" />
+
+<style>
+  input {
+    appearance: none;
+    display: grid;
+    place-content: center;
+    flex: none;
+    inline-size: 1.35rem;
+    block-size: 1.35rem;
+    margin: 0;
+    border: 1px solid var(--border-control);
+    border-radius: .45rem;
+    background: var(--surface);
+    cursor: pointer;
+    transition: background var(--motion-fast), border-color var(--motion-fast);
+  }
+
+  input::before {
+    content: '';
+    inline-size: .35rem;
+    block-size: .65rem;
+    border: solid var(--brand-dark);
+    border-width: 0 .14rem .14rem 0;
+    opacity: 0;
+    transform: translateY(-.06rem) rotate(45deg);
+    transition: opacity var(--motion-fast);
+  }
+
+  input:enabled:hover { border-color: var(--brand-dark); }
+  input:checked { background: var(--brand-accent); border-color: var(--brand-dark); }
+  input:checked::before { opacity: 1; }
+  input:disabled { opacity: .55; cursor: default; }
+  input:user-invalid, input[aria-invalid="true"] { border-color: var(--border-error); }
+
+  @media (forced-colors: active) {
+    input { appearance: auto; }
+  }
+</style>

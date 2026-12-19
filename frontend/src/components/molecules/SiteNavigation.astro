@@ -1,0 +1,117 @@
+---
+const path = Astro.url.pathname.replace(/\/$/, '') || '/';
+const isAdministration = path === '/administration';
+---
+<nav aria-label="Main navigation" data-site-navigation transition:persist="site-navigation">
+  <a href="/" aria-current={path === '/' ? 'page' : undefined}><span data-en="Home" data-sr="Početna">Home</span></a>
+  <a href="/administration" aria-current={isAdministration ? 'page' : undefined} data-admin-tab hidden>
+    <span data-en="Administration" data-sr="Administracija">Administration</span>
+  </a>
+</nav>
+
+<script>
+  const homeTab = document.querySelector<HTMLAnchorElement>('[data-site-navigation] a[href="/"]');
+  const adminTab = document.querySelector<HTMLAnchorElement>('[data-admin-tab]');
+
+  async function updateNavigation() {
+    if (!homeTab || !adminTab) return;
+
+    const path = location.pathname;
+    const isAdministration = path.replace(/\/$/, '') === '/administration';
+    const changedTab = isAdministration !== (adminTab.getAttribute('aria-current') === 'page');
+    adminTab.closest('nav')?.toggleAttribute('data-slide', changedTab && !adminTab.hidden);
+    if (path === '/') homeTab.setAttribute('aria-current', 'page');
+    else homeTab.removeAttribute('aria-current');
+    if (isAdministration) adminTab.setAttribute('aria-current', 'page');
+    else adminTab.removeAttribute('aria-current');
+
+    try {
+      const response = await fetch('/api/auth/me', { cache: 'no-store' });
+      const account = response.ok ? await response.json() : null;
+      if (location.pathname !== path) return;
+
+      adminTab.hidden = !account?.authorities.includes('ROLE_ADMIN');
+      if (isAdministration && response.status === 401) window.location.replace('/login');
+      else if (isAdministration && account && adminTab.hidden) window.location.replace('/');
+    } catch {
+      // Keep public navigation available while the account service is unreachable.
+      if (location.pathname === path) adminTab.hidden = true;
+    }
+  }
+
+  document.addEventListener('astro:after-swap', updateNavigation);
+  void updateNavigation();
+</script>
+
+<style>
+  nav {
+    --menu-padding: .25rem;
+    position: relative;
+    isolation: isolate;
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: 1fr;
+    padding: var(--menu-padding);
+    border-radius: var(--radius-pill);
+    background: var(--surface);
+    box-shadow: var(--shadow-raised);
+  }
+
+  nav::before {
+    position: absolute;
+    z-index: -1;
+    inset-block: var(--menu-padding);
+    inset-inline-start: var(--menu-padding);
+    inline-size: calc(100% - 2 * var(--menu-padding));
+    border-radius: var(--radius-pill);
+    background: var(--brand-main);
+    opacity: 0;
+    content: '';
+  }
+
+  nav:has([aria-current="page"]:not([hidden]))::before { opacity: 1; }
+
+  nav:has([data-admin-tab]:not([hidden]))::before {
+    inline-size: calc(50% - var(--menu-padding));
+  }
+
+  nav:has([data-admin-tab][aria-current="page"]:not([hidden]))::before {
+    translate: 100%;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    nav[data-slide]:has(a[href="/"][aria-current="page"])::before {
+      animation: slide-home var(--motion-enter) var(--ease-out);
+    }
+
+    nav[data-slide]:has([data-admin-tab][aria-current="page"]:not([hidden]))::before {
+      animation: slide-administration var(--motion-enter) var(--ease-out);
+    }
+  }
+
+  @keyframes slide-home {
+    from { translate: 100%; }
+    to { translate: 0; }
+  }
+
+  @keyframes slide-administration {
+    from { translate: 0; }
+    to { translate: 100%; }
+  }
+
+  a {
+    padding: .45rem clamp(.65rem, 2vw, 1rem);
+    border-radius: var(--radius-pill);
+    color: var(--brand-dark);
+    font-size: .9rem;
+    font-weight: 650;
+    text-align: center;
+    text-decoration: none;
+    transition: background var(--motion-fast), color var(--motion-fast);
+  }
+
+  a[hidden] { display: none; }
+  a:not([aria-current]):hover { background: var(--brand-light); }
+  a[aria-current="page"] { font-weight: 750; }
+  a:active { background: var(--brand-accent); color: var(--brand-dark); }
+</style>

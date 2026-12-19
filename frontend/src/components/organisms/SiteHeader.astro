@@ -1,0 +1,31 @@
+---
+import LanguageButton from '../atoms/LanguageButton.astro';
+import SiteNavigation from '../molecules/SiteNavigation.astro';
+---
+<header>
+  <img
+    src="/brand/sezonski-poslovi-star.png"
+    alt="Sezonski Poslovi STAR"
+    width="2172"
+    height="724"
+  />
+  <SiteNavigation />
+  <LanguageButton />
+</header>
+
+<style>
+  header {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    align-items: center;
+    gap: .5rem;
+    padding: 1rem clamp(1rem, 4vw, 2.5rem);
+  }
+
+  img {
+    display: block;
+    width: clamp(5.85rem, 14.3vw, 8.775rem);
+    max-width: 100%;
+    height: auto;
+  }
+</style>

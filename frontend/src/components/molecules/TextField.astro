@@ -1,0 +1,21 @@
+---
+import TextInput from '../atoms/TextInput.astro';
+import type { ComponentProps } from 'astro/types';
+
+interface Props extends ComponentProps<typeof TextInput> {
+  id: string;
+  label: string;
+  labelSr?: string;
+}
+
+const { label, labelSr, id, ...attributes } = Astro.props;
+---
+<div class="field">
+  <label for={id} data-en={labelSr ? label : undefined} data-sr={labelSr}>{label}</label>
+  <TextInput {...attributes} id={id} />
+</div>
+
+<style>
+  .field { display: grid; gap: .35rem; }
+  label { font-weight: 650; }
+</style>

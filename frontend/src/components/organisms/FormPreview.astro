@@ -1,0 +1,47 @@
+---
+import Button from '../atoms/Button.astro';
+import Card from '../atoms/Card.astro';
+import Checkbox from '../atoms/Checkbox.astro';
+import TextField from '../molecules/TextField.astro';
+---
+<Card>
+  <form id="form-preview">
+    <TextField id="preview-name" name="name" label="Name" required />
+    <label class="checkbox-label">
+      <Checkbox name="updates" />
+      Show example updates
+    </label>
+    <div><Button type="submit" disabled>Try confirmation</Button></div>
+    <p class="feedback" role="status"></p>
+  </form>
+</Card>
+
+<script>
+  const form = document.querySelector<HTMLFormElement>('#form-preview');
+  const submit = form?.querySelector<HTMLButtonElement>('button');
+  const feedback = form?.querySelector('[role="status"]');
+
+  if (form && submit && feedback) {
+    form.addEventListener('submit', (event) => {
+      event.preventDefault();
+      const message = document.createElement('span');
+      message.textContent = 'Preview confirmed.';
+      feedback.replaceChildren(message);
+    });
+    submit.disabled = false;
+  }
+</script>
+
+<style>
+  form { display: grid; gap: 1.15rem; }
+  .checkbox-label { display: flex; align-items: center; gap: .65rem; min-block-size: 2.75rem; cursor: pointer; }
+  .feedback { margin: 0; font-weight: 650; }
+  .feedback :global(span) { animation: feedback-in var(--motion-enter) var(--ease-out); }
+
+  @keyframes feedback-in {
+    from { opacity: .4; }
+    to { opacity: 1; }
+  }
+
+  .feedback:empty { margin-block-start: -1.15rem; }
+</style>

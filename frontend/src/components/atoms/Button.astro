@@ -1,0 +1,31 @@
+---
+import type { HTMLAttributes } from 'astro/types';
+
+interface Props extends HTMLAttributes<'button'> {}
+
+const { type = 'button', ...attributes } = Astro.props;
+---
+<button {...attributes} type={type}><slot /></button>
+
+<style>
+  button {
+    min-block-size: 3rem;
+    padding: .65rem 1.35rem;
+    border: 0;
+    border-radius: var(--radius-pill);
+    background: var(--brand-dark);
+    color: var(--surface);
+    font-weight: 700;
+    cursor: pointer;
+    transition: background var(--motion-fast), color var(--motion-fast),
+      transform var(--motion-fast) var(--ease-out);
+  }
+
+  button:enabled:hover { background: var(--brand-accent); color: var(--brand-dark); }
+  button:enabled:active { transform: scale(.97); }
+  button:disabled { opacity: .55; cursor: default; }
+
+  @media (prefers-reduced-motion: reduce) {
+    button:enabled:active { transform: none; }
+  }
+</style>
