@@ -1,0 +1,12 @@
+databaseChangeLog:
+  - include:
+      file: db/changelog/db.changelog-master.yaml
+  - changeSet:
+      id: compose-first-admin
+      author: employment-platform
+      changes:
+        - sql:
+            sql: |
+              INSERT INTO user_account (id, email, password_hash, role, enabled, created_at, updated_at)
+              SELECT gen_random_uuid(), 'admin', '{bcrypt}$2b$12$NOSb4FPVfLbuNf7Y/XSMoOvQwfeQmwoeFN1Y.45ZRvCN/UHdl8zTS', 'ADMIN', true, now(), now()
+              WHERE NOT EXISTS (SELECT 1 FROM user_account);
