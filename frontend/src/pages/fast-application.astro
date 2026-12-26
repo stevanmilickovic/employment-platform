@@ -1,0 +1,133 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+---
+<BaseLayout title="Quick application · Poslovi STAR" titleMe="Brza prijava · Poslovi STAR">
+  <main class="apply-page">
+    <section class="apply-intro"><p class="kicker"><span>STAR / 02</span><span data-en="QUICK APPLICATION" data-me="BRZA PRIJAVA">BRZA PRIJAVA</span></p><h1><span data-en="One good step." data-me="Jedan dobar korak.">Jedan dobar korak.</span><br /><em data-en="Then the next." data-me="Pa sljedeći.">Pa sljedeći.</em></h1><p data-en="Apply for an open role or send us an open application. Add your CV and the hiring team can take it from there." data-me="Prijavi se na otvorenu poziciju ili pošalji opštu prijavu. Dodaj CV, a tim za zapošljavanje nastavlja dalje.">Prijavi se na otvorenu poziciju ili pošalji opštu prijavu. Dodaj CV, a tim za zapošljavanje nastavlja dalje.</p><div class="apply-steps"><span><b>1</b><span data-en="Your details" data-me="Tvoji podaci">Tvoji podaci</span></span><i></i><span><b>2</b><span data-en="Your CV" data-me="Tvoj CV">Tvoj CV</span></span><i></i><span><b>3</b><span data-en="Email confirmation" data-me="Potvrda emaila">Potvrda emaila</span></span></div></section>
+    <section class="apply-layout"><aside class="apply-context"><div class="context-star">✳</div><p class="context-kicker" data-en="A NOTE BEFORE YOU APPLY" data-me="PRIJE NEGO POŠALJEŠ PRIJAVU">PRIJE NEGO POŠALJEŠ PRIJAVU</p><h2 id="selected-title" data-en="Start with the basics." data-me="Počni od osnovnog.">Počni od osnovnog.</h2><p id="selected-description" data-en="For a specific job, open the listing first. For a general application, pick the kinds of roles you’d consider." data-me="Za konkretnu poziciju prvo otvori oglas. Za opštu prijavu odaberi poslove koje bi razmotrio/la.">Za konkretnu poziciju prvo otvori oglas. Za opštu prijavu odaberi poslove koje bi razmotrio/la.</p><a href="/jobs" data-en="Browse all jobs ↗" data-me="Pogledaj sve oglase ↗">Pogledaj sve oglase ↗</a><div class="context-detail"><span>01</span><p data-en="Your application is kept private and sent to the hiring team for this role." data-me="Prijava ostaje privatna i šalje se timu koji zapošljava za ovu poziciju.">Prijava ostaje privatna i šalje se timu koji zapošljava za ovu poziciju.</p></div></aside>
+      <form id="quick-application" class="application-form">
+        <input type="hidden" id="listing-id" />
+        <div class="form-heading"><p class="kicker"><span>01—03</span><span data-en="YOUR APPLICATION" data-me="TVOJA PRIJAVA">TVOJA PRIJAVA</span></p><h2 data-en="Tell us a little about you." data-me="Reci nam ukratko o sebi.">Reci nam ukratko o sebi.</h2><p data-en="Fields marked with * are required." data-me="Polja označena sa * su obavezna.">Polja označena sa * su obavezna.</p></div>
+        <div id="chosen-job" class="chosen-job" hidden><span>✳</span><div><small data-en="APPLYING FOR" data-me="PRIJAVA ZA">PRIJAVA ZA</small><strong id="chosen-job-title"></strong></div><a href="/jobs" data-en="Change" data-me="Promijeni">Promijeni</a></div>
+        <fieldset id="position-picker" class="position-picker"><legend data-en="What kind of work are you interested in? (optional)" data-me="Koji posao te zanima? (opciono)">Koji posao te zanima? (opciono)</legend><p data-en="Choose up to 20 roles. You can skip this if you’re open to anything." data-me="Izaberi do 20 pozicija. Možeš preskočiti ako si otvoren/a za sve.">Izaberi do 20 pozicija. Možeš preskočiti ako si otvoren/a za sve.</p><div id="position-options" class="position-options"><span class="positions-loading" data-en="Loading roles…" data-me="Učitavanje pozicija…">Učitavanje pozicija…</span></div><small id="position-count" aria-live="polite"></small></fieldset>
+        <div class="form-grid"><label><span data-en="Full name *" data-me="Ime i prezime *">Ime i prezime *</span><input name="name" autocomplete="name" required maxlength="200" /></label><label><span data-en="Email address *" data-me="Email adresa *">Email adresa *</span><input name="email" type="email" autocomplete="email" required maxlength="254" /></label><label><span data-en="Phone number" data-me="Broj telefona">Broj telefona</span><input name="phone" type="tel" autocomplete="tel" maxlength="50" /></label><label class="message-field"><span data-en="A short introduction (optional)" data-me="Kratko predstavljanje (opciono)">Kratko predstavljanje (opciono)</span><textarea name="coverMessage" rows="4" maxlength="10000" placeholder="What should the employer know about you?" data-placeholder-en="What should the employer know about you?" data-placeholder-me="Šta bi poslodavac trebalo da zna o tebi?"></textarea></label></div>
+        <label class="cv-upload"><span data-en="Attach your CV *" data-me="Dodaj svoj CV *">Dodaj svoj CV *</span><input name="cv" type="file" accept=".pdf,.doc,.docx,.odt,.rtf,.jpg,.jpeg,.png,.webp,.heic" required /><small data-en="PDF, Word or image · up to 15 MB. Need a CV? Build one here." data-me="PDF, Word ili slika · do 15 MB. Treba ti CV? Napravi ga ovdje.">PDF, Word ili slika · do 15 MB. Treba ti CV? <a href="/create-cv">Napravi ga ovdje.</a></small></label>
+        <p id="application-feedback" class="application-feedback" role="status" aria-live="polite"></p><button id="send-application" class="submit-application" type="submit"><span data-en="Send application" data-me="Pošalji prijavu">Pošalji prijavu</span><span aria-hidden="true">↗</span></button><p class="privacy-note" data-en="We use your information only to process this application. Email confirmation is needed before the employer can review it." data-me="Podatke koristimo samo za obradu prijave. Potrebna je potvrda email adrese prije nego poslodavac pregleda prijavu.">Podatke koristimo samo za obradu prijave. Potrebna je potvrda email adrese prije nego poslodavac pregleda prijavu.</p>
+      </form>
+    </section>
+  </main>
+</BaseLayout>
+
+<script>
+  import { language, translate } from '../lib/language';
+  type Job = { id: string; details: { title: string; city: string; country: string }; position: { name: string }; employerName?: string | null; acceptingApplications: boolean };
+  type Position = { id: string; name: string };
+  const form = document.querySelector<HTMLFormElement>('#quick-application');
+  const feedback = document.querySelector<HTMLElement>('#application-feedback');
+  const send = document.querySelector<HTMLButtonElement>('#send-application');
+  const positionsContainer = document.querySelector<HTMLElement>('#position-options');
+  const positionPicker = document.querySelector<HTMLElement>('#position-picker');
+  const chosenJob = document.querySelector<HTMLElement>('#chosen-job');
+  const listingInput = document.querySelector<HTMLInputElement>('#listing-id');
+  const positions: Position[] = [];
+
+  function updatePositionCount() {
+    const selected = document.querySelectorAll<HTMLInputElement>('[name="preferredPositionIds"]:checked').length;
+    const count = document.querySelector<HTMLElement>('#position-count');
+    if (count) count.textContent = translate(selected + ' of 20 selected', 'Odabrano ' + selected + ' od 20');
+  }
+  async function loadPositions() {
+    if (!positionsContainer) return;
+    try {
+      const response = await fetch('/api/applications/positions?page=0&size=50', { cache: 'no-store' });
+      if (!response.ok) throw new Error();
+      const result = await response.json();
+      positions.push(...(result.content ?? []));
+      positionsContainer.replaceChildren();
+      positions.forEach((position) => {
+        const label = document.createElement('label'); label.className = 'position-option';
+        const checkbox = document.createElement('input'); checkbox.type = 'checkbox'; checkbox.name = 'preferredPositionIds'; checkbox.value = position.id;
+        checkbox.addEventListener('change', () => {
+          const selected = document.querySelectorAll<HTMLInputElement>('[name="preferredPositionIds"]:checked').length;
+          if (selected > 20) { checkbox.checked = false; if (feedback) feedback.textContent = translate('Choose up to 20 roles.', 'Možeš odabrati najviše 20 pozicija.'); }
+          else if (feedback) feedback.textContent = '';
+          updatePositionCount();
+        });
+        const text = document.createElement('span'); text.textContent = position.name; label.append(checkbox, text); positionsContainer.append(label);
+      });
+      updatePositionCount();
+      if (!positions.length) positionsContainer.textContent = translate('No role categories are available yet.', 'Kategorije poslova još nisu dostupne.');
+    } catch {
+      positionsContainer.textContent = translate('Role choices are unavailable. You can still send an open application.', 'Izbor pozicija trenutno nije dostupan. I dalje možeš poslati otvorenu prijavu.');
+    }
+  }
+
+  async function loadSelectedJob() {
+    const id = new URLSearchParams(location.search).get('job');
+    if (!id || !listingInput || !positionPicker || !chosenJob) return;
+    try {
+      const response = await fetch('/api/jobs/' + encodeURIComponent(id), { cache: 'no-store' });
+      if (!response.ok) throw new Error();
+      const job: Job = await response.json();
+      if (!job.acceptingApplications) {
+        if (feedback) { feedback.textContent = translate('This job is no longer accepting applications. Please choose another role.', 'Ovaj oglas više ne prima prijave. Izaberi drugu poziciju.'); feedback.dataset.error = 'true'; }
+        if (send) send.disabled = true;
+      }
+      listingInput.value = job.id;
+      positionPicker.hidden = true;
+      chosenJob.hidden = false;
+      document.querySelector<HTMLElement>('#chosen-job-title')!.textContent = job.details.title + ' · ' + [job.details.city, job.details.country].filter(Boolean).join(', ');
+      document.querySelector<HTMLElement>('#selected-title')!.textContent = job.details.title;
+      document.querySelector<HTMLElement>('#selected-description')!.textContent = [job.employerName, job.position.name, job.details.city, job.details.country].filter(Boolean).join(' · ');
+    } catch {
+      if (feedback) { feedback.textContent = translate('That job could not be found. You can send an open application instead.', 'Oglas nije pronađen. Umjesto toga možeš poslati otvorenu prijavu.'); feedback.dataset.error = 'true'; }
+    }
+  }
+
+  form?.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    if (!form || !send || send.disabled) return;
+    const label = send.querySelector('span');
+    const file = form.querySelector<HTMLInputElement>('input[name="cv"]')?.files?.[0];
+    if (!label || !file) return;
+    send.disabled = true; label.textContent = translate('Sending…', 'Šaljem…');
+    if (feedback) { feedback.textContent = ''; feedback.removeAttribute('data-error'); }
+    try {
+      const csrfResponse = await fetch('/api/auth/csrf', { cache: 'no-store' });
+      if (!csrfResponse.ok) throw new Error(translate('The application service is unavailable. Try again shortly.', 'Servis za prijave trenutno nije dostupan. Pokušaj ponovo za koji trenutak.'));
+      const csrf = await csrfResponse.json();
+      const data = new FormData(form);
+      const preferredPositionIds = Array.from(form.querySelectorAll<HTMLInputElement>('[name="preferredPositionIds"]:checked')).map((input) => input.value);
+      const application: Record<string, unknown> = { name: String(data.get('name')), email: String(data.get('email')), phone: String(data.get('phone') ?? ''), coverMessage: String(data.get('coverMessage') ?? '') };
+      if (listingInput?.value) application.listingId = listingInput.value;
+      else if (preferredPositionIds.length) application.preferredPositionIds = preferredPositionIds;
+      const body = new FormData();
+      body.append('application', new Blob([JSON.stringify(application)], { type: 'application/json' }));
+      body.append('cv', file, file.name);
+      const response = await fetch('/api/applications', { method: 'POST', headers: { [csrf.headerName]: csrf.token }, body });
+      if (response.status === 201) {
+        form.reset();
+        if (feedback) feedback.textContent = translate('Your application is saved and waiting for email confirmation. Check your inbox and confirm your address before the employer reviews it.', 'Prijava je sačuvana i čeka potvrdu email adrese. Provjeri inbox i potvrdi adresu prije nego poslodavac pregleda prijavu.');
+        label.textContent = translate('Application sent', 'Prijava poslata');
+        setTimeout(() => { label.textContent = translate('Send application', 'Pošalji prijavu'); send.disabled = false; }, 3000);
+        return;
+      }
+      if (feedback) { feedback.dataset.error = 'true'; feedback.textContent = response.status === 409 ? translate('This job is no longer accepting applications.', 'Ovaj oglas više ne prima prijave.') : response.status === 413 ? translate('The CV exceeds the 15 MB limit.', 'CV prelazi ograničenje od 15 MB.') : translate('We couldn’t send this application. Check the fields and try again.', 'Prijavu trenutno ne možemo poslati. Provjeri polja i pokušaj ponovo.'); }
+    } catch (error) {
+      if (feedback) { feedback.dataset.error = 'true'; feedback.textContent = error instanceof Error ? error.message : translate('We couldn’t send this application. Try again.', 'Prijavu trenutno ne možemo poslati. Pokušaj ponovo.'); }
+    }
+    send.disabled = false; label.textContent = translate('Send application', 'Pošalji prijavu');
+  });
+  document.addEventListener('site:language', () => { for (const input of document.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>('[data-placeholder-en][data-placeholder-me]')) input.placeholder = language() === 'me' ? input.dataset.placeholderMe ?? '' : input.dataset.placeholderEn ?? ''; });
+  void Promise.all([loadPositions(), loadSelectedJob()]);
+</script>
+
+<style>
+  .apply-page { --ink: #142f38; --sea: #197a77; --coral: #e7765c; --cream: #faf8f3; min-height: 100vh; padding-bottom: 5rem; color: var(--ink); background: var(--cream); }.apply-intro { width: min(1200px, 100%); margin: auto; padding: clamp(1.5rem, 4vw, 3rem) clamp(1rem, 4vw, 2.5rem) 2rem; }.kicker { display: flex; gap: .65rem; margin: 0 0 1rem; color: var(--sea); font-size: .68rem; font-weight: 800; letter-spacing: .15em; }.kicker span:first-child { color: var(--coral); }.apply-intro h1 { margin: 0; font-size: clamp(3.2rem, 7vw, 5.5rem); line-height: .95; letter-spacing: -.075em; }.apply-intro h1 em { color: var(--sea); font: 400 1em/1 Georgia,serif; letter-spacing: -.06em; }.apply-intro > p:not(.kicker) { max-width: 37rem; margin: 1rem 0 1.5rem; color: #667874; line-height: 1.7; }.apply-steps { display: flex; align-items: center; gap: .65rem; color: #61736e; font-size: .7rem; }.apply-steps > span { display: flex; align-items: center; gap: .4rem; }.apply-steps b { width: 1.45rem; height: 1.45rem; display: grid; place-items: center; border-radius: 50%; color: white; background: var(--sea); font-size: .65rem; }.apply-steps i { width: clamp(.5rem, 5vw, 2.7rem); height: 1px; background: #d0dbd3; }
+  .apply-layout { display: grid; grid-template-columns: .68fr 1fr; gap: 1rem; width: min(1120px, calc(100% - 2rem)); margin: 1rem auto 0; align-items: start; }.apply-context { position: sticky; top: 1rem; overflow: hidden; padding: 1.7rem; color: white; background: #143a40; }.context-star { color: #f1aa8c; font-size: 2rem; }.context-kicker { margin: 1.5rem 0 .7rem; color: #b0cfc1; font-size: .62rem; font-weight: 800; letter-spacing: .14em; }.apply-context h2 { margin: 0; color: white; font-size: 1.7rem; line-height: 1.15; letter-spacing: -.04em; }.apply-context > p:not(.context-kicker) { color: #c4d6ce; font-size: .82rem; line-height: 1.7; }.apply-context > a { display: inline-block; margin-top: .3rem; color: #f2b099; font-size: .8rem; font-weight: 700; text-decoration: none; }.context-detail { display: grid; grid-template-columns: 1.8rem 1fr; gap: .6rem; margin-top: 3rem; padding-top: 1rem; border-top: 1px solid #ffffff40; }.context-detail span { color: #ed9b7f; font-size: .7rem; font-weight: 800; }.context-detail p { margin: 0; color: #c4d6ce; font-size: .75rem; line-height: 1.6; }
+  .application-form { display: grid; gap: 1.1rem; padding: clamp(1rem, 3vw, 2rem); border: 1px solid #e2e6df; background: #fffefa; }.form-heading .kicker { margin-bottom: .6rem; }.form-heading h2 { margin: 0; font-size: clamp(1.8rem, 4vw, 2.5rem); line-height: 1.1; letter-spacing: -.05em; }.form-heading > p:last-child { margin: .5rem 0 0; color: #75837f; font-size: .75rem; }.chosen-job { display: flex; align-items: center; gap: .7rem; padding: .8rem; border: 1px solid #d9e5dc; background: #eff5ef; }.chosen-job > span { color: var(--coral); }.chosen-job > div { display: grid; gap: .2rem; flex: 1; min-width: 0; }.chosen-job small { color: var(--sea); font-size: .57rem; font-weight: 800; letter-spacing: .12em; }.chosen-job strong { overflow-wrap: anywhere; font-size: .8rem; }.chosen-job a { color: var(--sea); font-size: .72rem; font-weight: 700; text-decoration: none; }
+  .position-picker { min-width: 0; margin: 0; padding: .8rem; border: 1px solid #e0e6de; }.position-picker legend { padding-inline: .3rem; color: #344e4a; font-size: .77rem; font-weight: 750; }.position-picker > p { margin: 0 0 .6rem; color: #75837f; font-size: .68rem; line-height: 1.5; }.position-options { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: .35rem; max-height: 12rem; overflow: auto; }.position-option { display: flex; align-items: start; gap: .45rem; padding: .45rem; color: #536965; background: #f5f6f1; font-size: .72rem; cursor: pointer; }.position-option input { flex: 0 0 auto; margin: .1rem 0 0; accent-color: var(--sea); }.position-picker > small { display: block; margin-top: .5rem; color: var(--sea); font-size: .68rem; }.positions-loading { color: #75837f; font-size: .72rem; }
+  .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: .8rem; }.form-grid label,.cv-upload { display: grid; gap: .4rem; color: #455d5b; font-size: .73rem; font-weight: 700; }.form-grid input,.form-grid textarea,.cv-upload input { width: 100%; min-height: 2.8rem; padding: .65rem .7rem; border: 1px solid #cdd8d1; border-radius: 2px; color: var(--ink); background: white; font: inherit; font-size: .82rem; }.form-grid textarea { resize: vertical; }.form-grid input:focus-visible,.form-grid textarea:focus-visible,.cv-upload input:focus-visible { outline: 2px solid var(--sea); outline-offset: 1px; }.message-field { grid-column: 1 / -1; }.cv-upload input { padding: .45rem; }.cv-upload small { color: #7c8985; font-size: .66rem; font-weight: 400; line-height: 1.5; }.cv-upload small a { color: var(--sea); font-weight: 700; }.submit-application { justify-self: start; min-height: 3rem; display: flex; align-items: center; gap: 1.5rem; padding: 0 1.1rem; border: 0; color: white; background: var(--sea); font: inherit; font-size: .8rem; font-weight: 750; cursor: pointer; }.submit-application:hover { background: #105957; }.submit-application:disabled { opacity: .6; cursor: wait; }.application-feedback { min-height: 1rem; margin: 0; color: #26765f; font-size: .78rem; line-height: 1.5; }.application-feedback[data-error=\"true\"] { color: #a13d37; }.privacy-note { margin: -.4rem 0 0; color: #7b8985; font-size: .66rem; line-height: 1.55; }
+  @media (max-width: 760px) { .apply-layout { grid-template-columns: 1fr; width: calc(100% - 1rem); margin-top: 0; }.apply-intro { padding: 1.2rem 1rem 1.5rem; }.apply-intro h1 { font-size: clamp(3rem, 15vw, 4.8rem); }.apply-context { position: relative; top: auto; padding: 1.1rem; }.context-star { position: absolute; top: .5rem; right: .9rem; }.context-kicker { margin-top: .2rem; }.apply-context h2 { font-size: 1.35rem; }.apply-context > p:not(.context-kicker) { max-width: 34rem; margin-bottom: .6rem; }.context-detail { display: none; }.application-form { gap: .9rem; }.apply-steps { gap: .35rem; font-size: .62rem; }.apply-steps i { width: .8rem; } }
+  @media (max-width: 430px) { .form-grid { grid-template-columns: 1fr; }.message-field { grid-column: auto; }.position-options { grid-template-columns: 1fr; max-height: 10rem; }.apply-steps { flex-wrap: wrap; }.apply-steps i { width: .5rem; } }
+</style>

@@ -1,0 +1,49 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+---
+<BaseLayout title="Confirm application · Poslovi STAR" titleMe="Potvrda prijave · Poslovi STAR">
+  <main class="confirmation-page">
+    <div class="confirmation-mark" aria-hidden="true">✳</div>
+    <p class="confirmation-kicker" data-en="ONE LAST LITTLE STEP" data-me="JOŠ JEDAN MALI KORAK">JOŠ JEDAN MALI KORAK</p>
+    <h1 data-en="Confirm your email." data-me="Potvrdi svoj email.">Potvrdi svoj email.</h1>
+    <p id="confirmation-message" role="status" aria-live="polite" data-en="We’re checking your confirmation link…" data-me="Provjeravamo link za potvrdu…">Provjeravamo link za potvrdu…</p>
+    <a class="back-link" href="/" data-en="Back to open jobs ↗" data-me="Nazad na oglase ↗">Nazad na oglase ↗</a>
+  </main>
+</BaseLayout>
+
+<script>
+  import { translate } from '../lib/language';
+  const message = document.querySelector<HTMLElement>('#confirmation-message');
+  const token = new URLSearchParams(location.hash.slice(1)).get('token');
+  if (message) {
+    if (!token) {
+      message.textContent = translate('This confirmation link is incomplete. Open the full link from your email.', 'Link za potvrdu nije potpun. Otvori cijeli link iz email poruke.');
+    } else {
+      try {
+        const csrfResponse = await fetch('/api/auth/csrf', { cache: 'no-store' });
+        if (!csrfResponse.ok) throw new Error();
+        const { headerName, token: csrfToken } = await csrfResponse.json();
+        const response = await fetch('/api/applications/confirm', {
+          method: 'POST', headers: { [headerName]: csrfToken, 'Content-Type': 'application/json' },
+          body: JSON.stringify({ token }),
+        });
+        message.textContent = response.ok
+          ? translate('Your email is confirmed. The hiring team can now review your application.', 'Email je potvrđen. Tim za zapošljavanje sada može pregledati tvoju prijavu.')
+          : translate('This link is invalid or has expired. Please submit a new application.', 'Link nije važeći ili je istekao. Pošalji novu prijavu.');
+      } catch {
+        message.textContent = translate('We couldn’t confirm your email right now. Please try again shortly.', 'Email trenutno ne možemo potvrditi. Pokušaj ponovo za koji trenutak.');
+      }
+    }
+  }
+</script>
+
+<style>
+  :global(body:has(.confirmation-page)) { min-height: 100dvh; background: #faf8f3; }
+  .confirmation-page { width: min(39rem, calc(100% - 2rem)); margin: clamp(3rem, 12vh, 8rem) auto; padding: clamp(2rem, 6vw, 4.5rem); background: #fffefa; border: 1px solid #e5e7e0; text-align: center; }
+  .confirmation-mark { color: #e7765c; font-size: 2.5rem; }
+  .confirmation-kicker { margin: 1rem 0; color: #197a77; font-size: .7rem; font-weight: 800; letter-spacing: .16em; }
+  h1 { margin: 0; color: #142f38; font-family: Georgia, 'Times New Roman', serif; font-size: clamp(2.3rem, 8vw, 4rem); font-weight: 400; letter-spacing: -.05em; }
+  #confirmation-message { margin: 1rem auto 1.7rem; color: #687a76; line-height: 1.7; }
+  .back-link { color: #105957; font-size: .85rem; font-weight: 700; text-decoration: none; }
+  .back-link:hover { color: #e7765c; }
+</style>

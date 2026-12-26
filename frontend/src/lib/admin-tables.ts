@@ -128,7 +128,7 @@ const questionKinds = (): Options => ({
 });
 
 function localizedTitle(row: Row) {
-  return language() === 'sr' ? row.titleSr : row.titleEn;
+  return language() === 'me' ? row.titleSr : row.titleEn;
 }
 
 export function tables(host: HTMLElement): Record<Section, Table> {
@@ -288,7 +288,7 @@ export function tables(host: HTMLElement): Record<Section, Table> {
       const card = element('fieldset', '', 'admin-question-card');
       const fields = [
         { ...field('labelEn', t('English question', 'Pitanje na engleskom'), question?.labelEn, 'text', true), maxLength: 500 },
-        { ...field('labelSr', t('Serbian question', 'Pitanje na srpskom'), question?.labelSr, 'text', true), maxLength: 500 },
+        { ...field('labelSr', t('Montenegrin question', 'Pitanje na crnogorskom'), question?.labelSr, 'text', true), maxLength: 500 },
         { ...choice('kind', t('Answer type', 'Vrsta odgovora'), questionKinds(), question?.kind), readOnly: !!question?.fieldKey },
         { ...field('sortOrder', t('Display order', 'Redosljed prikaza'), question?.sortOrder ?? cards.children.length, 'number', true), min: 0 },
         field('required', t('Required', 'Obavezno'), question?.required, 'checkbox'),
@@ -300,7 +300,7 @@ export function tables(host: HTMLElement): Record<Section, Table> {
         const values = read();
         return !question || JSON.stringify(values) !== initial ? { id: question?.id, question: values } : undefined;
       });
-      card.append(element('legend', question ? (language() === 'sr' ? question.labelSr : question.labelEn) :
+      card.append(element('legend', question ? (language() === 'me' ? question.labelSr : question.labelEn) :
         t('New question', 'Novo pitanje')), ...fields.map(item => item.node));
       if (!question) card.append(button(t('Remove draft question', 'Ukloni nacrt pitanja'), () => {
         changes.delete(card);
@@ -322,7 +322,7 @@ export function tables(host: HTMLElement): Record<Section, Table> {
     await edit(row ? localizedTitle(row) : addSection(), [
       linked('positionId', positionLabel(), linkedCatalog('JOB_POSITION'), row?.positionId),
       { ...field('titleEn', t('English title', 'Naslov na engleskom'), row?.titleEn, 'text', true), maxLength: 200 },
-      { ...field('titleSr', t('Serbian title', 'Naslov na srpskom'), row?.titleSr, 'text', true), maxLength: 200 },
+      { ...field('titleSr', t('Montenegrin title', 'Naslov na crnogorskom'), row?.titleSr, 'text', true), maxLength: 200 },
       field('active', active(), row?.active ?? true, 'checkbox'),
     ], section => api(questionnairePath + '/editor', 'POST', { id: row?.id, section, questions: payload() }), group, payload);
   }
@@ -417,7 +417,7 @@ export function tables(host: HTMLElement): Record<Section, Table> {
           ...profile.questionnaires.map((form: Row) => asyncButton(format(form.status) + ' · ' + format(form.createdAt), async () => {
             const item = await api(path + '/questionnaires/' + form.id);
             const answers = details(...item.items.map((answer: Row) =>
-              line(language() === 'sr' ? answer.labelSr : answer.labelEn, answer.answer?.join(', '))));
+              line(language() === 'me' ? answer.labelSr : answer.labelEn, answer.answer?.join(', '))));
             const review = form.status === 'SUBMITTED';
             await edit(t('Questionnaire', 'Upitnik'), review ? [
               choice('approve', t('Decision', 'Odluka'), { true: t('Approve', 'Odobri'), false: t('Request changes', 'Traži izmjene') }),
@@ -584,7 +584,7 @@ export function format(value: unknown): string {
   if (value === null || value === undefined || value === '') return '—';
   if (typeof value === 'boolean') return value ? t('Yes', 'Da') : t('No', 'Ne');
   if (typeof value !== 'string') return String(value);
-  if (/^\d{4}-\d\d-\d\dT/.test(value)) return new Date(value).toLocaleString(language() === 'sr' ? 'sr-Latn' : 'en');
+  if (/^\d{4}-\d\d-\d\dT/.test(value)) return new Date(value).toLocaleString(language() === 'me' ? 'cnr-Latn-ME' : 'en');
   return ({
     ...applicationStatus(), ...outcomes(),
     DRAFT: t('Draft', 'Nacrt'), PUBLISHED: t('Published', 'Objavljen'), CLOSED: t('Closed', 'Zatvoren'),

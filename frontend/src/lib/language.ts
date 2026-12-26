@@ -1,5 +1,12 @@
-export const language = () => localStorage.getItem('language') === 'sr' ? 'sr' : 'en';
+export function language(): 'en' | 'me' {
+  const selected = localStorage.getItem('language');
+  if (selected === 'sr') {
+    localStorage.setItem('language', 'me');
+    return 'me';
+  }
+  return selected === 'en' ? 'en' : 'me';
+}
 
-export function translate(english: string, serbian: string) {
-  return language() === 'sr' ? serbian : english;
+export function translate(english: string, montenegrin: string) {
+  return language() === 'me' ? montenegrin : english;
 }

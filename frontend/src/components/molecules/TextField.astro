@@ -5,13 +5,13 @@ import type { ComponentProps } from 'astro/types';
 interface Props extends ComponentProps<typeof TextInput> {
   id: string;
   label: string;
-  labelSr?: string;
+  labelMe?: string;
 }
 
-const { label, labelSr, id, ...attributes } = Astro.props;
+const { label, labelMe, id, ...attributes } = Astro.props;
 ---
 <div class="field">
-  <label for={id} data-en={labelSr ? label : undefined} data-sr={labelSr}>{label}</label>
+  <label for={id} data-en={labelMe ? label : undefined} data-me={labelMe}>{label}</label>
   <TextInput {...attributes} id={id} />
 </div>
 

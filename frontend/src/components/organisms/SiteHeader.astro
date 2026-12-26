@@ -1,42 +1,44 @@
 ---
 import LanguageButton from '../atoms/LanguageButton.astro';
 import SiteNavigation from '../molecules/SiteNavigation.astro';
+import { isPublicPage } from '../../lib/public-navigation';
+
+const showPublicNavigation = isPublicPage(Astro.url.pathname);
 ---
-<header>
-  <img
-    src="/brand/sezonski-poslovi-star.png"
-    alt="Sezonski Poslovi STAR"
-    width="2172"
-    height="724"
-  />
-  <SiteNavigation />
-  <LanguageButton />
+<header class="site-header">
+  <div class="header-inner">
+    <a class="brand" href="/" aria-label="Poslovi STAR">
+      <img src="/brand/poslovi-star.svg" alt="Poslovi STAR" width="380" height="88" />
+    </a>
+    {showPublicNavigation && <SiteNavigation />}
+    <LanguageButton />
+  </div>
 </header>
 
 <style>
-  header {
+  .site-header {
+    position: relative;
+    z-index: 5;
+    background: #fffefa;
+    border-bottom: 1px solid #dfe7e1;
+  }
+  .header-inner {
+    width: min(1320px, 100%);
+    min-height: 4.6rem;
+    margin: 0 auto;
+    padding: .65rem clamp(1rem, 4vw, 2.5rem);
     display: grid;
-    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    grid-template-columns: auto minmax(0, 1fr) auto;
     align-items: center;
-    gap: .5rem;
-    padding: .85rem clamp(1rem, 4vw, 2.5rem);
-    background: var(--surface);
-    border-bottom: 1px solid var(--border-subtle);
+    gap: clamp(.75rem, 2vw, 2rem);
   }
-
-  img {
-    display: block;
-    width: 8.25rem;
-    max-width: 100%;
-    height: auto;
-  }
-
-  @media (max-width: 40rem) {
-    header { grid-template-columns: 1fr auto; gap: .75rem; }
-    header :global([data-site-navigation]) {
-      grid-row: 2;
-      grid-column: 1 / -1;
-      justify-self: center;
-    }
+  .brand { display: inline-flex; align-items: center; width: clamp(9rem, 16vw, 12rem); }
+  .brand img { display: block; width: 100%; height: auto; }
+  .header-inner :global([data-site-navigation]) { justify-self: center; }
+  .header-inner :global([data-language-menu]) { grid-column: 3; grid-row: 1; justify-self: end; }
+  @media (max-width: 760px) {
+    .header-inner { grid-template-columns: minmax(0, 1fr) auto; min-height: 3.8rem; gap: .5rem; padding: .55rem 1rem; }
+    .header-inner :global([data-language-menu]) { grid-column: 2; }
+    .header-inner :global([data-site-navigation]) { justify-self: stretch; }
   }
 </style>

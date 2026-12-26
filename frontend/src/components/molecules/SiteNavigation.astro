@@ -1,132 +1,53 @@
 ---
-const path = Astro.url.pathname.replace(/\/$/, '') || '/';
-const isAdministration = path === '/administration';
+import { currentPath, publicNavigation } from '../../lib/public-navigation';
+
+const path = currentPath(Astro.url.pathname);
 ---
-<nav aria-label="Main navigation" data-site-navigation transition:persist="site-navigation">
-  <a href="/" aria-current={path === '/' ? 'page' : undefined}><span data-en="Home" data-sr="Početna">Home</span></a>
-  <a href="/administration" aria-current={isAdministration ? 'page' : undefined} data-admin-tab hidden>
-    <span data-en="Administration" data-sr="Administracija">Administration</span>
-  </a>
+<nav aria-label="Public navigation" data-site-navigation>
+  {publicNavigation.map((item) => (
+    <a href={item.href} aria-current={path === item.href ? 'page' : undefined}>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d={item.icon} />
+      </svg>
+      <span data-en={item.en} data-me={item.me}>{item.en}</span>
+    </a>
+  ))}
 </nav>
 
-<script>
-  const homeTab = document.querySelector<HTMLAnchorElement>('[data-site-navigation] a[href="/"]');
-  const adminTab = document.querySelector<HTMLAnchorElement>('[data-admin-tab]');
-
-  async function updateNavigation() {
-    if (!homeTab || !adminTab) return;
-
-    const path = location.pathname;
-    const isAdministration = path.replace(/\/$/, '') === '/administration';
-    const changedTab = isAdministration !== (adminTab.getAttribute('aria-current') === 'page');
-    adminTab.closest('nav')?.toggleAttribute('data-slide', changedTab && !adminTab.hidden);
-    if (path === '/') homeTab.setAttribute('aria-current', 'page');
-    else homeTab.removeAttribute('aria-current');
-    if (isAdministration) adminTab.setAttribute('aria-current', 'page');
-    else adminTab.removeAttribute('aria-current');
-
-    try {
-      const response = await fetch('/api/auth/me', { cache: 'no-store' });
-      const account = response.ok ? await response.json() : null;
-      if (location.pathname !== path) return;
-
-      adminTab.hidden = !account?.authorities.includes('ROLE_ADMIN');
-      if (isAdministration && response.status === 401) window.location.replace('/login');
-      else if (isAdministration && account && adminTab.hidden) window.location.replace('/');
-    } catch {
-      // Keep public navigation available while the account service is unreachable.
-      if (location.pathname === path) adminTab.hidden = true;
-    }
-  }
-
-  document.addEventListener('astro:after-swap', updateNavigation);
-  void updateNavigation();
-</script>
-
 <style>
-  nav {
-    --menu-padding: .25rem;
-    position: relative;
-    isolation: isolate;
-    display: grid;
-    grid-auto-flow: column;
-    grid-auto-columns: 1fr;
-    padding: var(--menu-padding);
-    border-radius: var(--radius-pill);
-    background: var(--surface-subtle);
-  }
-
-  nav::before {
-    position: absolute;
-    z-index: -1;
-    inset-block: var(--menu-padding);
-    inset-inline-start: var(--menu-padding);
-    inline-size: calc(100% - 2 * var(--menu-padding));
-    border-radius: var(--radius-pill);
-    background: var(--surface);
-    box-shadow: var(--shadow-selection);
-    opacity: 0;
-    content: '';
-  }
-
-  nav:has([aria-current="page"]:not([hidden]))::before { opacity: 1; }
-
-  nav:has([data-admin-tab]:not([hidden]))::before {
-    inline-size: calc(50% - var(--menu-padding));
-  }
-
-  nav:has([data-admin-tab][aria-current="page"]:not([hidden]))::before {
-    translate: 100%;
-  }
-
-  @media (prefers-reduced-motion: no-preference) {
-    nav[data-slide]:has(a[href="/"][aria-current="page"])::before {
-      animation: slide-home var(--motion-enter) var(--ease-out);
+  nav { display: flex; align-items: center; justify-content: center; gap: .1rem; padding: .22rem; border-radius: var(--radius-pill); background: #e9eee5; }
+  a { flex: 0 0 auto; padding: .55rem .72rem; border-radius: var(--radius-pill); color: #566b72; font-size: .76rem; font-weight: 600; line-height: 1.2; text-align: center; text-decoration: none; }
+  svg { display: none; }
+  a:hover, a[aria-current="page"] { color: #105957; background: white; }
+  a[aria-current="page"] { box-shadow: 0 1px 4px rgb(21 49 78 / .12); font-weight: 750; }
+  @media (max-width: 760px) {
+    nav {
+      position: fixed;
+      z-index: 20;
+      inset: auto 0 0;
+      width: 100%;
+      max-width: none;
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      align-items: stretch;
+      gap: .1rem;
+      padding: .35rem .35rem calc(.35rem + env(safe-area-inset-bottom, 0px));
+      border-top: 1px solid #dfe7e1;
+      border-radius: 0;
+      background: #fffefa;
+      box-shadow: 0 -3px 16px rgb(21 49 78 / .08);
     }
-
-    nav[data-slide]:has([data-admin-tab][aria-current="page"]:not([hidden]))::before {
-      animation: slide-administration var(--motion-enter) var(--ease-out);
-    }
+    a { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .2rem; min-height: 3.25rem; padding: .25rem .05rem; border-radius: .65rem; font-size: clamp(.62rem, 2.6vw, .75rem); }
+    svg { display: block; width: 1.35rem; height: 1.35rem; flex: none; }
+    a[aria-current="page"] { background: #e4f1eb; box-shadow: none; }
   }
-
-  @keyframes slide-home {
-    from { translate: 100%; }
-    to { translate: 0; }
+  @media (prefers-reduced-motion: reduce) {
+    a { scroll-behavior: auto; }
   }
+</style>
 
-  @keyframes slide-administration {
-    from { translate: 0; }
-    to { translate: 100%; }
-  }
-
-  a {
-    padding: .45rem 1.25rem;
-    border-radius: var(--radius-pill);
-    color: var(--text-muted);
-    font-size: .95rem;
-    font-weight: 500;
-    text-align: center;
-    text-decoration: none;
-    transition: background var(--motion-fast), color var(--motion-fast);
-  }
-
-  a[hidden] { display: none; }
-  /* Reserve the bold label width in both languages before the selection slides. */
-  a span::after {
-    content: attr(data-en) "\A" attr(data-sr);
-    display: block;
-    block-size: 0;
-    overflow: hidden;
-    visibility: hidden;
-    white-space: pre;
-    font-weight: 700;
-  }
-
-  a:not([aria-current]):hover { background: var(--brand-light); }
-  a[aria-current="page"] { color: var(--action); font-weight: 700; }
-  a:active { background: var(--brand-light); color: var(--action-hover); }
-
-  @media (max-width: 40rem) {
-    a { padding-inline: clamp(.25rem, 3vw, .75rem); }
+<style is:global>
+  @media (max-width: 760px) {
+    body:has([data-site-navigation]) { padding-bottom: calc(4.1rem + env(safe-area-inset-bottom, 0px)); }
   }
 </style>

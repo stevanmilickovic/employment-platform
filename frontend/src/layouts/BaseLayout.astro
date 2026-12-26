@@ -5,22 +5,22 @@ import SiteHeader from '../components/organisms/SiteHeader.astro';
 
 interface Props {
   title: string;
-  titleSr?: string;
+  titleMe?: string;
 }
 
-const { title, titleSr } = Astro.props;
+const { title, titleMe } = Astro.props;
 const path = Astro.url.pathname.replace(/\/$/, '') || '/';
 const isMenuPage = path === '/' || path === '/administration';
 ---
 <!doctype html>
-<html lang="en" transition:animate="none" data-menu-page={isMenuPage ? path : undefined}>
+<html lang="cnr-Latn-ME" transition:animate="none" data-menu-page={isMenuPage ? path : undefined}>
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>{title}</title>
     {isMenuPage && <ClientRouter fallback="swap" />}
   </head>
-  <body data-title-en={title} data-title-sr={titleSr}>
+  <body data-title-en={title} data-title-me={titleMe}>
     <SiteHeader />
     {isMenuPage ? (
       <main class="page-content" transition:name="site-content" transition:animate="none">

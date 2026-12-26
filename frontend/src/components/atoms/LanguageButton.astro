@@ -1,6 +1,6 @@
 <div class="language-menu" role="group" aria-label="Language" data-language-menu>
-  <button type="button" data-language="en" lang="en" aria-label="English" aria-pressed="true">EN</button>
-  <button type="button" data-language="sr" lang="sr-Latn" aria-label="Srpski" aria-pressed="false">SR</button>
+  <button type="button" data-language="en" lang="en" aria-label="English" aria-pressed="false">EN</button>
+  <button type="button" data-language="me" lang="cnr-Latn-ME" aria-label="Crnogorski" aria-pressed="true">ME</button>
 </div>
 
 <script>
@@ -8,18 +8,18 @@
 
   function updateLanguage() {
     const selected = language();
-    const isSerbian = selected === 'sr';
-    document.documentElement.lang = isSerbian ? 'sr-Latn' : 'en';
+    const isMontenegrin = selected === 'me';
+    document.documentElement.lang = isMontenegrin ? 'cnr-Latn-ME' : 'en';
     for (const menu of document.querySelectorAll<HTMLElement>('[data-language-menu]')) {
-      menu.setAttribute('aria-label', isSerbian ? 'Jezik' : 'Language');
+      menu.setAttribute('aria-label', isMontenegrin ? 'Jezik' : 'Language');
       for (const button of menu.querySelectorAll<HTMLButtonElement>('[data-language]')) {
         button.setAttribute('aria-pressed', String(button.dataset.language === selected));
       }
     }
-    for (const element of document.querySelectorAll<HTMLElement>('[data-en][data-sr]')) {
-      element.textContent = (isSerbian ? element.dataset.sr : element.dataset.en) ?? '';
+    for (const element of document.querySelectorAll<HTMLElement>('[data-en][data-me]')) {
+      element.textContent = (isMontenegrin ? element.dataset.me : element.dataset.en) ?? '';
     }
-    const title = isSerbian ? document.body.dataset.titleSr : document.body.dataset.titleEn;
+    const title = isMontenegrin ? document.body.dataset.titleMe : document.body.dataset.titleEn;
     if (title) document.title = title;
   }
 
@@ -27,7 +27,7 @@
     if (!(event.target instanceof Element)) return;
     const button = event.target.closest<HTMLButtonElement>('[data-language-menu] [data-language]');
     if (!button || button.dataset.language === language()) return;
-    localStorage.setItem('language', button.dataset.language === 'sr' ? 'sr' : 'en');
+    localStorage.setItem('language', button.dataset.language === 'me' ? 'me' : 'en');
     updateLanguage();
     document.dispatchEvent(new Event('site:language'));
   });
@@ -60,7 +60,7 @@
     transition: translate var(--motion-enter) var(--ease-out);
   }
 
-  .language-menu:has([data-language="sr"][aria-pressed="true"])::before { translate: 100%; }
+  .language-menu:has([data-language="me"][aria-pressed="true"])::before { translate: 100%; }
   button {
     border: 0;
     border-radius: var(--radius-pill);

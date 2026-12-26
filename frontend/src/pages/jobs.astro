@@ -1,0 +1,65 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import '../styles/job-cards.css';
+---
+<BaseLayout title="Open jobs · Poslovi STAR" titleMe="Otvoreni poslovi · Poslovi STAR">
+  <main class="jobs-page">
+    <section class="jobs-intro"><p class="kicker"><span>STAR / 01</span><span data-en="OPEN OPPORTUNITIES" data-me="OTVORENE PRILIKE">OTVORENE PRILIKE</span></p><h1><span data-en="Your next job" data-me="Tvoj sljedeći posao">Tvoj sljedeći posao</span><br /><em data-en="starts here." data-me="počinje ovdje.">počinje ovdje.</em></h1><p data-en="Explore current roles across hospitality and tourism in Montenegro and Croatia. Compare the details, then apply with your CV." data-me="Istraži aktuelne pozicije u ugostiteljstvu i turizmu Crne Gore i Hrvatske. Uporedi uslove i prijavi se uz CV.">Istraži aktuelne pozicije u ugostiteljstvu i turizmu Crne Gore i Hrvatske. Uporedi uslove i prijavi se uz CV.</p></section>
+    <section class="jobs-browser" aria-label="Search jobs"><form id="jobs-search" class="jobs-search"><label><span data-en="Position or employer" data-me="Pozicija ili poslodavac">Pozicija ili poslodavac</span><input id="query" type="search" placeholder="e.g. cook, hotel…" data-placeholder-en="e.g. cook, hotel…" data-placeholder-me="npr. kuvar, hotel…" /></label><label><span data-en="Location" data-me="Lokacija">Lokacija</span><input id="location" type="search" placeholder="City or country" data-placeholder-en="City or country" data-placeholder-me="Grad ili država" /></label><button type="submit"><span data-en="Search" data-me="Pretraži">Pretraži</span><span aria-hidden="true">↗</span></button></form>
+      <div class="jobs-controls"><p id="results-count" aria-live="polite" data-en="Loading jobs…" data-me="Učitavanje oglasa…">Učitavanje oglasa…</p><div class="benefit-filters" role="group" aria-label="Job benefits"><button type="button" class="benefit-filter active" data-filter="all" aria-pressed="true" data-en="All opportunities" data-me="Sve prilike">Sve prilike</button><button type="button" class="benefit-filter" data-filter="accommodation" aria-pressed="false" data-en="Accommodation" data-me="Smještaj">Smještaj</button><button type="button" class="benefit-filter" data-filter="meals" aria-pressed="false" data-en="Meals" data-me="Obroci">Obroci</button></div></div>
+      <div id="job-results" class="job-results listing-grid"></div><section id="jobs-empty" class="jobs-empty" hidden><span>✳</span><h2 data-en="No matching roles yet." data-me="Još nema odgovarajućih pozicija.">Još nema odgovarajućih pozicija.</h2><p id="jobs-empty-copy" data-en="Try another search or check again soon for new opportunities." data-me="Probaj drugu pretragu ili ponovo provjeri uskoro za nove prilike.">Probaj drugu pretragu ili ponovo provjeri uskoro za nove prilike.</p><a href="/fast-application" data-en="Send an open application ↗" data-me="Pošalji otvorenu prijavu ↗">Pošalji otvorenu prijavu ↗</a></section><p id="jobs-error" class="jobs-error" hidden data-en="The job list could not load. Please refresh and try again." data-me="Oglase trenutno ne možemo učitati. Osvježi stranicu i pokušaj ponovo.">Oglase trenutno ne možemo učitati. Osvježi stranicu i pokušaj ponovo.</p>
+    </section>
+    <section class="jobs-note"><span>✳</span><p data-en="Not seeing your exact role? Send an open application and tell us what kind of work you’re looking for." data-me="Ne vidiš baš tu poziciju? Pošalji otvorenu prijavu i napiši kakav posao tražiš.">Ne vidiš baš tu poziciju? Pošalji otvorenu prijavu i napiši kakav posao tražiš.</p><a href="/fast-application" data-en="Quick apply" data-me="Brza prijava">Brza prijava</a></section>
+  </main>
+</BaseLayout>
+
+<script>
+  import { language, translate } from '../lib/language';
+  import { createJobCard, type Listing } from '../lib/job-card';
+  const results = document.querySelector<HTMLDivElement>('#job-results');
+  const resultsCount = document.querySelector<HTMLElement>('#results-count');
+  const empty = document.querySelector<HTMLElement>('#jobs-empty');
+  const emptyCopy = document.querySelector<HTMLElement>('#jobs-empty-copy');
+  const error = document.querySelector<HTMLElement>('#jobs-error');
+  const jobs: Listing[] = [];
+  let activeFilter = 'all';
+
+  function offered(value?: string | null) { return Boolean(value?.trim() && !/^(no|none|not provided|ne|nema|bez|nije|nisu|false|-)$/i.test(value.trim())); }
+  function render() {
+    if (!results || !resultsCount || !empty) return;
+    const query = (document.querySelector<HTMLInputElement>('#query')?.value ?? '').trim().toLocaleLowerCase();
+    const location = (document.querySelector<HTMLInputElement>('#location')?.value ?? '').trim().toLocaleLowerCase();
+    const visible = jobs.filter((job) => {
+      const text = (job.details.title + ' ' + job.position.name + ' ' + (job.employerName ?? '')).toLocaleLowerCase();
+      const place = (job.details.city + ' ' + job.details.country).toLocaleLowerCase();
+      const benefitMatch = activeFilter === 'accommodation' ? offered(job.details.accommodation) : activeFilter === 'meals' ? offered(job.details.meals) : true;
+      return (!query || text.includes(query)) && (!location || place.includes(location)) && benefitMatch;
+    });
+    results.replaceChildren();
+    for (const job of visible) {
+      results.append(createJobCard(job, { href: '/fast-application?job=' + encodeURIComponent(job.id) }));
+    }
+    resultsCount.textContent = String(visible.length) + ' ' + translate(visible.length === 1 ? 'opportunity' : 'opportunities', 'prilika');
+    empty.hidden = visible.length !== 0;
+    if (emptyCopy && jobs.length > 0) emptyCopy.textContent = translate('No jobs match those filters. Try a different search.', 'Nema oglasa za te filtere. Probaj drugu pretragu.');
+  }
+  async function load() {
+    try { const response = await fetch('/api/jobs?page=0&size=100', { cache: 'no-store' }); if (!response.ok) throw new Error(); const page = await response.json(); jobs.push(...(page.content ?? [])); render(); }
+    catch { if (error) error.hidden = false; if (resultsCount) resultsCount.textContent = ''; }
+  }
+  document.querySelector<HTMLFormElement>('#jobs-search')?.addEventListener('submit', (event) => { event.preventDefault(); render(); });
+  for (const input of document.querySelectorAll<HTMLInputElement>('#query, #location')) input.addEventListener('input', render);
+  for (const button of document.querySelectorAll<HTMLButtonElement>('.benefit-filter')) button.addEventListener('click', () => { activeFilter = button.dataset.filter ?? 'all'; document.querySelectorAll('.benefit-filter').forEach((other) => { other.classList.toggle('active', other === button); other.setAttribute('aria-pressed', String(other === button)); }); render(); });
+  document.addEventListener('site:language', () => { for (const input of document.querySelectorAll<HTMLInputElement>('[data-placeholder-en][data-placeholder-me]')) input.placeholder = language() === 'me' ? input.dataset.placeholderMe ?? '' : input.dataset.placeholderEn ?? ''; render(); });
+  void load();
+</script>
+
+<style>
+  .jobs-page { --ink: #142f38; --sea: #197a77; --coral: #e7765c; --cream: #faf8f3; min-height: 100vh; color: var(--ink); background: var(--cream); padding-bottom: 4rem; }
+  .jobs-intro { width: min(1240px, 100%); margin: auto; padding: clamp(1.5rem, 4vw, 3rem) clamp(1rem, 4vw, 2.5rem) 1.5rem; }.kicker { display: flex; gap: .65rem; margin: 0 0 1rem; color: var(--sea); font-size: .68rem; font-weight: 800; letter-spacing: .15em; }.kicker span:first-child { color: var(--coral); }.jobs-intro h1 { margin: 0; font-size: clamp(3.1rem, 7vw, 5.8rem); line-height: .96; letter-spacing: -.075em; }.jobs-intro h1 em { color: var(--sea); font: 400 1em/1 Georgia, serif; letter-spacing: -.06em; }.jobs-intro > p:last-child { max-width: 39rem; margin: 1.2rem 0 0; color: #647673; line-height: 1.7; }
+  .jobs-browser { width: min(1120px, calc(100% - 2rem)); margin: 1rem auto 0; }.jobs-search { display: grid; grid-template-columns: 1fr 1fr auto; gap: .7rem; align-items: end; padding: .9rem; border: 1px solid #e4e7df; background: white; }.jobs-search label { display: grid; gap: .4rem; min-width: 0; padding: .3rem .55rem; }.jobs-search label span { color: #536965; font-size: .73rem; font-weight: 700; }.jobs-search input { width: 100%; min-height: 2.4rem; border: 0; border-bottom: 1px solid #d9e0da; border-radius: 0; padding: .3rem 0; outline: 0; background: transparent; color: var(--ink); font: inherit; font-size: .85rem; }.jobs-search input:focus { border-color: var(--sea); }.jobs-search button { min-height: 3rem; display: flex; align-items: center; gap: 1rem; padding: 0 1.2rem; border: 0; color: white; background: var(--sea); font: inherit; font-weight: 700; cursor: pointer; }.jobs-search button:hover { background: #105957; }
+  .jobs-controls { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin: 2rem 0 .9rem; }.jobs-controls p { margin: 0; color: #647673; font-size: .8rem; font-weight: 700; }.benefit-filters { display: flex; flex-wrap: wrap; gap: .3rem; }.benefit-filter { padding: .55rem .8rem; border: 0; border-radius: 2rem; color: #71817d; background: transparent; font: inherit; font-size: .72rem; cursor: pointer; }.benefit-filter:hover,.benefit-filter.active { color: #105957; background: #e8eee8; }
+  .job-results { display: grid; gap: .8rem; }.job-result-card { display: grid; grid-template-columns: 1fr auto; gap: 1.5rem; padding: 1.3rem 1.4rem; border: 1px solid #e3e7e0; background: #fffefa; transition: border-color var(--motion-fast), box-shadow var(--motion-fast), transform var(--motion-fast); }.job-result-card:hover { transform: translateY(-2px); border-color: #b8d0c3; box-shadow: 0 10px 30px #183a3510; }.job-tags { display: flex; align-items: center; gap: .7rem; flex-wrap: wrap; }.job-tag { padding: .36rem .55rem; color: #366e60; background: #e6f0e9; font-size: .61rem; letter-spacing: .08em; font-weight: 800; }.job-location { color: #71817d; font-size: .75rem; }.job-result-card h2 { margin: .8rem 0 .25rem; color: var(--ink); font-size: 1.35rem; line-height: 1.25; letter-spacing: -.03em; }.job-employer { margin: 0; color: var(--sea); font-size: .82rem; font-weight: 700; }.job-description { max-width: 57rem; margin: .7rem 0; color: #687a76; font-size: .83rem; line-height: 1.7; white-space: pre-line; }.job-conditions { display: flex; flex-wrap: wrap; gap: .4rem; }.job-conditions > span { display: inline-flex; gap: .35rem; padding: .4rem .55rem; color: #61726e; background: #f2f4ef; font-size: .68rem; }.job-conditions b { color: var(--sea); }.job-action { display: flex; flex-direction: column; align-items: end; justify-content: space-between; gap: 1.2rem; min-width: 10.2rem; }.accepting,.closed { color: #32725d; font-size: .72rem; font-weight: 700; }.closed { color: #8a7770; }.apply-link { display: inline-flex; align-items: center; justify-content: center; min-height: 2.8rem; padding: .65rem .85rem; color: white; background: var(--sea); font-size: .75rem; font-weight: 700; text-decoration: none; white-space: nowrap; }.apply-link:hover { background: #105957; }.apply-link.disabled { color: #7e8882; background: #e5e8e1; cursor: not-allowed; }
+  .jobs-empty { padding: 3.5rem 1.2rem; text-align: center; background: #f0f2eb; }.jobs-empty > span { color: var(--coral); font-size: 2rem; }.jobs-empty h2 { margin: .7rem 0 .4rem; color: var(--ink); font: 400 1.8rem Georgia,serif; }.jobs-empty p { margin: 0 0 1.2rem; color: #687a76; }.jobs-empty a { color: var(--sea); font-size: .8rem; font-weight: 700; text-decoration: none; }.jobs-error { padding: 1.5rem; color: #a13d37; background: #f8e9e2; }.jobs-note { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 1rem; width: min(1120px, calc(100% - 2rem)); margin: 2rem auto 0; padding: 1.2rem; background: #143a40; color: white; }.jobs-note > span { color: #e8896e; }.jobs-note p { margin: 0; color: #d2e5de; font-size: .82rem; }.jobs-note a { color: white; font-size: .78rem; font-weight: 750; text-decoration: underline; text-underline-offset: .2rem; }
+  @media (max-width: 650px) { .jobs-intro { padding-top: 1.2rem; }.jobs-intro h1 { font-size: clamp(3rem, 15vw, 4.8rem); }.jobs-browser { width: calc(100% - 1.25rem); }.jobs-search { grid-template-columns: 1fr; gap: .3rem; }.jobs-search label { padding: .3rem .4rem; }.jobs-search button { justify-content: center; }.jobs-controls { align-items: start; flex-direction: column; margin-top: 1.4rem; }.job-result-card { grid-template-columns: 1fr; gap: 1rem; padding: 1rem; }.job-result-card h2 { font-size: 1.2rem; }.job-action { min-width: 0; align-items: stretch; flex-direction: row; }.job-action .apply-link { min-width: 10rem; }.jobs-note { align-items: start; justify-content: start; gap: .7rem; }.jobs-note p { flex: 1; min-width: 10rem; }.jobs-note a { margin-left: 1.7rem; } }
+</style>

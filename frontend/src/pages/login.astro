@@ -4,14 +4,14 @@ import Card from '../components/atoms/Card.astro';
 import TextField from '../components/molecules/TextField.astro';
 import BaseLayout from '../layouts/BaseLayout.astro';
 ---
-<BaseLayout title="Admin sign in · Sezonski Poslovi STAR" titleSr="Prijava administratora · Sezonski Poslovi STAR">
+<BaseLayout title="Admin sign in · Poslovi STAR" titleMe="Prijava administratora · Poslovi STAR">
   <main>
     <Card>
-      <h1 data-en="Admin sign in" data-sr="Prijava administratora">Admin sign in</h1>
+      <h1 data-en="Admin sign in" data-me="Prijava administratora">Admin sign in</h1>
       <form id="admin-login" method="post" action="/api/auth/login">
-        <TextField id="email" name="email" label="Email or username" labelSr="Email ili korisničko ime" type="text" autocomplete="username" required />
-        <TextField id="password" name="password" label="Password" labelSr="Lozinka" type="password" autocomplete="current-password" required />
-        <Button type="submit" disabled><span data-en="Sign in" data-sr="Prijavi se">Sign in</span></Button>
+        <TextField id="email" name="email" label="Email or username" labelMe="Email ili korisničko ime" type="text" autocomplete="username" required />
+        <TextField id="password" name="password" label="Password" labelMe="Lozinka" type="password" autocomplete="current-password" required />
+        <Button type="submit" disabled><span data-en="Sign in" data-me="Prijavi se">Sign in</span></Button>
         <p role="alert"></p>
       </form>
       <noscript>Enable JavaScript to sign in. Omogućite JavaScript za prijavu.</noscript>
@@ -52,7 +52,7 @@ import BaseLayout from '../layouts/BaseLayout.astro';
         });
 
         if (response.status === 204) {
-          window.location.replace('/');
+          window.location.replace('/administration');
           return;
         }
 

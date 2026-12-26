@@ -1,4 +1,335 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
+import '../styles/job-cards.css';
 ---
-<BaseLayout title="Home · Sezonski Poslovi STAR" titleSr="Početna · Sezonski Poslovi STAR" />
+<BaseLayout title="Poslovi STAR · Find your next job" titleMe="Poslovi STAR · Pronađi svoj sljedeći posao">
+  <div class="public-home">
+    <section class="hero">
+      <div class="hero-copy">
+        <div class="eyebrow"><span class="eyebrow-dot"></span><span data-en="YOUR NEXT CHAPTER STARTS HERE" data-me="TVOJE SLJEDEĆE POGLAVLJE POČINJE OVDJE">TVOJE SLJEDEĆE POGLAVLJE POČINJE OVDJE</span></div>
+        <h1><span data-en="Find your next" data-me="Pronađi svoj">Pronađi svoj</span><br /><em data-en="job." data-me="sljedeći posao.">sljedeći posao.</em></h1>
+        <p class="hero-intro" data-en="Explore open positions, compare job details and apply for the opportunity that suits you." data-me="Istraži otvorene pozicije, uporedi uslove i prijavi se na posao koji ti odgovara.">Istraži otvorene pozicije, uporedi uslove i prijavi se na posao koji ti odgovara.</p>
+        <div class="hero-actions">
+          <a class="button button-primary" href="#jobs"><span data-en="Explore open jobs" data-me="Pogledaj otvorene poslove">Pogledaj otvorene poslove</span><span aria-hidden="true">↗</span></a>
+          <a class="button button-quiet" href="#how"><span data-en="How it works" data-me="Kako funkcioniše">Kako funkcioniše</span><span aria-hidden="true">↓</span></a>
+        </div>
+        <div class="hero-proof"><div class="proof-avatars" aria-hidden="true"><span>✦</span><span>✦</span><span>✦</span></div><p><strong data-en="Your next opportunity starts" data-me="Tvoja sljedeća prilika počinje">Tvoja sljedeća prilika počinje</strong><br /><span data-en="with a clear next step." data-me="jasnim sljedećim korakom.">jasnim sljedećim korakom.</span></p></div>
+      </div>
+      <div class="hero-art" aria-label="Illustration of the Adriatic coast">
+        <div class="sun"></div><div class="art-label art-label-top"><span>42°25′ N</span><span>18°46′ E</span></div>
+        <svg class="coastline" viewBox="0 0 620 600" role="img" aria-label="Stylized Adriatic coastline illustration" preserveAspectRatio="xMidYMid slice">
+          <path class="sea" d="M0 0h620v600H0z"/><path class="island island-one" d="M93 66c43-11 69 13 86 42 16 29 3 50-21 60-26 11-62 4-75-19-15-28-21-73 10-83z"/><path class="island island-two" d="M390 87c41-17 90-8 105 23 12 24-9 38-42 40-35 3-60 17-86 2-23-13-8-51 23-65z"/><path class="land" d="M620 0v600H416c-22-21-39-42-47-70-9-28 3-44-8-72-12-31-47-41-61-65-17-28 4-49-5-75-7-21-27-32-33-52-10-34 24-57 15-87-8-27-42-48-40-75 1-26 31-39 44-62 10-18 8-33 4-42H620z"/><path class="land-light" d="M620 0v600h-52c-4-27-25-47-24-78 1-34 29-51 23-80-7-31-44-43-50-70-7-31 21-49 19-77-2-24-30-43-25-69 5-28 38-39 46-66 7-24-7-46-12-67-10-43 8-75 26-93z"/><path class="coast-line" d="M332 0c-4 12-6 26-4 42 2 27 35 48 40 75 6 30-28 54-19 87 6 20 26 31 33 52 9 26-12 47 5 75 14 24 49 34 61 65 11 28-1 44 8 72 8 28 25 49 47 70"/><path class="wave wave-a" d="M31 405c35-20 66 20 102 0s66-20 101 0 65 20 99 0"/><path class="wave wave-b" d="M13 450c37-20 74 20 111 0s74-20 111 0 74 20 111 0"/><path class="wave wave-c" d="M30 495c30-17 60 17 90 0s60-17 90 0 60 17 90 0"/><circle class="pin-ring" cx="430" cy="348" r="23"/><circle class="pin" cx="430" cy="348" r="8"/><path class="pin-stem" d="M430 371v43"/><circle class="pin-small" cx="464" cy="465" r="5"/><circle class="pin-small" cx="503" cy="252" r="5"/>
+        </svg>
+        <div class="art-label art-label-bottom"><span class="location-mark">●</span><span data-en="Somewhere good is waiting." data-me="Negdje dobro te čeka.">Negdje dobro te čeka.</span></div>
+        <div class="hero-sticker"><span class="sticker-spark">✳</span><span data-en="Your next opportunity" data-me="Nova prilika za tebe">Nova prilika za tebe</span></div>
+      </div>
+      <div class="hero-scroll" aria-hidden="true"><span></span><span data-en="SCROLL TO DISCOVER" data-me="SKROLAJ I ISTRAŽI">SKROLAJ I ISTRAŽI</span></div>
+    </section>
+
+    <section class="search-wrap" aria-label="Search jobs">
+      <form class="search-bar" id="job-search">
+        <label class="search-field"><span class="field-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="10" cy="10" r="6.5"/><path d="m15 15 5 5"/></svg></span><span class="field-copy"><span class="field-label" data-en="What are you looking for?" data-me="Šta tražiš?">Šta tražiš?</span><input id="position-search" type="search" placeholder="e.g. cook, waiter, reception" data-placeholder-en="e.g. cook, waiter, reception" data-placeholder-me="npr. kuvar, konobar, recepcija" /></span></label>
+        <span class="search-divider"></span>
+        <label class="search-field"><span class="field-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 5-8 11-8 11S4 15 4 10a8 8 0 1 1 16 0z"/><circle cx="12" cy="10" r="2.5"/></svg></span><span class="field-copy"><span class="field-label" data-en="Where do you want to go?" data-me="Gdje želiš?">Gdje želiš?</span><input id="location-search" type="search" placeholder="Montenegro or Croatia" data-placeholder-en="Montenegro or Croatia" data-placeholder-me="Crna Gora ili Hrvatska" /></span></label>
+        <button class="search-submit" type="submit"><span data-en="Search jobs" data-me="Pretraži poslove">Pretraži poslove</span><span aria-hidden="true">↗</span></button>
+      </form>
+    </section>
+
+    <section class="jobs-section section-shell" id="jobs">
+      <div class="section-heading"><div><p class="kicker"><span>01</span><span data-en="THE RIGHT FIT" data-me="PRAVA PRILIKA">PRAVA PRILIKA</span></p><h2><span data-en="Find work that" data-me="Pronađi posao koji">Pronađi posao koji</span> <em data-en="feels right." data-me="ti odgovara.">ti odgovara.</em></h2><p class="section-intro" data-en="From a lively kitchen to a quiet reception desk, your next opportunity is one good match away." data-me="Od užurbane kuhinje do recepcije s pogledom — tvoja sljedeća prilika je na dohvat jednog dobrog spoja.">Od užurbane kuhinje do recepcije s pogledom — tvoja sljedeća prilika je na dohvat jednog dobrog spoja.</p></div><a href="#how" class="text-link"><span data-en="What to expect" data-me="Šta možeš očekivati">Šta možeš očekivati</span><span aria-hidden="true">↗</span></a></div>
+      <div class="job-toolbar"><div class="job-count"><span class="count-dot"></span><span id="job-count" aria-live="polite" data-en="Loading current opportunities…" data-me="Učitavanje aktuelnih prilika…">Učitavanje aktuelnih prilika…</span></div><div class="job-filters" role="group" aria-label="Filter jobs"><button type="button" class="filter-chip is-active" data-filter="all" aria-pressed="true" data-en="All jobs" data-me="Svi poslovi">Svi poslovi</button><button type="button" class="filter-chip" data-filter="accommodation" aria-pressed="false" data-en="Accommodation" data-me="Smještaj">Smještaj</button><button type="button" class="filter-chip" data-filter="meals" aria-pressed="false" data-en="Meals included" data-me="Obroci">Obroci</button></div></div>
+      <div class="job-grid listing-grid" id="job-grid" aria-live="polite"></div>
+      <div class="empty-state" id="empty-state" hidden><div class="empty-icon">✳</div><h3 data-en="Your next opportunity is on its way." data-me="Tvoja sljedeća prilika uskoro stiže.">Tvoja sljedeća prilika uskoro stiže.</h3><p id="empty-copy" data-en="There are no published jobs right now. Check back soon or try another search." data-me="Trenutno nema objavljenih oglasa. Provjeri ponovo uskoro ili probaj drugu pretragu.">Trenutno nema objavljenih oglasa. Provjeri ponovo uskoro ili probaj drugu pretragu.</p></div>
+      <p class="load-error" id="load-error" hidden data-en="We couldn’t load the job list. Please refresh the page in a moment." data-me="Oglase trenutno ne možemo učitati. Osvježi stranicu za trenutak.">Oglase trenutno ne možemo učitati. Osvježi stranicu za trenutak.</p>
+    </section>
+
+    <section class="why-section" id="how"><div class="section-shell why-inner"><div class="why-heading"><p class="kicker kicker-light"><span>02</span><span data-en="HOW IT WORKS" data-me="KAKO FUNKCIONIŠEMO">KAKO FUNKCIONIŠEMO</span></p><h2><span data-en="A clear process." data-me="Jasan proces.">Jasan proces.</span><br /><em data-en="A better start." data-me="Bolji početak.">Bolji početak.</em></h2><p data-en="The best opportunities come with the right information. See the details, ask questions and decide with confidence." data-me="Najbolje prilike dolaze uz prave informacije. Pogledaj uslove, pitaj sve što te zanima i odluči sigurno.">Najbolje prilike dolaze uz prave informacije. Pogledaj uslove, pitaj sve što te zanima i odluči sigurno.</p><a class="button button-light" href="#jobs"><span data-en="See the opportunities" data-me="Pogledaj prilike">Pogledaj prilike</span><span aria-hidden="true">↗</span></a></div><div class="steps"><article class="step"><span class="step-number">01</span><div><h3 data-en="Check open positions" data-me="Provjeri otvorene pozicije">Provjeri otvorene pozicije</h3><p data-en="Search by role, location and the conditions that matter." data-me="Pretraži po poziciji, lokaciji i uslovima koji su ti važni.">Pretraži po poziciji, lokaciji i uslovima koji su ti važni.</p></div><span class="step-arrow">↗</span></article><article class="step"><span class="step-number">02</span><div><h3 data-en="Find the right fit" data-me="Pronađi oglas koji odgovara">Pronađi oglas koji odgovara</h3><p data-en="Compare the role, pay, accommodation and meals before you decide." data-me="Uporedi poziciju, platu, smještaj i obroke prije odluke.">Uporedi poziciju, platu, smještaj i obroke prije odluke.</p></div><span class="step-arrow">↗</span></article><article class="step"><span class="step-number">03</span><div><h3 data-en="Apply online" data-me="Prijavi se online">Prijavi se online</h3><p data-en="Send a quick application and your CV to the hiring team." data-me="Pošalji kratku prijavu i CV timu koji zapošljava.">Pošalji kratku prijavu i CV timu koji zapošljava.</p></div><span class="step-arrow">↗</span></article><article class="step"><span class="step-number">04</span><div><h3 data-en="Contact and next steps" data-me="Kontakt i dogovor">Kontakt i dogovor</h3><p data-en="The team follows up, answers questions and helps you move forward." data-me="Tim ti se javlja, odgovara na pitanja i vodi te kroz naredne korake.">Tim ti se javlja, odgovara na pitanja i vodi te kroz naredne korake.</p></div><span class="step-arrow">↗</span></article></div></div></section>
+
+
+
+    <section class="partners-section section-shell" id="partners" aria-labelledby="partners-title">
+      <div class="partners-heading">
+        <p class="kicker"><span>03</span><span data-en="OUR PARTNERS" data-me="NAŠI PARTNERI">NAŠI PARTNERI</span></p>
+        <h2 id="partners-title" data-en="Our partners" data-me="Naši partneri">Naši partneri</h2>
+      </div>
+      <ul class="partner-grid">
+        <li class="partner-tile"><img src="/partners/partner-01.jpg" alt="Lazure Hotel &amp; Marina" loading="lazy" decoding="async" /></li>
+        <li class="partner-tile"><img src="/partners/partner-02.jpg" alt="Dardin Restaurant" loading="lazy" decoding="async" /></li>
+        <li class="partner-tile"><img src="/partners/partner-03.png" alt="Hyatt Regency Kotor Bay Resort" loading="lazy" decoding="async" /></li>
+        <li class="partner-tile"><img src="/partners/partner-04.png" alt="Regent Porto Montenegro" loading="lazy" decoding="async" /></li>
+        <li class="partner-tile"><img src="/partners/partner-05.jpg" alt="Marea Porto Montenegro" loading="lazy" decoding="async" /></li>
+        <li class="partner-tile"><img src="/partners/partner-06.png" alt="Amena Primošten" loading="lazy" decoding="async" /></li>
+        <li class="partner-tile"><img src="/partners/partner-07.jpg" alt="Adriatica" loading="lazy" decoding="async" /></li>
+        <li class="partner-tile"><img src="/partners/partner-08.jpg" alt="Agape Porto Montenegro" loading="lazy" decoding="async" /></li>
+        <li class="partner-tile"><img src="/partners/partner-09.jpg" alt="Al Posto Giusto" loading="lazy" decoding="async" /></li>
+        <li class="partner-tile"><img src="/partners/partner-10.jpg" alt="Ananti Resort" loading="lazy" decoding="async" /></li>
+        <li class="partner-tile"><img src="/partners/partner-11.jpg" alt="Azul Beach Resort Montenegro" loading="lazy" decoding="async" /></li>
+        <li class="partner-tile"><img src="/partners/partner-12.png" alt="Bacchus Palmižana" loading="lazy" decoding="async" /></li>
+        <li class="partner-tile"><img src="/partners/partner-13.png" alt="Dalmatino" loading="lazy" decoding="async" /></li>
+        <li class="partner-tile"><img src="/partners/partner-14.jpg" alt="Divino Seafood Restaurant" loading="lazy" decoding="async" /></li>
+        <li class="partner-tile"><img src="/partners/partner-15.jpg" alt="Don Quijote" loading="lazy" decoding="async" /></li>
+        <li class="partner-tile"><img src="/partners/partner-16.png" alt="Fabrique Gastro Pub" loading="lazy" decoding="async" /></li>
+        <li class="partner-tile"><img src="/partners/partner-17.jpg" alt="Kaluma Fish House" loading="lazy" decoding="async" /></li>
+        <li class="partner-tile"><img src="/partners/partner-18.png" alt="Kornat Restaurant" loading="lazy" decoding="async" /></li>
+      </ul>
+    </section>
+    <footer class="footer"><div class="footer-main"><div class="footer-brand"><img src="/brand/poslovi-star.svg" alt="Poslovi STAR" /><p data-en="Good people. Great seasons." data-me="Dobra ekipa. Sjajne sezone.">Dobra ekipa. Sjajne sezone.</p></div><div class="footer-links"><p data-en="EXPLORE" data-me="ISTRAŽI">ISTRAŽI</p><a href="#jobs" data-en="Open jobs" data-me="Otvoreni poslovi">Otvoreni poslovi</a><a href="#how" data-en="How it works" data-me="Kako funkcioniše">Kako funkcioniše</a><a href="/about#contact" data-en="For employers" data-me="Za poslodavce">Za poslodavce</a></div><div class="footer-links"><p data-en="SAY HELLO" data-me="JAVI SE">JAVI SE</p><a href="mailto:sezonskiposlovistar@gmail.com">sezonskiposlovistar@gmail.com</a><a href="tel:+38263454683">+382 63 454 683</a><span data-en="Montenegro · Croatia" data-me="Crna Gora · Hrvatska">Crna Gora · Hrvatska</span></div></div><div class="footer-bottom"><span>© <span id="year"></span> Poslovi STAR</span><span data-en="Made for the people who make the season." data-me="Za ljude koji čine sezonu posebnom.">Za ljude koji čine sezonu posebnom.</span><a href="mailto:sezonskiposlovistar@gmail.com" data-en="Get in touch ↗" data-me="Kontakt ↗">Kontakt ↗</a></div></footer>
+  </div>
+
+  <dialog class="application-dialog" id="application-dialog" aria-labelledby="application-title"><button class="dialog-close" type="button" aria-label="Zatvori" data-en-aria="Close" data-me-aria="Zatvori">×</button><div class="dialog-heading"><p class="kicker"><span>✳</span><span data-en="TAKE THE NEXT STEP" data-me="NAPRAVI SLJEDEĆI KORAK">NAPRAVI SLJEDEĆI KORAK</span></p><h2 id="application-title" data-en="Let’s get you there." data-me="Hajde da te odvedemo tamo.">Hajde da te odvedemo tamo.</h2><p class="dialog-job" id="dialog-job"></p></div><form id="application-form"><input type="hidden" id="listing-id" /><label><span data-en="Your full name" data-me="Ime i prezime">Ime i prezime</span><input name="name" autocomplete="name" required maxlength="200" /></label><div class="form-row"><label><span data-en="Email address" data-me="Email adresa">Email adresa</span><input name="email" type="email" autocomplete="email" required maxlength="254" /></label><label><span data-en="Phone (optional)" data-me="Telefon (opciono)">Telefon (opciono)</span><input name="phone" type="tel" autocomplete="tel" maxlength="50" /></label></div><label><span data-en="A note for the employer (optional)" data-me="Poruka poslodavcu (opciono)">Poruka poslodavcu (opciono)</span><textarea name="coverMessage" rows="3" maxlength="10000" placeholder="Tell them a little about yourself…" data-placeholder-en="Tell them a little about yourself…" data-placeholder-me="Napiši par riječi o sebi…"></textarea></label><label class="file-field"><span data-en="Your CV" data-me="Tvoj CV">Tvoj CV</span><input name="cv" type="file" accept=".pdf,.doc,.docx,.odt,.rtf,.jpg,.jpeg,.png,.webp,.heic" required /><small data-en="PDF, Word or image · up to 15 MB" data-me="PDF, Word ili slika · do 15 MB">PDF, Word ili slika · do 15 MB</small></label><p class="form-message" id="form-message" role="status" aria-live="polite"></p><button class="button button-primary form-submit" type="submit"><span data-en="Send my application" data-me="Pošalji prijavu">Pošalji prijavu</span><span aria-hidden="true">↗</span></button><p class="form-privacy" data-en="We’ll use your details only to process this application. Email confirmation is required before the employer can review it." data-me="Tvoje podatke koristimo samo za obradu ove prijave. Potvrda email adrese potrebna je prije nego poslodavac pregleda prijavu.">Tvoje podatke koristimo samo za obradu ove prijave. Potvrda email adrese potrebna je prije nego poslodavac pregleda prijavu.</p></form></dialog>
+</BaseLayout>
+
+<script>
+  import { language, translate } from '../lib/language';
+  import { createJobCard, type Listing } from '../lib/job-card';
+
+  const initializedHomes = new WeakSet<Element>();
+  let languageListeners: AbortController | undefined;
+
+  function initializeHome() {
+  const home = document.querySelector('.public-home');
+  if (!home || initializedHomes.has(home)) return;
+  initializedHomes.add(home);
+  languageListeners?.abort();
+  languageListeners = new AbortController();
+
+  const grid = document.querySelector<HTMLDivElement>('#job-grid');
+  const count = document.querySelector<HTMLElement>('#job-count');
+  const empty = document.querySelector<HTMLElement>('#empty-state');
+  const emptyCopy = document.querySelector<HTMLElement>('#empty-copy');
+  const error = document.querySelector<HTMLElement>('#load-error');
+  const dialog = document.querySelector<HTMLDialogElement>('#application-dialog');
+  const form = document.querySelector<HTMLFormElement>('#application-form');
+  const formMessage = document.querySelector<HTMLElement>('#form-message');
+  const jobs: Listing[] = [];
+  let selectedFilter = 'all';
+
+  function benefitAvailable(value?: string | null) {
+    return Boolean(value?.trim() && !/^(no|none|not provided|ne|nema|bez|nije|nisu|false|-)$/i.test(value.trim()));
+  }
+
+  function renderJobs() {
+    if (!grid || !empty || !count) return;
+    const positionTerm = (document.querySelector<HTMLInputElement>('#position-search')?.value ?? '').trim().toLocaleLowerCase();
+    const locationTerm = (document.querySelector<HTMLInputElement>('#location-search')?.value ?? '').trim().toLocaleLowerCase();
+    const filtered = jobs.filter((job) => {
+      const text = `${job.details.title} ${job.position.name} ${job.employerName ?? ''}`.toLocaleLowerCase();
+      const location = `${job.details.city} ${job.details.country}`.toLocaleLowerCase();
+      const matchesBenefits = selectedFilter === 'accommodation' ? benefitAvailable(job.details.accommodation)
+        : selectedFilter === 'meals' ? benefitAvailable(job.details.meals) : true;
+      return (!positionTerm || text.includes(positionTerm)) && (!locationTerm || location.includes(locationTerm))
+        && matchesBenefits;
+    });
+    grid.replaceChildren();
+    for (const job of filtered) {
+      grid.append(createJobCard(job, { onApply: () => openApplication(job) }));
+    }
+    count.textContent = translate(`${filtered.length} open ${filtered.length === 1 ? 'opportunity' : 'opportunities'}`, `${filtered.length} ${filtered.length === 1 ? 'otvorena prilika' : 'otvorenih prilika'}`);
+    empty.hidden = filtered.length !== 0;
+    if (filtered.length === 0 && jobs.length > 0 && emptyCopy) emptyCopy.textContent = translate('No jobs match your search. Try a different position or location.', 'Nema oglasa za tu pretragu. Probaj drugu poziciju ili lokaciju.');
+  }
+
+  function openApplication(job: Listing) {
+    if (!dialog || !form) return;
+    form.reset();
+    (document.querySelector<HTMLInputElement>('#listing-id')!).value = job.id;
+    document.querySelector<HTMLElement>('#dialog-job')!.textContent = `${job.details.title} · ${job.details.city}, ${job.details.country}`;
+    if (formMessage) formMessage.textContent = '';
+    dialog.showModal();
+    dialog.querySelector<HTMLInputElement>('input[name="name"]')?.focus();
+  }
+
+  async function loadJobs() {
+    try {
+      const response = await fetch('/api/jobs?page=0&size=100', { cache: 'no-store' });
+      if (!response.ok) throw new Error('Jobs unavailable');
+      const result = await response.json();
+      jobs.splice(0, jobs.length, ...(result.content ?? []));
+      if (count) count.textContent = '';
+      renderJobs();
+    } catch {
+      if (error) error.hidden = false;
+      if (count) count.textContent = '';
+      if (empty) empty.hidden = true;
+    }
+  }
+
+  document.querySelector<HTMLFormElement>('#job-search')?.addEventListener('submit', (event) => { event.preventDefault(); renderJobs(); document.querySelector('#jobs')?.scrollIntoView({ behavior: 'smooth' }); });
+  for (const input of document.querySelectorAll<HTMLInputElement>('#position-search, #location-search')) input.addEventListener('input', renderJobs);
+  for (const button of document.querySelectorAll<HTMLButtonElement>('.filter-chip')) button.addEventListener('click', () => {
+    selectedFilter = button.dataset.filter ?? 'all';
+    document.querySelectorAll<HTMLButtonElement>('.filter-chip').forEach((item) => { item.classList.toggle('is-active', item === button); item.setAttribute('aria-pressed', String(item === button)); });
+    renderJobs();
+  });
+  document.querySelector<HTMLButtonElement>('.dialog-close')?.addEventListener('click', () => dialog?.close());
+  dialog?.addEventListener('click', (event) => { if (event.target === dialog) dialog.close(); });
+
+  form?.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    const submit = form.querySelector<HTMLButtonElement>('button[type="submit"]');
+    const label = submit?.querySelector('span');
+    const file = form.querySelector<HTMLInputElement>('input[name="cv"]')?.files?.[0];
+    if (!submit || !label || !file) return;
+    submit.disabled = true; label.textContent = translate('Sending…', 'Šaljem…');
+    if (formMessage) { formMessage.textContent = ''; formMessage.removeAttribute('data-error'); }
+    try {
+      const csrfResponse = await fetch('/api/auth/csrf', { cache: 'no-store' });
+      if (!csrfResponse.ok) throw new Error(translate('The form is unavailable right now. Please try again.', 'Forma trenutno nije dostupna. Pokušaj ponovo.'));
+      const { headerName, token } = await csrfResponse.json();
+      const fields = new FormData(form);
+      const application = { listingId: (document.querySelector<HTMLInputElement>('#listing-id')!).value,
+        name: String(fields.get('name')), email: String(fields.get('email')), phone: String(fields.get('phone') ?? ''), coverMessage: String(fields.get('coverMessage') ?? '') };
+      const body = new FormData();
+      body.append('application', new Blob([JSON.stringify(application)], { type: 'application/json' }));
+      body.append('cv', file, file.name);
+      const response = await fetch('/api/applications', { method: 'POST', headers: { [headerName]: token }, body });
+      if (response.status === 201) {
+        form.reset();
+        if (formMessage) formMessage.textContent = translate('Your application is recorded as awaiting email confirmation. Check your inbox to confirm your address before the employer reviews it.', 'Prijava je zabilježena i čeka potvrdu email adrese. Provjeri inbox i potvrdi adresu prije nego poslodavac pregleda prijavu.');
+        label.textContent = translate('Application sent', 'Prijava poslata');
+        setTimeout(() => { dialog?.close(); label.textContent = translate('Send my application', 'Pošalji prijavu'); submit.disabled = false; }, 3500);
+        return;
+      }
+      const message = response.status === 409
+        ? translate('This job is no longer accepting applications. Please choose another opportunity.', 'Ovaj oglas više ne prima prijave. Izaberi drugu priliku.')
+        : response.status === 413
+          ? translate('Your CV is too large. Please choose a file under 15 MB.', 'CV je prevelik. Izaberi fajl manji od 15 MB.')
+          : translate('We couldn’t send your application. Check the details and try again.', 'Prijavu trenutno ne možemo poslati. Provjeri podatke i pokušaj ponovo.');
+      if (formMessage) { formMessage.textContent = message; formMessage.dataset.error = 'true'; }
+    } catch (reason) {
+      if (formMessage) { formMessage.textContent = reason instanceof Error ? reason.message : translate('We couldn’t send your application. Try again.', 'Prijavu trenutno ne možemo poslati. Pokušaj ponovo.'); formMessage.dataset.error = 'true'; }
+    }
+    submit.disabled = false; label.textContent = translate('Send my application', 'Pošalji prijavu');
+  });
+
+  function updatePublicLanguage() {
+    for (const element of document.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>('[data-placeholder-en][data-placeholder-me]')) element.placeholder = language() === 'me' ? element.dataset.placeholderMe ?? '' : element.dataset.placeholderEn ?? '';
+    const close = document.querySelector<HTMLButtonElement>('.dialog-close');
+    if (close) close.setAttribute('aria-label', translate('Close', 'Zatvori'));
+    if (jobs.length) renderJobs();
+  }
+  document.addEventListener('site:language', updatePublicLanguage, { signal: languageListeners.signal });
+  const year = document.querySelector('#year');
+  if (year) year.textContent = String(new Date().getFullYear());
+  updatePublicLanguage();
+  void loadJobs();
+  }
+
+  document.addEventListener('astro:page-load', initializeHome);
+  initializeHome();
+</script>
+
+<style>
+  :global(body:has(.public-home)) { background: #faf8f3; color: #192e43; }
+  .public-home { --ink: #142f38; --deep: #12343b; --sea: #197a77; --sea-dark: #105957; --coral: #e7765c; --cream: #faf8f3; --muted: #718184; --line: #e2e5df; overflow: hidden; }
+  .hero { min-height: 36rem; max-width: 1240px; margin: 0 auto; padding: clamp(1.5rem, 3vw, 2.6rem) clamp(1rem, 4vw, 2.5rem) 6.4rem; display: grid; grid-template-columns: 1fr .92fr; align-items: center; gap: clamp(2rem, 6vw, 6rem); position: relative; }
+  .hero-copy { position: relative; z-index: 1; padding-bottom: 1rem; }
+  .eyebrow, .kicker { display: flex; align-items: center; gap: .65rem; color: var(--sea); letter-spacing: .16em; font-size: .68rem; font-weight: 800; }
+  .eyebrow { margin-bottom: 1.3rem; }
+  .eyebrow-dot { width: .5rem; height: .5rem; border-radius: 50%; background: var(--coral); box-shadow: 0 0 0 .25rem #e7765c1c; }
+  h1, h2, h3, p { margin-top: 0; }
+  .hero h1 { margin: 0; font-size: clamp(3.7rem, 7vw, 6.4rem); line-height: .98; letter-spacing: -.075em; font-weight: 650; color: var(--ink); }
+  .hero h1 em, h2 em { font-family: Georgia, 'Times New Roman', serif; font-weight: 400; color: var(--sea); letter-spacing: -.055em; }
+  .hero-intro { margin: 1.6rem 0 1.7rem; max-width: 34rem; color: #566a6b; font-size: 1.05rem; line-height: 1.8; }
+  .hero-actions { display: flex; flex-wrap: wrap; gap: .65rem; }
+  .button { min-height: 3.15rem; display: inline-flex; align-items: center; justify-content: center; gap: 1.35rem; padding: .8rem 1.25rem; border: 1px solid transparent; border-radius: 2px; font: inherit; font-weight: 700; font-size: .88rem; text-decoration: none; cursor: pointer; transition: background var(--motion-fast), color var(--motion-fast), transform var(--motion-fast); }
+  .button:hover { transform: translateY(-2px); }
+  .button-primary { color: white; background: var(--sea); }
+  .button-primary:hover { background: var(--sea-dark); }
+  .button-quiet { color: var(--ink); border-color: #cfd7d2; background: transparent; }
+  .button-quiet:hover { background: white; }
+  .hero-proof { display: flex; align-items: center; gap: .8rem; margin-top: 2.4rem; color: #7a8987; font-size: .78rem; line-height: 1.5; }
+  .hero-proof p { margin: 0; }
+  .hero-proof strong { color: var(--ink); font-weight: 700; }
+  .proof-avatars { display: flex; padding-left: .3rem; }
+  .proof-avatars span { width: 2rem; height: 2rem; display: grid; place-items: center; margin-left: -.3rem; border: 2px solid var(--cream); border-radius: 50%; background: #f0d2bb; color: var(--sea); font-size: .7rem; }
+  .proof-avatars span:nth-child(2) { background: #c7d9cf; }.proof-avatars span:nth-child(3) { background: #e2c7b8; }
+  .hero-art { position: relative; height: min(37rem, 48vw); min-height: 28rem; overflow: visible; background: #d8e8e1; border-radius: 47% 47% 4px 4px; }
+  .coastline { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: inherit; overflow: hidden; }
+  .sea { fill: #7fbbb0; }.land { fill: #e7e0c8; }.land-light { fill: #f0e9d8; opacity: .9; }.coast-line { fill: none; stroke: #fbf6e9; stroke-width: 4; stroke-dasharray: 5 6; }.island { fill: #e8e1c9; }.island-two { fill: #f2ecd9; }.wave { fill: none; stroke: #d4ebe0; stroke-width: 2; opacity: .8; }.wave-b { opacity: .6; }.wave-c { opacity: .4; }.pin-ring { fill: #e7765c30; stroke: #e7765c; stroke-width: 2; }.pin { fill: #e7765c; }.pin-stem { stroke: #e7765c; stroke-width: 2; stroke-dasharray: 3 4; }.pin-small { fill: #faf8f3; stroke: #e7765c; stroke-width: 2; }
+  .art-label { position: absolute; z-index: 1; display: flex; color: #184e4a; font-size: .67rem; font-weight: 700; letter-spacing: .11em; }.art-label-top { top: 1.5rem; left: 1.7rem; right: 1.7rem; justify-content: space-between; }.art-label-bottom { bottom: 1.2rem; left: 1.4rem; align-items: center; gap: .55rem; padding: .65rem .85rem; color: var(--ink); background: #faf8f3e8; letter-spacing: .01em; font-size: .77rem; }.location-mark { color: var(--coral); font-size: .75rem; }.hero-sticker { position: absolute; z-index: 2; top: 50%; right: -1.25rem; display: flex; align-items: center; gap: .65rem; padding: .85rem 1rem; color: white; background: var(--coral); font-size: .75rem; font-weight: 700; transform: rotate(3deg); box-shadow: 0 10px 28px #754d3540; }.sticker-spark { font-size: 1.25rem; }.hero-scroll { position: absolute; left: clamp(1rem, 4vw, 2.5rem); bottom: 1.7rem; display: flex; align-items: center; gap: .7rem; color: #85918d; letter-spacing: .12em; font-size: .6rem; font-weight: 700; }.hero-scroll span:first-child { width: 2rem; height: 1px; background: var(--coral); }
+  .search-wrap { max-width: 1240px; margin: -2.5rem auto 0; padding: 0 clamp(1rem, 4vw, 2.5rem); position: relative; z-index: 3; }
+  .search-bar { display: grid; grid-template-columns: 1fr 1px 1fr auto; align-items: center; gap: 1.2rem; padding: .85rem; background: white; box-shadow: 0 16px 45px #29464112; border: 1px solid #ebede8; }
+  .search-field { display: flex; align-items: center; gap: .8rem; min-width: 0; padding: .4rem .75rem; }.field-icon { width: 2.1rem; height: 2.1rem; display: grid; place-items: center; border-radius: 50%; background: #edf4ef; color: var(--sea); font-size: 1.35rem; }.pin-icon { font-size: 1.55rem; }.field-copy { display: grid; flex: 1; gap: .2rem; min-width: 0; }.field-label { color: var(--ink); font-size: .77rem; font-weight: 700; }.search-field input { width: 100%; border: 0; outline: 0; padding: 0; color: var(--ink); background: transparent; font-size: .8rem; }.search-field input::placeholder { color: #919c98; }.search-divider { height: 2.5rem; background: var(--line); }.search-submit { min-height: 3.5rem; display: flex; align-items: center; gap: 1rem; padding: 0 1.2rem; border: 0; color: white; background: var(--ink); font: inherit; font-size: .82rem; font-weight: 700; cursor: pointer; }.search-submit:hover { background: var(--sea-dark); }
+  .section-shell { width: min(1240px, 100%); margin-inline: auto; padding-inline: clamp(1rem, 4vw, 2.5rem); }.jobs-section { padding-top: 7.3rem; padding-bottom: 7rem; }.section-heading { display: flex; align-items: end; justify-content: space-between; gap: 2rem; }.kicker { margin: 0 0 1.1rem; }.kicker > span:first-child { color: var(--coral); font-variant-numeric: tabular-nums; }.section-heading h2, .region-intro h2 { margin: 0; color: var(--ink); font-size: clamp(2.65rem, 4vw, 4.2rem); font-weight: 600; line-height: 1.06; letter-spacing: -.065em; }.section-intro { max-width: 35rem; margin: 1rem 0 0; color: var(--muted); line-height: 1.7; }.text-link { display: inline-flex; align-items: center; gap: .8rem; padding-bottom: .45rem; border-bottom: 1px solid #9cb6ab; color: var(--sea-dark); text-decoration: none; font-size: .83rem; font-weight: 700; white-space: nowrap; }.text-link:hover { border-color: var(--coral); color: var(--coral); }
+  .job-toolbar { display: flex; justify-content: space-between; align-items: center; gap: 1rem; margin: 2.7rem 0 1.2rem; padding-bottom: .9rem; border-bottom: 1px solid var(--line); }.job-count { display: flex; align-items: center; gap: .55rem; color: #596e6c; font-size: .78rem; font-weight: 650; }.count-dot { width: .45rem; height: .45rem; background: #54a87c; border-radius: 50%; box-shadow: 0 0 0 .2rem #54a87c20; }.job-filters { display: flex; gap: .35rem; }.filter-chip { padding: .5rem .8rem; border: 1px solid transparent; border-radius: 2rem; color: #788582; background: transparent; font: inherit; font-size: .74rem; font-weight: 650; cursor: pointer; }.filter-chip:hover { color: var(--ink); background: #f0f1ec; }.filter-chip.is-active { color: var(--ink); border-color: #dae2dc; background: white; box-shadow: 0 2px 5px #20352f0c; }
+  .job-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; }.job-card { min-width: 0; min-height: 24rem; display: flex; flex-direction: column; padding: 1.2rem; background: #fffefa; border: 1px solid #e7e9e3; transition: border-color var(--motion-fast), transform var(--motion-fast), box-shadow var(--motion-fast); }.job-card:hover { transform: translateY(-3px); border-color: #b9d0c3; box-shadow: 0 12px 30px #1a3e3510; }.card-topline { display: flex; justify-content: space-between; align-items: center; gap: .6rem; }.job-type { padding: .34rem .55rem; font-size: .61rem; letter-spacing: .09em; font-weight: 800; }.type-seasonal { color: #a6543e; background: #f9e8df; }.type-permanent { color: #366e60; background: #e6f0e9; }.job-place { color: #788784; font-size: .68rem; text-align: right; }.job-card h3 { margin: 1.4rem 0 .35rem; color: var(--ink); font-size: 1.26rem; line-height: 1.25; letter-spacing: -.025em; }.job-company { margin: 0; color: var(--sea); font-size: .8rem; font-weight: 700; }.job-description { display: -webkit-box; overflow: hidden; margin: 1rem 0; color: #788481; font-size: .78rem; line-height: 1.65; -webkit-line-clamp: 3; -webkit-box-orient: vertical; }.job-perks { display: flex; flex-wrap: wrap; gap: .4rem; margin-top: auto; padding-top: .45rem; }.job-perks > span { display: inline-flex; align-items: center; gap: .3rem; padding: .35rem .5rem; color: #647572; background: #f3f5f0; font-size: .64rem; }.job-perks > span > span:first-child { color: var(--sea); font-size: .82rem; }.job-card-footer { display: flex; justify-content: space-between; align-items: end; gap: .5rem; margin-top: 1rem; padding-top: .8rem; border-top: 1px solid #eceee9; }.job-pay { display: grid; gap: .12rem; }.job-pay > span { color: #84908c; font-size: .6rem; letter-spacing: .11em; font-weight: 700; }.job-pay strong { color: var(--ink); font-size: .85rem; }.card-apply { width: 2.45rem; height: 2.45rem; border: 0; color: white; background: var(--sea); font-size: 1.2rem; cursor: pointer; transition: background var(--motion-fast), transform var(--motion-fast); }.card-apply:hover { background: var(--coral); transform: rotate(45deg); }.card-apply:disabled { opacity: .4; cursor: not-allowed; }.card-apply:disabled:hover { background: var(--sea); transform: none; }.empty-state { padding: 4rem 1rem; text-align: center; background: #f3f3ec; }.empty-icon { color: var(--coral); font-size: 2rem; }.empty-state h3 { margin: .8rem 0 .45rem; color: var(--ink); font-family: Georgia, serif; font-weight: 400; font-size: 1.8rem; }.empty-state p { margin: 0; color: var(--muted); }.load-error { padding: 2rem; color: #9c463d; background: #f9e8df; text-align: center; }
+  .why-section { color: white; background: var(--deep); }.why-inner { display: grid; grid-template-columns: .8fr 1fr; gap: clamp(3rem, 9vw, 9rem); padding-top: 6.5rem; padding-bottom: 6.5rem; }.kicker-light { color: #b2cec1; }.why-heading h2, .cta-copy h2 { margin: 0; color: white; font-size: clamp(2.7rem, 4.3vw, 4.4rem); line-height: 1.04; letter-spacing: -.065em; }.why-heading h2 em, .cta-copy h2 em { color: #93c7ad; }.why-heading > p:not(.kicker), .cta-copy > p:not(.kicker) { max-width: 26rem; margin: 1rem 0 1.5rem; color: #b6c8c2; font-size: .92rem; line-height: 1.8; }.button-light { color: var(--ink); background: #f3f1e8; }.button-light:hover { color: white; background: var(--sea); }.steps { border-top: 1px solid #ffffff2b; }.step { display: grid; grid-template-columns: 2.3rem 1fr auto; gap: 1rem; align-items: start; padding: 1.45rem 0; border-bottom: 1px solid #ffffff2b; }.step-number { color: #e88b70; font-size: .7rem; font-weight: 800; }.step h3 { margin: 0 0 .35rem; color: white; font-size: 1rem; }.step p { margin: 0; color: #abc0ba; font-size: .79rem; line-height: 1.65; }.step-arrow { color: #86ad9e; }
+  .regions { display: grid; grid-template-columns: 1fr 1fr 1fr; align-items: stretch; gap: 1rem; padding-top: 7rem; padding-bottom: 7rem; }.region-intro { padding: 1rem 1.5rem 1rem 0; }.region-intro p:not(.kicker) { max-width: 17rem; margin-top: 1rem; color: var(--muted); font-size: .85rem; line-height: 1.7; }.region-card { min-height: 23rem; position: relative; display: flex; flex-direction: column; justify-content: space-between; overflow: hidden; padding: 1.25rem; color: white; text-decoration: none; background: #579789; }.region-card::after { position: absolute; inset: 0; content: ''; opacity: .25; background: linear-gradient(180deg, transparent 30%, #102e35 100%); pointer-events: none; }.croatia { background: #6a9d93; }.region-no { position: relative; z-index: 1; font-size: .62rem; letter-spacing: .12em; }.region-shape { position: absolute; inset: 16% -15% 15%; display: grid; place-items: center; opacity: .45; transform: rotate(-17deg); }.region-shape::before { width: 78%; height: 58%; content: ''; border: 1px solid #d9ede1; border-radius: 50%; transform: rotate(-22deg); box-shadow: 0 0 0 1rem #d9ede11c, 0 0 0 2rem #d9ede10d; }.shape-mne::before { width: 62%; height: 72%; border-radius: 48% 40% 52% 38%; }.region-shape > span { position: absolute; color: #e3f0da; font-size: 5rem; }.shape-hr { transform: rotate(12deg); }.shape-hr::before { width: 90%; height: 30%; border-radius: 70% 22% 55% 35%; transform: rotate(-42deg); }.region-bottom { position: relative; z-index: 1; display: flex; justify-content: space-between; align-items: end; }.region-bottom p { margin: 0 0 .35rem; color: #d9eee4; font-size: .6rem; letter-spacing: .14em; font-weight: 800; }.region-bottom h3 { margin: 0; color: white; font-family: Georgia, serif; font-size: 1.25rem; font-weight: 400; }.region-arrow { width: 2.3rem; height: 2.3rem; display: grid; place-items: center; border: 1px solid #ffffff8a; border-radius: 50%; transition: color var(--motion-fast), background var(--motion-fast); }.region-card:hover .region-arrow { color: var(--sea-dark); background: white; }
+  .employer-cta { position: relative; overflow: hidden; padding: clamp(3rem, 7vw, 6rem) max(clamp(1rem, 7vw, 5.5rem), calc((100vw - 1140px) / 2)); color: white; background: #c96750; }.employer-cta::after { position: absolute; right: -4rem; bottom: -17rem; width: 38rem; height: 38rem; border: 1px solid #ffffff3a; border-radius: 50%; content: ''; box-shadow: 0 0 0 2.5rem #ffffff0a, 0 0 0 5rem #ffffff08, 0 0 0 7.5rem #ffffff05; }.cta-mark { position: absolute; top: 2.5rem; right: max(4vw, calc((100vw - 1240px) / 2)); color: #ffffff20; font-weight: 900; font-size: clamp(5rem, 13vw, 12rem); letter-spacing: -.1em; }.cta-mark span { color: #ffffff40; font-size: .45em; vertical-align: top; }.cta-copy { position: relative; z-index: 1; max-width: 40rem; }.cta-copy h2 em { color: #f8c4a5; }.cta-copy > p:not(.kicker) { color: #ffe7dc; }.cta-copy .button-light:hover { background: var(--deep); }
+  .footer { padding: 3.5rem max(clamp(1rem, 4vw, 2.5rem), calc((100vw - 1240px) / 2)) 1.2rem; background: #f3f1e9; }.footer-main { display: grid; grid-template-columns: 1.5fr 1fr 1fr; gap: 2rem; padding-bottom: 2.5rem; }.footer-brand img { width: 10.5rem; height: auto; }.footer-brand p { margin: .7rem 0 0; color: #788580; font-family: Georgia, serif; font-size: 1.1rem; }.footer-links { display: grid; align-content: start; gap: .6rem; }.footer-links p { margin: 0 0 .3rem; color: var(--sea); font-size: .65rem; font-weight: 800; letter-spacing: .13em; }.footer-links a, .footer-links span { color: #596b68; font-size: .78rem; text-decoration: none; }.footer-links a:hover { color: var(--coral); }.footer-bottom { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding-top: 1rem; border-top: 1px solid #dddeda; color: #87918d; font-size: .68rem; }.footer-bottom a { color: var(--sea-dark); font-weight: 700; text-decoration: none; }
+  .application-dialog { width: min(42rem, calc(100% - 2rem)); max-height: min(90dvh, 54rem); overflow: auto; padding: clamp(1.3rem, 4vw, 2.3rem); border: 0; color: var(--ink); background: var(--cream); box-shadow: 0 30px 90px #0c2b2b50; }.application-dialog::backdrop { background: #12343b9c; backdrop-filter: blur(3px); }.dialog-close { position: absolute; top: .7rem; right: .9rem; width: 2.4rem; height: 2.4rem; border: 0; color: var(--ink); background: transparent; font-size: 1.6rem; cursor: pointer; }.dialog-heading h2 { max-width: 29rem; margin: 0; color: var(--ink); font-family: Georgia, serif; font-size: clamp(2rem, 5vw, 3.1rem); font-weight: 400; line-height: 1.06; }.dialog-job { margin: .8rem 0 1.5rem; color: var(--sea); font-size: .86rem; font-weight: 700; }.application-dialog form { display: grid; gap: .9rem; }.application-dialog label { display: grid; gap: .4rem; color: #455d5b; font-size: .75rem; font-weight: 700; }.application-dialog label > input, .application-dialog textarea { width: 100%; min-height: 2.8rem; padding: .65rem .75rem; border: 1px solid #cdd8d1; border-radius: 2px; color: var(--ink); background: white; font: inherit; font-size: .82rem; }.application-dialog textarea { resize: vertical; }.application-dialog input:focus-visible, .application-dialog textarea:focus-visible { outline: 2px solid var(--sea); outline-offset: 1px; }.form-row { display: grid; grid-template-columns: 1fr 1fr; gap: .8rem; }.file-field input { padding: .45rem; }.file-field small { color: #7c8985; font-size: .68rem; font-weight: 400; }.form-submit { justify-self: start; margin-top: .2rem; }.form-message { min-height: 1rem; margin: 0; color: #2c7661; font-size: .8rem; line-height: 1.5; }.form-message[data-error="true"] { color: #a13d37; }.form-privacy { max-width: 32rem; margin: -.35rem 0 0; color: #7a8985; font-size: .68rem; line-height: 1.5; }.form-submit:disabled { opacity: .65; cursor: wait; }
+  @media (max-width: 800px) { .hero { min-height: auto; grid-template-columns: 1fr .78fr; gap: 1.5rem; padding-top: 1.7rem; }.hero h1 { font-size: clamp(3.3rem, 8vw, 5rem); }.hero-art { min-height: 24rem; }.job-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }.why-inner { gap: 3rem; }.regions { grid-template-columns: 1fr 1fr; }.region-intro { grid-column: 1 / -1; padding-bottom: 0; }.region-intro br { display: none; }.region-card { min-height: 20rem; } }
+  @media (max-width: 560px) { .hero { grid-template-columns: 1fr; gap: 2.2rem; padding: 1.2rem 1.1rem 5rem; }.hero h1 { font-size: clamp(3.35rem, 16vw, 5rem); }.hero-intro { font-size: .95rem; }.hero-art { width: min(100%, 25rem); min-height: 21rem; height: 78vw; justify-self: center; }.hero-sticker { right: -.5rem; }.hero-scroll { left: 1.1rem; bottom: 1.5rem; }.search-wrap { margin-top: -1rem; padding-inline: 1rem; }.search-bar { grid-template-columns: 1fr; gap: .35rem; padding: .8rem; }.search-field { padding: .4rem .3rem; }.search-divider { width: 100%; height: 1px; }.search-submit { justify-content: center; }.jobs-section { padding-top: 4.5rem; padding-bottom: 4.5rem; }.section-heading { align-items: start; flex-direction: column; gap: 1.2rem; }.section-heading h2, .region-intro h2 { font-size: 2.8rem; }.job-toolbar { align-items: start; flex-direction: column; margin-top: 2rem; }.job-filters { flex-wrap: wrap; }.job-grid { grid-template-columns: 1fr; }.job-card { min-height: 21rem; }.why-inner { grid-template-columns: 1fr; padding-top: 4.5rem; padding-bottom: 4.5rem; }.why-heading h2, .cta-copy h2 { font-size: 3rem; }.regions { grid-template-columns: 1fr; padding-top: 4.5rem; padding-bottom: 4.5rem; }.region-intro { grid-column: auto; }.region-card { min-height: 19rem; }.employer-cta { padding: 4rem 1.2rem; }.cta-mark { top: 1rem; right: 1rem; font-size: 5rem; }.footer { padding: 2.5rem 1.2rem 1rem; }.footer-main { grid-template-columns: 1fr 1fr; gap: 2rem 1rem; }.footer-brand { grid-column: 1 / -1; }.footer-links a { overflow-wrap: anywhere; }.footer-bottom { align-items: start; flex-direction: column; gap: .55rem; }.form-row { grid-template-columns: 1fr; gap: .9rem; } }
+  .partners-section { width: min(1240px, 100%); margin: 0 auto; padding: 5.5rem clamp(1rem, 4vw, 2.5rem); display: grid; grid-template-columns: .8fr 1.2fr; align-items: center; gap: clamp(2rem, 7vw, 6rem); background: #faf8f3; }
+  .partners-heading h2 { margin: 0; color: var(--ink); font-size: clamp(2.7rem, 4vw, 4.1rem); line-height: 1.02; letter-spacing: -.07em; }.partners-heading h2 em { color: var(--sea); font-family: Georgia, serif; font-weight: 400; letter-spacing: -.05em; }.partners-heading > p:last-child { max-width: 27rem; margin: 1rem 0 0; color: #71817d; font-size: .86rem; line-height: 1.7; }
+  .partner-card { display: grid; grid-template-columns: .85fr 1fr; min-height: 16rem; border: 1px solid #e3e7e0; background: #fffefa; }.partner-logo { display: grid; place-items: center; padding: 1.4rem; background: #e9f0e9; }.partner-logo img { width: min(100%, 14rem); height: auto; }.partner-copy { display: flex; flex-direction: column; align-items: start; justify-content: center; padding: 1.5rem; }.partner-copy > span { color: var(--sea); font-size: .58rem; font-weight: 800; letter-spacing: .13em; }.partner-copy h3 { margin: .65rem 0 .4rem; color: var(--ink); font-size: 1.2rem; }.partner-copy p { margin: 0 0 1.1rem; color: #71817d; font-size: .76rem; line-height: 1.6; }.partner-copy a { display: inline-flex; align-items: center; gap: .8rem; color: var(--sea); font-size: .76rem; font-weight: 750; text-decoration: none; }.partner-copy a:hover { color: var(--coral); }
+  @media (max-width: 720px) { .partners-section { grid-template-columns: 1fr; gap: 1.5rem; padding-block: 4rem; }.partners-heading h2 { font-size: 3rem; }.partner-card { grid-template-columns: 1fr; }.partner-logo { min-height: 9rem; }.partner-logo img { width: min(55%, 13rem); } }
+  @media (prefers-reduced-motion: reduce) { .button:hover, .job-card:hover, .card-apply:hover { transform: none; } }
+
+  /* Keep the navigation and the complete hero in the initial viewport. */
+  .hero { min-height: 0; padding: 1rem clamp(1rem, 4vw, 2.5rem) 2rem; gap: clamp(1.5rem, 4vw, 4rem); }
+  .hero h1 { font-size: clamp(3rem, 6vw, 5.4rem); }
+  .hero-art { min-height: 0; height: clamp(15rem, 45dvh, 28rem); }
+  .hero-copy { padding-bottom: 0; }
+  .eyebrow { margin-bottom: .8rem; }
+  .hero-intro { margin: .9rem 0 1rem; line-height: 1.55; }
+  .hero-proof { margin-top: 1rem; }
+  .hero-scroll { display: none; }
+  .search-wrap { margin-top: 0; }
+  .jobs-section { padding-top: 2.75rem; padding-bottom: 2.75rem; }
+  .job-toolbar { margin-top: 1.4rem; }
+  .why-inner { padding-top: 2.75rem; padding-bottom: 2.75rem; gap: clamp(1.5rem, 5vw, 4rem); }
+  .regions { padding-top: 2.75rem; padding-bottom: 2.75rem; }
+  .region-card { min-height: 16rem; }
+  .employer-cta { padding-block: 2.75rem; }
+  .footer { padding-top: 2rem; }
+  .partners-section { display: block; padding-block: 2.5rem; background: transparent; }
+  .partners-heading { margin-bottom: 1.1rem; }
+  .partners-heading .kicker { margin-bottom: .45rem; }
+  .partners-heading h2 { font-size: clamp(2rem, 4vw, 3rem); }
+  .partner-grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: .65rem; list-style: none; margin: 0; padding: 0; }
+  .partner-tile { display: grid; place-items: center; min-width: 0; height: 6.5rem; padding: .45rem; border: 1px solid #e3e7e0; background: #fffefa; border-radius: .4rem; }
+  .partner-tile img { display: block; width: 100%; height: 100%; min-height: 0; object-fit: contain; }
+  @media (max-width: 800px) {
+    .hero { gap: 1.25rem; }
+    .hero h1 { font-size: clamp(2.6rem, 7vw, 4rem); }
+    .partner-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  }
+  @media (max-width: 560px) {
+    .hero { grid-template-columns: 1fr; gap: .85rem; padding: .9rem 1rem 1rem; }
+    .hero h1 { font-size: clamp(2.5rem, 11vw, 3.8rem); }
+    .hero-intro { font-size: .92rem; margin: .65rem 0 .8rem; }
+    .hero-proof { display: none; }
+    .hero-art { width: 100%; height: clamp(9rem, 23dvh, 14rem); min-height: 0; border-radius: 1rem; }
+    .hero-sticker { right: .5rem; bottom: .5rem; }
+    .hero-actions .button { min-height: 2.6rem; padding: .55rem .8rem; gap: .55rem; font-size: .8rem; }
+    .search-wrap { margin-top: 0; }
+    .jobs-section, .why-inner, .regions, .partners-section { padding-block: 1.8rem; }
+    .partner-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .4rem; }
+    .partner-tile { height: 5.25rem; padding: .25rem; }
+    .partners-heading h2 { font-size: 2rem; }
+  }
+
+  @media (max-width: 560px) {
+    .public-home { display: flex; flex-direction: column; }
+    .public-home > * { order: 3; }
+    .public-home > .hero { display: contents; }
+    .hero-copy { order: 0; padding: .8rem 1rem .4rem; }
+    .hero h1 { font-size: clamp(2.15rem, 10vw, 3.1rem); }
+    .hero-actions { display: flex; flex-wrap: nowrap; gap: .4rem; }
+    .hero-actions .button { min-width: 0; min-height: 2.4rem; padding: .45rem .55rem; gap: .35rem; font-size: clamp(.69rem, 3.05vw, .82rem); white-space: nowrap; }
+    .search-wrap { order: 1; padding: .4rem 1rem .75rem; width: 100%; }
+    .search-bar { padding: .45rem .6rem; gap: .2rem; }
+    .search-field { padding: .25rem .15rem; gap: .55rem; }
+    .field-icon { width: 1.7rem; height: 1.7rem; flex: 0 0 1.7rem; }
+    .search-submit { min-height: 2.35rem; }
+    .hero-art { order: 2; width: calc(100% - 2rem); margin: 0 1rem; height: clamp(8rem, 20dvh, 12rem); }
+    .hero-scroll { display: none; }
+  }
+  .field-icon { display: grid; place-items: center; flex: 0 0 2.1rem; line-height: 0; }
+  .field-icon svg { display: block; width: 55%; height: 55%; }
+  @media (max-width: 560px) {
+    .field-icon { flex-basis: 1.7rem; }
+  }
+</style>
