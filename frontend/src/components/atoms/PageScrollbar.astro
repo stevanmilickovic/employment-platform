@@ -1,0 +1,89 @@
+<div class="page-scrollbar" aria-hidden="true" hidden>
+  <div class="thumb"></div>
+</div>
+
+<script>
+  document.addEventListener('astro:page-load', () => {
+    const track = document.querySelector<HTMLElement>('.page-scrollbar')!;
+    const thumb = track.firstElementChild as HTMLElement;
+    const lifecycle = new AbortController();
+    const { signal } = lifecycle;
+    const root = document.documentElement;
+    let maxScroll = 0;
+    let travel = 0;
+    let grabOffset = 0;
+
+    function position() {
+      const fraction = maxScroll > 0 ? Math.min(1, Math.max(0, scrollY / maxScroll)) : 0;
+      thumb.style.translate = '0 ' + fraction * travel + 'px';
+    }
+
+    function measure() {
+      maxScroll = root.scrollHeight - root.clientHeight;
+      track.hidden = maxScroll <= 0;
+      if (track.hidden || !track.clientHeight) return;
+      const height = Math.max(36, track.clientHeight * root.clientHeight / root.scrollHeight);
+      travel = track.clientHeight - height;
+      thumb.style.height = height + 'px';
+      position();
+    }
+
+    function drag(event: PointerEvent) {
+      if (!track.hasPointerCapture(event.pointerId) || travel <= 0) return;
+      const offset = event.clientY - track.getBoundingClientRect().top - grabOffset;
+      window.scrollTo({ top: offset / travel * maxScroll, behavior: 'instant' });
+    }
+
+    track.addEventListener('pointerdown', event => {
+      if (event.button !== 0 || !event.isPrimary) return;
+      event.preventDefault();
+      track.setPointerCapture(event.pointerId);
+      grabOffset = event.target === thumb
+        ? event.clientY - thumb.getBoundingClientRect().top
+        : thumb.clientHeight / 2;
+      drag(event);
+    });
+    track.addEventListener('pointermove', drag);
+    window.addEventListener('scroll', position, { passive: true, signal });
+    window.addEventListener('resize', measure, { signal });
+    const observer = new ResizeObserver(measure);
+    observer.observe(document.body);
+    observer.observe(track);
+    document.addEventListener('astro:before-swap', () => {
+      lifecycle.abort();
+      observer.disconnect();
+    }, { once: true });
+    measure();
+  });
+</script>
+
+<style is:global>
+  .page-scrollbar { display: none; }
+  @media screen and (forced-colors: none) and (scripting: enabled) {
+    html { scrollbar-width: none; }
+    html::-webkit-scrollbar { display: none; }
+    .page-scrollbar:not([hidden]) {
+      display: block;
+      position: fixed;
+      inset: 0 0 0 auto;
+      width: 12px;
+      z-index: 1000;
+      touch-action: none;
+      user-select: none;
+      view-transition-name: page-scrollbar;
+    }
+    .page-scrollbar .thumb {
+      background: var(--border-control);
+      border: 2px solid transparent;
+      background-clip: padding-box;
+      border-radius: var(--radius-pill);
+    }
+    .page-scrollbar:hover .thumb, .page-scrollbar:active .thumb {
+      background-color: var(--action);
+    }
+    html:has(dialog[open]) .page-scrollbar { display: none; }
+  }
+  @media (pointer: coarse) {
+    .page-scrollbar:not([hidden]) { width: 7px; pointer-events: none; }
+  }
+</style>

@@ -1,11 +1,12 @@
 ---
+import Brand from '../atoms/Brand.astro';
 import LanguageButton from '../atoms/LanguageButton.astro';
 import SiteNavigation from '../molecules/SiteNavigation.astro';
 ---
 <header class="site-header">
   <div class="header-inner">
     <a class="brand" draggable="false" aria-controls="admin-access" aria-expanded="false" href="/" aria-label="Poslovi STAR">
-      <img draggable="false" src="/brand/poslovi-star.svg" alt="Poslovi STAR" width="380" height="88" />
+      <Brand />
     </a>
     <div id="admin-access" inert>
       <a href="/login" data-en="Admin sign in" data-me="Prijava administratora">Prijava administratora</a>
@@ -92,7 +93,6 @@ import SiteNavigation from '../molecules/SiteNavigation.astro';
 
 <style>
   .brand { touch-action: none; user-select: none; }
-  .brand img { pointer-events: none; }
   #admin-access {
     position: absolute;
     top: 100%;
@@ -122,11 +122,10 @@ import SiteNavigation from '../molecules/SiteNavigation.astro';
     align-items: center;
     gap: clamp(.75rem, 2vw, 2rem);
   }
-  .brand { display: inline-flex; align-items: center; width: clamp(9rem, 16vw, 12rem); }
-  .brand img { display: block; width: 100%; height: auto; }
+  .brand { display: inline-flex; align-items: center; width: clamp(7rem, 12vw, 9rem); }
   .header-inner :global([data-site-navigation]) { justify-self: center; }
   .header-inner :global([data-language-menu]) { grid-column: 3; grid-row: 1; justify-self: end; }
-  @media (max-width: 1040px) {
+  @media (max-width: 1130px) {
     .header-inner { grid-template-columns: minmax(0, 1fr) auto; min-height: 3.8rem; gap: .5rem; padding: .55rem 1rem; }
     .header-inner :global([data-language-menu]) { grid-column: 2; }
     .header-inner :global([data-site-navigation]) { justify-self: stretch; }

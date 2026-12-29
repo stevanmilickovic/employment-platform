@@ -1,0 +1,53 @@
+---
+import Brand from '../atoms/Brand.astro';
+---
+<footer>
+  <div class="links">
+    <div>
+      <a class="mark" href="/"><Brand /></a>
+      <p data-en="Employment agency" data-me="Agencija za zapošljavanje">Agencija za zapošljavanje</p>
+    </div>
+    <div>
+      <h2 data-en="Candidates" data-me="Za kandidate">Za kandidate</h2>
+      <a href="/jobs" data-en="Browse jobs" data-me="Svi poslovi">Svi poslovi</a>
+      <a href="/fast-application" data-en="Open application" data-me="Opšta prijava">Opšta prijava</a>
+      <a href="/create-cv" data-en="Build a CV" data-me="Napravi CV">Napravi CV</a>
+    </div>
+    <div>
+      <h2 data-en="Agency" data-me="Agencija">Agencija</h2>
+      <a href="/about" data-en="About us" data-me="O nama">O nama</a>
+      <a href="/partners" data-en="Our partners" data-me="Naši partneri">Naši partneri</a>
+      <a href="/about#contact" data-en="For employers" data-me="Za poslodavce">Za poslodavce</a>
+    </div>
+    <div>
+      <h2 data-en="Contact" data-me="Kontakt">Kontakt</h2>
+      <a href="tel:+38263454683">+382 63 454 683</a>
+      <a href="mailto:sezonskiposlovistar@gmail.com">sezonskiposlovistar@gmail.com</a>
+    </div>
+  </div>
+</footer>
+
+<style>
+  footer { background: var(--brand-dark); color: var(--brand-light); }
+  .links {
+    width: min(70rem, 92%);
+    margin: auto;
+    display: grid;
+    grid-template-columns: 1.3fr 1fr 1fr auto;
+    gap: 2rem;
+    padding: 2.7rem 0;
+    font-size: .95rem;
+  }
+  .mark { width: 8rem; }
+  .mark :global(.wordmark) { --brand-dark: white; }
+  p { margin: .8rem 0 0; }
+  h2 { font-size: 1rem; margin: 0 0 .6rem; color: white; }
+  a { display: block; width: fit-content; max-width: 100%; padding-block: .24rem; color: inherit; text-decoration: none; overflow-wrap: anywhere; }
+  a:hover { color: white; text-decoration: underline; }
+  a:focus-visible { outline-color: var(--brand-main); }
+  @media (max-width: 860px) {
+    .links { grid-template-columns: 1fr 1fr; gap: 1.4rem; }
+    .links > div:first-child, .links > div:last-child { grid-column: 1 / -1; }
+  }
+  @media print { footer { display: none; } }
+</style>

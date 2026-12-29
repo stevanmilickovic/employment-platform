@@ -48,8 +48,6 @@ button, input { font: inherit; }
   ::view-transition-old(*), ::view-transition-new(*) { animation-duration: 0ms; }
 }
 
-html { scrollbar-gutter: stable both-edges; }
-
 @supports selector(::-webkit-scrollbar) {
   ::-webkit-scrollbar { width: 12px; height: 12px; }
   ::-webkit-scrollbar-track { background: transparent; }

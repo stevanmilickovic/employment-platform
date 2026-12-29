@@ -1,0 +1,33 @@
+<span class="wordmark" role="img" aria-label="STAR Poslovi">
+  <img src="/brand/sezonski-poslovi-star.png" width="2172" height="724" alt="" draggable="false" />
+  <span aria-hidden="true">{Array.from('POSLOVI', letter => <span>{letter}</span>)}</span>
+</span>
+
+<style>
+  .wordmark {
+    position: relative;
+    display: block;
+    width: 100%;
+    aspect-ratio: 2.8;
+    container-type: inline-size;
+    pointer-events: none;
+    user-select: none;
+  }
+  /* Keep the original star and lettering above the old tagline. */
+  img {
+    position: absolute;
+    top: -9%;
+    left: -11%;
+    width: 124%;
+    height: auto;
+    clip-path: polygon(0 0, 100% 0, 100% 70%, 37% 70%, 37% 100%, 0 100%);
+  }
+  .wordmark > span {
+    position: absolute;
+    inset: 72% 0 auto 36%;
+    display: flex;
+    justify-content: space-between;
+    color: var(--brand-dark);
+    font: 800 7.5cqw/1 Arial, sans-serif;
+  }
+</style>

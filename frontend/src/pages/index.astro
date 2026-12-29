@@ -7,54 +7,82 @@ import JobResults from '../components/organisms/JobResults.astro';
   <main>
     <section class="search">
       <div class="container">
-        <h1 data-en="Hospitality and tourism jobs" data-me="Poslovi u ugostiteljstvu i turizmu">Poslovi u ugostiteljstvu i turizmu</h1>
-        <p data-en="Seasonal and year-round work in Montenegro and Croatia" data-me="Sezonski i stalni poslovi u Crnoj Gori i Hrvatskoj">Sezonski i stalni poslovi u Crnoj Gori i Hrvatskoj</p>
+        <h1 data-en="Find a job" data-me="Pronađi posao">Pronađi posao</h1>
+        <p data-en="STAR is an employment agency connecting candidates and employers across industries."
+           data-me="STAR je agencija za zapošljavanje koja povezuje kandidate i poslodavce iz svih djelatnosti.">
+          STAR je agencija za zapošljavanje koja povezuje kandidate i poslodavce iz svih djelatnosti.
+        </p>
         <JobSearch />
       </div>
     </section>
     <div class="container">
       <JobResults recent />
-      <section class="partners">
-        <h2 data-en="Our partners" data-me="Naši partneri">Naši partneri</h2>
-        <ul>
-          <li><img src="/partners/partner-01.jpg" alt="Lazure Hotel &amp; Marina" loading="lazy" decoding="async" /></li>
-          <li><img src="/partners/partner-02.jpg" alt="Dardin Restaurant" loading="lazy" decoding="async" /></li>
-          <li><img src="/partners/partner-03.png" alt="Hyatt Regency Kotor Bay Resort" loading="lazy" decoding="async" /></li>
-          <li><img src="/partners/partner-04.png" alt="Regent Porto Montenegro" loading="lazy" decoding="async" /></li>
-          <li><img src="/partners/partner-05.jpg" alt="Marea Porto Montenegro" loading="lazy" decoding="async" /></li>
-          <li><img src="/partners/partner-06.png" alt="Amena Primošten" loading="lazy" decoding="async" /></li>
-          <li><img src="/partners/partner-07.jpg" alt="Adriatica" loading="lazy" decoding="async" /></li>
-          <li><img src="/partners/partner-08.jpg" alt="Agape Porto Montenegro" loading="lazy" decoding="async" /></li>
-          <li><img src="/partners/partner-09.jpg" alt="Al Posto Giusto" loading="lazy" decoding="async" /></li>
-          <li><img src="/partners/partner-10.jpg" alt="Ananti Resort" loading="lazy" decoding="async" /></li>
-          <li><img src="/partners/partner-11.jpg" alt="Azul Beach Resort Montenegro" loading="lazy" decoding="async" /></li>
-          <li><img src="/partners/partner-12.png" alt="Bacchus Palmižana" loading="lazy" decoding="async" /></li>
-          <li><img src="/partners/partner-13.png" alt="Dalmatino" loading="lazy" decoding="async" /></li>
-          <li><img src="/partners/partner-14.jpg" alt="Divino Seafood Restaurant" loading="lazy" decoding="async" /></li>
-          <li><img src="/partners/partner-15.jpg" alt="Don Quijote" loading="lazy" decoding="async" /></li>
-          <li><img src="/partners/partner-16.png" alt="Fabrique Gastro Pub" loading="lazy" decoding="async" /></li>
-          <li><img src="/partners/partner-17.jpg" alt="Kaluma Fish House" loading="lazy" decoding="async" /></li>
-          <li><img src="/partners/partner-18.png" alt="Kornat Restaurant" loading="lazy" decoding="async" /></li>
-        </ul>
+      <section class="guidance">
+        <div>
+          <h2 data-en="How to apply" data-me="Kako se prijaviti">Kako se prijaviti</h2>
+          <p data-en="Choose a listing, attach your CV and confirm your email. You can also send an open application for several roles."
+             data-me="Izaberi oglas, priloži CV i potvrdi prijavu putem emaila. Ako te zanima više pozicija, možeš poslati jednu opštu prijavu.">
+            Izaberi oglas, priloži CV i potvrdi prijavu putem emaila. Ako te zanima više pozicija, možeš poslati jednu opštu prijavu.
+          </p>
+          <a href="/create-cv" data-en="Build a CV" data-me="Napravi CV">Napravi CV</a>
+        </div>
+        <div>
+          <h2 data-en="Hiring?" data-me="Tražite radnike?">Tražite radnike?</h2>
+          <p data-en="Tell us which roles you need to fill, where the work takes place and what you offer. Contact our team to discuss recruitment."
+             data-me="Pošaljite nam naziv pozicije, mjesto rada i uslove koje nudite. Zajedno ćemo dogovoriti kako da pronađemo kandidate.">
+            Pošaljite nam naziv pozicije, mjesto rada i uslove koje nudite. Zajedno ćemo dogovoriti kako da pronađemo kandidate.
+          </p>
+          <a href="/about#contact" data-en="Contact the agency" data-me="Kontaktirajte agenciju">Kontaktirajte agenciju</a>
+        </div>
       </section>
     </div>
   </main>
-  <footer class="container">
-    <a href="/about"><span data-en="About Poslovi STAR" data-me="O agenciji Poslovi STAR">O agenciji Poslovi STAR</span></a>
-    <a href="mailto:sezonskiposlovistar@gmail.com">sezonskiposlovistar@gmail.com</a>
-    <a href="tel:+38263454683">+382 63 454 683</a>
-  </footer>
 </BaseLayout>
 
 <style>
   .container { width: min(70rem, 92%); margin: auto; }
-  .search { padding: clamp(2rem, 5vw, 4rem) 0 0; background: linear-gradient(var(--brand-dark) calc(100% - 3rem), transparent 0); }
-  h1 { margin: 0; font-size: clamp(2rem, 4vw, 3.45rem); color: white; line-height: 1.12; }
-  p { margin: .7rem 0 1.8rem; color: var(--brand-light); font-size: 1.1rem; }
-  .partners { margin: 3rem auto; }
-  ul { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr)); gap: 1px; padding: 0; list-style: none; background: var(--border-subtle); overflow: hidden; border-radius: var(--radius-card); }
-  li { display: grid; place-items: center; background: white; padding: 1rem; }
-  img { width: 100%; height: 5rem; object-fit: contain; }
-  footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 1rem; border-top: 1px solid var(--border-subtle); padding: 2rem 0; }
-  a { color: var(--action); overflow-wrap: anywhere; }
+  .search {
+    position: relative;
+    isolation: isolate;
+    overflow: clip;
+    padding: clamp(2rem, 5vw, 4rem) 0 1rem;
+    margin-bottom: -1rem;
+  }
+  .search::before {
+    content: '';
+    position: absolute;
+    z-index: -2;
+    inset: 0 0 4rem;
+    background: linear-gradient(110deg, var(--brand-dark) 35%, #174d77);
+  }
+  .search::after {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    right: max(3%, calc(50% - 35rem));
+    top: -5rem;
+    width: min(38vw, 25rem);
+    bottom: 4rem;
+    /* The star occupies the first 37% of the original wordmark. */
+    background: url('/brand/sezonski-poslovi-star.png') 12.5% top / 355% auto no-repeat;
+    opacity: .28;
+  }
+  h1 { margin: 0; font-size: clamp(2.2rem, 4.5vw, 3.7rem); color: white; line-height: 1.1; letter-spacing: -.04em; }
+  .search p { max-width: min(56%, 34rem); margin: .9rem 0 2rem; color: var(--brand-light); font-size: 1.1rem; }
+  @media (max-width: 760px) {
+    .search::after { top: -1rem; right: -2rem; opacity: .14; }
+    .search p { max-width: 32rem; font-size: 1rem; }
+  }
+  .guidance {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
+    gap: clamp(1.5rem, 5vw, 5rem);
+    margin: 2.5rem auto;
+    border-top: 1px solid var(--border-subtle);
+    padding-top: 2rem;
+  }
+  .guidance div { display: flex; flex-direction: column; align-items: start; }
+  .guidance h2 { margin: 0; font-size: 1.3rem; }
+  .guidance p { margin: .5rem 0 1rem; }
+  a { margin-top: auto; color: var(--action); font-weight: 600; }
 </style>

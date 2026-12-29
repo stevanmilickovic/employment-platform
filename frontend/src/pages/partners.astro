@@ -1,0 +1,79 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+
+const partners = [
+  { name: 'Adriatica', logo: '/partners/partner-07.jpg' },
+  { name: 'Agape Porto Montenegro', logo: '/partners/partner-08.jpg' },
+  { name: 'Al Posto Giusto', logo: '/partners/partner-09.jpg' },
+  { name: 'Amena Primošten', logo: '/partners/partner-06.png' },
+  { name: 'Ananti Resort', logo: '/partners/partner-10.jpg' },
+  { name: 'Azul Beach Resort Montenegro', logo: '/partners/partner-11.jpg' },
+  { name: 'Bacchus Palmižana', logo: '/partners/partner-12.png' },
+  { name: 'Dalmatino', logo: '/partners/partner-13.png' },
+  { name: 'Dardin Restaurant', logo: '/partners/partner-02.jpg' },
+  { name: 'Divino Seafront Restaurant', logo: '/partners/partner-14.jpg' },
+  { name: 'Don Quijote', logo: '/partners/partner-15.jpg' },
+  { name: 'Fabrique Gastro Pub', logo: '/partners/partner-16.png' },
+  { name: 'Hyatt Regency Kotor Bay Resort', logo: '/partners/partner-03.png' },
+  { name: 'Kaluma Fish House', logo: '/partners/partner-17.jpg' },
+  { name: 'Kornat Restaurant', logo: '/partners/partner-18.png' },
+  { name: 'Lazure Marina & Hotel', logo: '/partners/partner-01.jpg' },
+  { name: 'Marea Porto Montenegro', logo: '/partners/partner-05.jpg' },
+  { name: 'Regent Porto Montenegro', logo: '/partners/partner-04.png' },
+];
+---
+<BaseLayout title="Our partners · STAR" titleMe="Naši partneri · STAR">
+  <main>
+    <h1 data-en="Our partners" data-me="Naši partneri">Naši partneri</h1>
+    <p data-en="Meet the employers who work with STAR. You can check each company’s current openings."
+       data-me="Upoznaj poslodavce s kojima sarađuje agencija STAR. Odaberi poslodavca da provjeriš ima li otvorenih pozicija.">
+      Upoznaj poslodavce s kojima sarađuje agencija STAR. Odaberi poslodavca da provjeriš ima li otvorenih pozicija.
+    </p>
+    <ul>
+      {partners.map(({ name, logo }) => (
+        <li>
+          <a href={'/jobs?query=' + encodeURIComponent(name)}>
+            <img src={logo} alt="" loading="lazy" decoding="async" />
+            <span>{name}</span>
+          </a>
+        </li>
+      ))}
+    </ul>
+  </main>
+</BaseLayout>
+
+<style>
+  main { width: min(70rem, 92%); margin: 2.5rem auto; }
+  h1 { margin: 0; font-size: clamp(2rem, 4vw, 2.8rem); }
+  p { max-width: 40rem; margin: .4rem 0 2rem; }
+  ul {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+    gap: 1rem;
+    list-style: none;
+    padding: 0;
+  }
+  a {
+    display: grid;
+    grid-template-rows: 8rem 1fr;
+    height: 100%;
+    padding: 1rem;
+    background: var(--surface);
+    border-radius: var(--radius-card);
+    box-shadow: var(--shadow-card);
+    text-decoration: none;
+    color: var(--brand-dark);
+    font-weight: 600;
+    transition: box-shadow var(--motion-fast);
+  }
+  a:hover { box-shadow: var(--shadow-raised); color: var(--action); }
+  img { width: 100%; height: 7rem; object-fit: contain; }
+  span { border-top: 1px solid var(--border-subtle); padding-top: .8rem; }
+  span::after { content: '→'; float: right; color: var(--action); }
+  @media (max-width: 560px) {
+    ul { gap: .6rem; }
+    a { grid-template: auto / 5rem 1fr; gap: 1rem; align-items: center; }
+    img { height: 4rem; }
+    span { padding: 0; border: 0; }
+  }
+</style>

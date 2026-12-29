@@ -5,6 +5,7 @@ const proxy = {
 };
 
 export default defineConfig({
+  devToolbar: { enabled: false },
   vite: {
     server: { proxy },
     preview: { proxy },

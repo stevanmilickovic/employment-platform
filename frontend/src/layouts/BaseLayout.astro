@@ -1,6 +1,9 @@
 ---
 import { ClientRouter } from 'astro:transitions';
 import '../styles/theme.css';
+import SiteFooter from '../components/organisms/SiteFooter.astro';
+import PageScrollbar from '../components/atoms/PageScrollbar.astro';
+import { currentPath } from '../lib/public-navigation';
 import SiteHeader from '../components/organisms/SiteHeader.astro';
 
 interface Props {
@@ -9,6 +12,7 @@ interface Props {
 }
 
 const { title, titleMe } = Astro.props;
+const showFooter = !['/administration', '/login'].includes(currentPath(Astro.url.pathname));
 ---
 <!doctype html>
 <html lang="cnr-Latn-ME">
@@ -39,12 +43,16 @@ const { title, titleMe } = Astro.props;
   <body data-title-en={title} data-title-me={titleMe}>
     <SiteHeader />
     <slot />
+    {showFooter && <SiteFooter />}
+    <PageScrollbar />
   </body>
 </html>
 
 <style is:global>
   html.translating body { visibility: hidden; animation: reveal 0s 1s forwards; }
   @keyframes reveal { to { visibility: visible; } }
+  body:has(> footer) { display: flex; flex-direction: column; min-height: 100dvh; }
+  body > footer { margin-top: auto; }
   .site-header { view-transition-name: site-header; }
   ::view-transition-group(root) { animation-duration: var(--motion-fast); }
 

@@ -6,6 +6,7 @@ const compactLabels = {
   '/jobs': ['Jobs', 'Poslovi'],
   '/fast-application': ['Apply', 'Prijava'],
   '/create-cv': ['CV', 'CV'],
+  '/partners': ['Partners', 'Partneri'],
   '/about': ['About', 'O nama'],
   '/administration': ['Admin', 'Admin'],
 };
@@ -32,7 +33,7 @@ const path = currentPath(Astro.url.pathname);
   svg, .compact { display: none; }
   a:hover, a[aria-current="page"] { color: var(--action); background: white; }
   a[aria-current="page"] { box-shadow: 0 1px 4px rgb(21 49 78 / .12); font-weight: 750; }
-  @media (max-width: 1040px) {
+  @media (max-width: 1130px) {
     nav {
       position: fixed;
       z-index: 20;
@@ -57,13 +58,13 @@ const path = currentPath(Astro.url.pathname);
     svg { display: block; width: 1.35rem; height: 1.35rem; flex: none; }
     a[aria-current="page"] { background: var(--brand-light); box-shadow: none; }
   }
-  @media (prefers-reduced-motion: reduce) {
-    a { scroll-behavior: auto; }
+  @media (max-width: 370px) {
+    nav { gap: 0; padding-inline: 0; }
   }
 </style>
 
 <style is:global>
-  @media (max-width: 1040px) {
+  @media (max-width: 1130px) {
     body:has([data-site-navigation]) { padding-bottom: calc(4.1rem + env(safe-area-inset-bottom, 0px)); }
   }
 </style>
