@@ -1,33 +1,30 @@
 <span class="wordmark" role="img" aria-label="STAR Poslovi">
-  <img src="/brand/sezonski-poslovi-star.png" width="2172" height="724" alt="" draggable="false" />
+  <svg viewBox="0 0 224 62" fill="currentColor" aria-hidden="true">
+    <path d="M49 8C42 3 34 0 24 0 10 0 1 8 1 19c0 12 9 16 23 19 8 2 11 3 11 6s-3 5-9 5c-7 0-14-3-20-8L0 53c7 6 16 9 26 9 15 0 25-7 25-20 0-11-8-16-23-19-9-2-11-3-11-6 0-2 3-4 7-4 6 0 12 2 18 6Z" />
+    <path d="M53 1h54v14H88v46H72V15H53Z" />
+    <path class="letter-a" fill-rule="evenodd" d="M94 61 118 1h20l24 60h-17l-4-11h-26l-4 11Z
+      M128 12l4.2 12.4H145l-10.3 7.5 3.9 12.2-10.6-7.6-10.6 7.6 3.9-12.2-10.3-7.5h12.8Z" />
+    <path fill-rule="evenodd" d="M166 1h28c16 0 26 7 26 21 0 9-5 16-13 19l16 20h-20l-13-18h-8v18h-16Z
+      M182 15v15h12c6 0 10-3 10-8 0-4-4-7-10-7Z" />
+  </svg>
   <span aria-hidden="true">{Array.from('POSLOVI', letter => <span>{letter}</span>)}</span>
 </span>
 
 <style>
   .wordmark {
-    position: relative;
     display: block;
     width: 100%;
-    aspect-ratio: 2.8;
     container-type: inline-size;
+    color: var(--brand-dark);
     pointer-events: none;
     user-select: none;
   }
-  /* Keep the original star and lettering above the old tagline. */
-  img {
-    position: absolute;
-    top: -9%;
-    left: -11%;
-    width: 124%;
-    height: auto;
-    clip-path: polygon(0 0, 100% 0, 100% 70%, 37% 70%, 37% 100%, 0 100%);
-  }
+  svg { display: block; width: 100%; }
+  .letter-a { fill: var(--wordmark-accent, var(--action)); }
   .wordmark > span {
-    position: absolute;
-    inset: 72% 0 auto 36%;
     display: flex;
     justify-content: space-between;
-    color: var(--brand-dark);
-    font: 800 7.5cqw/1 Arial, sans-serif;
+    margin: 4cqw 1cqw 0;
+    font: 700 10cqw/1 Arial, sans-serif;
   }
 </style>

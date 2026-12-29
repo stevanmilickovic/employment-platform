@@ -1,4 +1,10 @@
-<form action="/jobs" id="jobs-search" class="jobs-search">
+---
+interface Props {
+  expanded?: boolean;
+}
+const { expanded = false } = Astro.props;
+---
+<form action="/jobs" id="jobs-search" class:list={['jobs-search', { expanded }]}>
   <label>
     <span data-en="Position or employer" data-me="Pozicija ili poslodavac">Pozicija ili poslodavac</span>
     <input name="query" id="query" type="search" placeholder="e.g. accountant, driver…" data-placeholder-en="e.g. accountant, driver…" data-placeholder-me="npr. računovođa, vozač…" />
@@ -7,9 +13,35 @@
     <span data-en="Location" data-me="Lokacija">Lokacija</span>
     <input name="location" id="location" type="search" placeholder="City or country" data-placeholder-en="City or country" data-placeholder-me="Grad ili država" />
   </label>
-  <button type="submit">
-    <span data-en="Search" data-me="Pretraži">Pretraži</span>
-  </button>
+  {expanded && (
+    <>
+      <label>
+        <span data-en="Minimum monthly pay (€)" data-me="Minimalna mjesečna plata (€)">Minimalna mjesečna plata (€)</span>
+        <input name="minimumPay" type="number" min="0" step="0.01" inputmode="decimal"
+          placeholder="npr. 1200" data-placeholder-en="e.g. 1200" data-placeholder-me="npr. 1200" />
+      </label>
+    </>
+  )}
+  <div class="actions">
+    {expanded && (
+      <>
+        <div class="benefits">
+          <label>
+            <input type="checkbox" name="accommodation" />
+            <span data-en="Accommodation included" data-me="Obezbijeđen smještaj">Obezbijeđen smještaj</span>
+          </label>
+          <label>
+            <input type="checkbox" name="meals" />
+            <span data-en="Meals included" data-me="Obezbijeđeni obroci">Obezbijeđeni obroci</span>
+          </label>
+        </div>
+        <button type="reset" data-en="Clear filters" data-me="Očisti filtere">Očisti filtere</button>
+      </>
+    )}
+    <button type="submit">
+      <span data-en="Search" data-me="Pretraži">Pretraži</span>
+    </button>
+  </div>
 </form>
 
 <style>
@@ -24,9 +56,35 @@
     box-shadow: var(--shadow-card);
     border-radius: var(--radius-card);
   }
-  label { display: grid; gap: .4rem; font-size: .9rem; font-weight: 600; }
-  input { min-width: 0; width: 100%; border: 1px solid var(--border-control); padding: .75rem; border-radius: var(--radius-field); font-size: 1rem; font-weight: 400; }
+  label { display: grid; min-width: 0; gap: .4rem; font-size: .9rem; font-weight: 600; }
+  form > label input { min-width: 0; width: 100%; border: 1px solid var(--border-control); padding: .75rem; border-radius: var(--radius-field); font-size: 1rem; font-weight: 400; }
+  .expanded { grid-template-columns: 1.3fr 1fr 1fr; }
+  .expanded .actions {
+    grid-column: 1 / -1;
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    border-top: 1px solid var(--border-subtle);
+    padding-top: 1rem;
+  }
+  .benefits { margin-right: auto; display: flex; align-items: center; flex-wrap: wrap; gap: .4rem 1.5rem; }
+  .benefits label { display: flex; align-items: center; cursor: pointer; min-height: 2.75rem; }
+  input[type="checkbox"] { width: 1.15rem; height: 1.15rem; margin: 0; accent-color: var(--action); cursor: pointer; }
   button { background: var(--action); color: white; padding: .8rem 2rem; border: none; border-radius: var(--radius-pill); font-weight: 700; cursor: pointer; }
   button:hover { background: var(--action-hover); }
-  @media(max-width: 680px) { form { grid-template-columns: 1fr; gap: .75rem; } }
+  button[type="reset"] { background: transparent; color: var(--action); padding-inline: 1rem; }
+  button[type="reset"]:hover { background: var(--brand-light); }
+  @media (max-width: 900px) {
+    .expanded { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    button { padding-inline: 1rem; }
+    .benefits { display: grid; gap: 0; }
+    .benefits label { min-height: 2.4rem; }
+  }
+  @media (max-width: 680px) {
+    .expanded .actions { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; }
+    .benefits { grid-column: 1 / -1; }
+    button { width: 100%; }
+    button, button[type="reset"] { padding-inline: .4rem; }
+    form, .expanded { grid-template-columns: 1fr; gap: .75rem; }
+  }
 </style>

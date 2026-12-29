@@ -9,7 +9,9 @@ import BaseLayout from '../layouts/BaseLayout.astro';
     <section class="apply-layout">
       <form id="quick-application" class="application-form">
         <input type="hidden" id="listing-id" />
-        <div id="chosen-job" class="chosen-job" hidden><div><small data-en="APPLYING FOR" data-me="PRIJAVA ZA">PRIJAVA ZA</small><strong id="chosen-job-title"></strong></div><a href="/jobs" data-en="Change" data-me="Promijeni">Promijeni</a></div>
+        <div id="chosen-job" class="chosen-job" hidden><div><small data-en="APPLYING FOR" data-me="PRIJAVA ZA">PRIJAVA ZA</small><strong id="chosen-job-title"></strong></div>
+          <p id="chosen-job-description"></p>
+          <a href="/jobs" data-en="Change" data-me="Promijeni">Promijeni</a></div>
         <fieldset id="position-picker" class="position-picker"><legend data-en="What kind of work are you interested in? (optional)" data-me="Koji posao te zanima? (opciono)">Koji posao te zanima? (opciono)</legend><p data-en="Choose up to 20 roles. You can skip this if you’re open to anything." data-me="Izaberi do 20 pozicija. Možeš preskočiti ako si otvoren/a za sve.">Izaberi do 20 pozicija. Možeš preskočiti ako si otvoren/a za sve.</p><div id="position-options" class="position-options"><span class="positions-loading" data-en="Loading roles…" data-me="Učitavanje pozicija…">Učitavanje pozicija…</span></div><small id="position-count" aria-live="polite"></small></fieldset>
         <div class="form-grid">
           <label><span data-en="Full name *" data-me="Ime i prezime *">Ime i prezime *</span>
@@ -39,10 +41,10 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 </BaseLayout>
 
 <script>
+  import type { Listing } from '../lib/job-card';
   import { translate } from '../lib/language';
 
   document.addEventListener('astro:page-load', () => {
-    type Job = { id: string; details: { title: string; city: string; country: string }; position: { name: string }; employerName?: string | null; acceptingApplications: boolean };
     type Position = { id: string; name: string };
     const form = document.querySelector<HTMLFormElement>('#quick-application');
     if (!form) return;
@@ -93,7 +95,7 @@ import BaseLayout from '../layouts/BaseLayout.astro';
       try {
         const response = await fetch('/api/jobs/' + encodeURIComponent(id), { cache: 'no-store' });
         if (!response.ok) throw new Error();
-        const job: Job = await response.json();
+        const job: Listing = await response.json();
         if (!form?.isConnected) return;
         if (send) send.disabled = !job.acceptingApplications;
         if (!job.acceptingApplications) {
@@ -103,7 +105,8 @@ import BaseLayout from '../layouts/BaseLayout.astro';
         listingInput.value = job.id;
 
         chosenJob.hidden = false;
-        document.querySelector<HTMLElement>('#chosen-job-title')!.textContent = job.details.title + ' · ' + [job.details.city, job.details.country].filter(Boolean).join(', ');
+        chosenJob.querySelector<HTMLElement>('#chosen-job-description')!.textContent = job.details.description;
+        chosenJob.querySelector<HTMLElement>('#chosen-job-title')!.textContent = job.details.title + ' · ' + [job.details.city, job.details.country].filter(Boolean).join(', ');
       } catch {
         if (feedback) { feedback.textContent = translate('Job unavailable. Choose another listing.', 'Oglas nije dostupan. Izaberi drugi oglas.'); feedback.dataset.error = 'true'; }
       }
@@ -159,6 +162,7 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 <style>
   main { width: min(48rem, 92%); margin: 2rem auto; }
   a { color: var(--action); }
+  .chosen-job p { margin: .4rem 0; white-space: pre-line; overflow-wrap: anywhere; }
   .chosen-job strong { display: block; }
   .chosen-job:not([hidden]) { display: grid; gap: .35rem; background: var(--brand-light); padding: 1rem; border-radius: var(--radius-field); }
   fieldset { min-width: 0; margin: 0; border: 1px solid var(--border-subtle); padding: 1rem; border-radius: var(--radius-field); }

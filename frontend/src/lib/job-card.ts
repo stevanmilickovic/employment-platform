@@ -91,20 +91,18 @@ export function createJobCard(job: Listing) {
   top.append(location, status);
   const title = document.createElement('h3');
   title.textContent = job.details.title;
-  const description = document.createElement('p');
-  description.className = 'listing-description';
-  description.textContent = job.details.description;
   body.append(top, title);
   if (job.employerName) {
     const employer = document.createElement('strong');
     employer.textContent = job.employerName;
     body.append(employer);
   }
-  const details = document.createElement('details');
-  const summary = document.createElement('summary');
-  summary.textContent = translate('Job description', 'Opis posla');
-  details.append(summary, description);
-  if (job.details.description) body.append(details);
+  if (job.details.description) {
+    const description = document.createElement('p');
+    description.className = 'listing-description';
+    description.textContent = job.details.description;
+    body.append(description);
+  }
 
   const facts = document.createElement('dl');
   facts.className = 'listing-facts';

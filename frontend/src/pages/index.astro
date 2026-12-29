@@ -61,11 +61,11 @@ import JobResults from '../components/organisms/JobResults.astro';
     z-index: -1;
     right: max(3%, calc(50% - 35rem));
     top: -5rem;
-    width: min(38vw, 25rem);
-    bottom: 4rem;
-    /* The star occupies the first 37% of the original wordmark. */
-    background: url('/brand/sezonski-poslovi-star.png') 12.5% top / 355% auto no-repeat;
-    opacity: .28;
+    width: min(38vw, 22rem);
+    aspect-ratio: 1;
+    background: var(--brand-main);
+    clip-path: polygon(50% 0, 62% 38%, 100% 38%, 69% 61%, 81% 98%, 50% 75%, 19% 98%, 31% 61%, 0 38%, 38% 38%);
+    opacity: .19;
   }
   h1 { margin: 0; font-size: clamp(2.2rem, 4.5vw, 3.7rem); color: white; line-height: 1.1; letter-spacing: -.04em; }
   .search p { max-width: min(56%, 34rem); margin: .9rem 0 2rem; color: var(--brand-light); font-size: 1.1rem; }

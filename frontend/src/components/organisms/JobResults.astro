@@ -10,11 +10,7 @@ const { recent = false } = Astro.props;
         <a href="/jobs"><span data-en="All jobs" data-me="Svi poslovi">Svi poslovi</span></a>
       </>
     ) : (
-      <>
-        <output aria-live="polite"></output>
-        <label><input type="checkbox" name="accommodation" form="jobs-search" /> <span data-en="Accommodation" data-me="Smještaj">Smještaj</span></label>
-        <label><input type="checkbox" name="meals" form="jobs-search" /> <span data-en="Meals" data-me="Obroci">Obroci</span></label>
-      </>
+      <output aria-live="polite"></output>
     )}
   </div>
   <p role="status"></p>
@@ -36,7 +32,8 @@ const { recent = false } = Astro.props;
     const form = document.querySelector<HTMLFormElement>('#jobs-search')!;
     const query = form.querySelector<HTMLInputElement>('#query')!;
     const city = form.querySelector<HTMLInputElement>('#location')!;
-    const filters = results.querySelectorAll<HTMLInputElement>('input');
+    const minimumPay = form.querySelector<HTMLInputElement>('[name="minimumPay"]');
+    const filters = form.querySelectorAll<HTMLInputElement>('input[type="checkbox"]');
     const grid = results.querySelector('.listing-grid')!;
     const count = results.querySelector('output');
     const status = results.querySelector('p')!;
@@ -49,9 +46,14 @@ const { recent = false } = Astro.props;
     function render() {
       const term = query.value.trim().toLowerCase();
       const place = city.value.trim().toLowerCase();
+      const minimum = minimumPay?.valueAsNumber ?? 0;
       const visible = recent ? jobs : jobs.filter(({ details, employerName, position }) => {
         if (![details.title, employerName, position.name].some(value => value?.toLowerCase().includes(term))) return false;
         if (![details.city, details.country].join(' ').toLowerCase().includes(place)) return false;
+        if (minimum > 0) {
+          if (details.currency !== 'EUR' || details.payPeriod !== 'MONTHLY') return false;
+          if (details.minimumPay == null || details.minimumPay < minimum) return false;
+        }
         for (const filter of filters) {
           const value = filter.name === 'meals' ? details.meals : details.accommodation;
           if (filter.checked && (!value?.trim() || /^(no|none|not provided|ne|nema|bez|nije|nisu|false|-)$/i.test(value.trim()))) return false;
@@ -70,6 +72,10 @@ const { recent = false } = Astro.props;
       const params = new URLSearchParams(location.search);
       query.value = params.get('query') ?? '';
       city.value = params.get('location') ?? '';
+      if (minimumPay) {
+        minimumPay.value = params.get('minimumPay') ?? '';
+        if (!minimumPay.validity.valid) minimumPay.value = '';
+      }
       for (const filter of filters) filter.checked = params.has(filter.name);
     }
     status.textContent = translate('Loading jobs…', 'Učitavanje oglasa…');
@@ -92,6 +98,7 @@ const { recent = false } = Astro.props;
     status.textContent = '';
     if (!recent) {
       function updateResults() {
+        if (signal.aborted || !form.matches(':valid')) return;
         const params = new URLSearchParams();
         for (const [key, value] of new FormData(form)) {
           if (typeof value === 'string' && value) params.set(key, value);
@@ -100,7 +107,7 @@ const { recent = false } = Astro.props;
         render();
       }
       form.addEventListener('input', updateResults);
-      for (const filter of filters) filter.addEventListener('change', updateResults);
+      form.addEventListener('reset', () => requestAnimationFrame(updateResults));
       form.addEventListener('submit', event => {
         event.preventDefault();
         updateResults();
@@ -116,8 +123,7 @@ const { recent = false } = Astro.props;
   section { margin-top: 2rem; }
   .toolbar, .alternative { display: flex; align-items: center; gap: 1rem; flex-wrap: wrap; }
   h2, output, p { margin: 0 auto 0 0; }
-  label, output { font-weight: 600; }
-  input { width: 1.1rem; height: 1.1rem; vertical-align: middle; accent-color: var(--action); }
+  output { font-weight: 600; }
   .alternative { padding: 1.5rem; background: var(--brand-light); border-radius: var(--radius-card); }
   .alternative p { max-width: 38rem; }
   .alternative[hidden] { display: none; }
