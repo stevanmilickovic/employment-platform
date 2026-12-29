@@ -1,0 +1,32 @@
+<form action="/jobs" id="jobs-search" class="jobs-search">
+  <label>
+    <span data-en="Position or employer" data-me="Pozicija ili poslodavac">Pozicija ili poslodavac</span>
+    <input name="query" id="query" type="search" placeholder="e.g. cook, hotel…" data-placeholder-en="e.g. cook, hotel…" data-placeholder-me="npr. kuvar, hotel…" />
+  </label>
+  <label>
+    <span data-en="Location" data-me="Lokacija">Lokacija</span>
+    <input name="location" id="location" type="search" placeholder="City or country" data-placeholder-en="City or country" data-placeholder-me="Grad ili država" />
+  </label>
+  <button type="submit">
+    <span data-en="Search" data-me="Pretraži">Pretraži</span>
+  </button>
+</form>
+
+<style>
+  form {
+    display: grid;
+    grid-template-columns: 1fr 1fr auto;
+    align-items: end;
+    gap: 1rem;
+    padding: clamp(1rem, 3vw, 1.6rem);
+    color: var(--brand-dark);
+    background: white;
+    box-shadow: var(--shadow-card);
+    border-radius: var(--radius-card);
+  }
+  label { display: grid; gap: .4rem; font-size: .9rem; font-weight: 600; }
+  input { min-width: 0; width: 100%; border: 1px solid var(--border-control); padding: .75rem; border-radius: var(--radius-field); font-size: 1rem; font-weight: 400; }
+  button { background: var(--action); color: white; padding: .8rem 2rem; border: none; border-radius: var(--radius-pill); font-weight: 700; cursor: pointer; }
+  button:hover { background: var(--action-hover); }
+  @media(max-width: 680px) { form { grid-template-columns: 1fr; gap: .75rem; } }
+</style>

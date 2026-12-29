@@ -19,6 +19,10 @@
     for (const element of document.querySelectorAll<HTMLElement>('[data-en][data-me]')) {
       element.textContent = (isMontenegrin ? element.dataset.me : element.dataset.en) ?? '';
     }
+    for (const input of document.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>('[data-placeholder-me]')) {
+      input.placeholder = (isMontenegrin ? input.dataset.placeholderMe : input.dataset.placeholderEn) ?? '';
+    }
+    document.documentElement.classList.remove('translating');
     const title = isMontenegrin ? document.body.dataset.titleMe : document.body.dataset.titleEn;
     if (title) document.title = title;
   }

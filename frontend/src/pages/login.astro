@@ -20,55 +20,60 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 </BaseLayout>
 
 <script>
+  import { navigate } from "astro:transitions/client";
   import { translate } from "../lib/language";
-  const form = document.querySelector<HTMLFormElement>('#admin-login');
-  const submit = form?.querySelector<HTMLButtonElement>('button[type="submit"]');
-  const submitLabel = submit?.querySelector('span');
-  const feedback = form?.querySelector('[role="alert"]');
 
-  if (form && submit && submitLabel && feedback) {
-    form.addEventListener('submit', async (event) => {
-      event.preventDefault();
-      if (submit.disabled) return;
+  document.addEventListener('astro:page-load', () => {
+    const form = document.querySelector<HTMLFormElement>('#admin-login');
+    const submit = form?.querySelector<HTMLButtonElement>('button[type="submit"]');
+    const submitLabel = submit?.querySelector('span');
+    const feedback = form?.querySelector('[role="alert"]');
 
-      submit.disabled = true;
-      submitLabel.textContent = translate('Signing in…', 'Prijavljivanje…');
-      feedback.textContent = '';
+    if (form && submit && submitLabel && feedback) {
+      form.addEventListener('submit', async (event) => {
+        event.preventDefault();
+        if (submit.disabled) return;
 
-      try {
-        const csrfResponse = await fetch('/api/auth/csrf', { cache: 'no-store' });
-        if (!csrfResponse.ok) throw new Error('Could not start a sign-in session.');
+        submit.disabled = true;
+        submitLabel.textContent = translate('Signing in…', 'Prijavljivanje…');
+        feedback.textContent = '';
 
-        const { headerName, token } = await csrfResponse.json();
-        const fields = new FormData(form);
-        const body = new URLSearchParams({
-          email: String(fields.get('email')),
-          password: String(fields.get('password')),
-        });
-        const response = await fetch(form.action, {
-          method: 'POST',
-          headers: { [headerName]: token },
-          body,
-        });
+        try {
+          const csrfResponse = await fetch('/api/auth/csrf', { cache: 'no-store' });
+          if (!csrfResponse.ok) throw new Error('Could not start a sign-in session.');
 
-        if (response.status === 204) {
-          window.location.replace('/administration');
-          return;
+          const { headerName, token } = await csrfResponse.json();
+          const fields = new FormData(form);
+          const body = new URLSearchParams({
+            email: String(fields.get('email')),
+            password: String(fields.get('password')),
+          });
+          const response = await fetch(form.action, {
+            method: 'POST',
+            headers: { [headerName]: token },
+            body,
+          });
+
+          if (!form.isConnected) return;
+          if (response.status === 204) {
+            await navigate('/administration', { history: 'replace' });
+            return;
+          }
+
+          feedback.textContent = response.status === 401
+            ? translate('Invalid sign-in credentials.', 'Podaci za prijavu nisu ispravni.')
+            : translate('Sign-in is unavailable. Try again.', 'Prijava nije dostupna. Pokušajte ponovo.');
+        } catch {
+          feedback.textContent = translate('Sign-in is unavailable. Try again.', 'Prijava nije dostupna. Pokušajte ponovo.');
         }
 
-        feedback.textContent = response.status === 401
-          ? translate('Invalid sign-in credentials.', 'Podaci za prijavu nisu ispravni.')
-          : translate('Sign-in is unavailable. Try again.', 'Prijava nije dostupna. Pokušajte ponovo.');
-      } catch {
-        feedback.textContent = translate('Sign-in is unavailable. Try again.', 'Prijava nije dostupna. Pokušajte ponovo.');
-      }
+        submit.disabled = false;
+        submitLabel.textContent = translate('Sign in', 'Prijavi se');
+      });
 
       submit.disabled = false;
-      submitLabel.textContent = translate('Sign in', 'Prijavi se');
-    });
-
-    submit.disabled = false;
-  }
+    }
+  });
 </script>
 
 <style>

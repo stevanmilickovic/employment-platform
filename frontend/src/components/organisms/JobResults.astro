@@ -1,0 +1,128 @@
+---
+import '../../styles/job-cards.css';
+const { recent = false } = Astro.props;
+---
+<section id="results" data-recent={recent}>
+  <div class="toolbar">
+    {recent ? (
+      <>
+        <h2 data-en="Latest jobs" data-me="Najnoviji oglasi">Najnoviji oglasi</h2>
+        <a href="/jobs"><span data-en="All jobs" data-me="Svi poslovi">Svi poslovi</span></a>
+      </>
+    ) : (
+      <>
+        <output aria-live="polite"></output>
+        <label><input type="checkbox" name="accommodation" form="jobs-search" /> <span data-en="Accommodation" data-me="Smještaj">Smještaj</span></label>
+        <label><input type="checkbox" name="meals" form="jobs-search" /> <span data-en="Meals" data-me="Obroci">Obroci</span></label>
+      </>
+    )}
+  </div>
+  <p role="status"></p>
+  <div class="listing-grid"></div>
+  <div class="alternative" hidden>
+    <p></p>
+    <a href="/fast-application"><span data-en="Send an open application" data-me="Pošalji opštu prijavu">Pošalji opštu prijavu</span></a>
+  </div>
+</section>
+
+<script>
+  import { createJobCard, type Listing } from '../../lib/job-card';
+  import { translate } from '../../lib/language';
+
+  document.addEventListener('astro:page-load', async () => {
+    const results = document.querySelector<HTMLElement>('#results');
+    if (!results) return;
+    const recent = results.dataset.recent === 'true';
+    const form = document.querySelector<HTMLFormElement>('#jobs-search')!;
+    const query = form.querySelector<HTMLInputElement>('#query')!;
+    const city = form.querySelector<HTMLInputElement>('#location')!;
+    const filters = results.querySelectorAll<HTMLInputElement>('input');
+    const grid = results.querySelector('.listing-grid')!;
+    const count = results.querySelector('output');
+    const status = results.querySelector('p')!;
+    const alternative = results.querySelector<HTMLElement>('.alternative')!;
+    const jobs: Listing[] = [];
+    const lifecycle = new AbortController();
+    const { signal } = lifecycle;
+    document.addEventListener('astro:before-swap', () => lifecycle.abort(), { once: true });
+
+    function render() {
+      const term = query.value.trim().toLowerCase();
+      const place = city.value.trim().toLowerCase();
+      const visible = recent ? jobs : jobs.filter(({ details, employerName, position }) => {
+        if (![details.title, employerName, position.name].some(value => value?.toLowerCase().includes(term))) return false;
+        if (![details.city, details.country].join(' ').toLowerCase().includes(place)) return false;
+        for (const filter of filters) {
+          const value = filter.name === 'meals' ? details.meals : details.accommodation;
+          if (filter.checked && (!value?.trim() || /^(no|none|not provided|ne|nema|bez|nije|nisu|false|-)$/i.test(value.trim()))) return false;
+        }
+        return true;
+      });
+      grid.replaceChildren(...visible.map(createJobCard));
+      if (count) count.textContent = translate('Jobs', 'Broj oglasa') + ': ' + visible.length;
+      alternative.hidden = visible.length > 0;
+      alternative.querySelector('p')!.textContent = jobs.length
+        ? translate('No matches. Try a different search or remove a filter.', 'Nema rezultata. Promijeni pretragu ili ukloni filter.')
+        : translate('There are no open jobs. Send your CV and tell us which roles interest you.', 'Trenutno nema otvorenih oglasa. Pošalji CV i odaberi pozicije koje te zanimaju.');
+    }
+
+    if (!recent) {
+      const params = new URLSearchParams(location.search);
+      query.value = params.get('query') ?? '';
+      city.value = params.get('location') ?? '';
+      for (const filter of filters) filter.checked = params.has(filter.name);
+    }
+    status.textContent = translate('Loading jobs…', 'Učitavanje oglasa…');
+    try {
+      let page = 0;
+      let pageCount;
+      do {
+        const response = await fetch('/api/jobs?page=' + page + '&size=' + (recent ? 3 : 100), { signal });
+        if (!response.ok) throw new Error();
+        const data = await response.json();
+        jobs.push(...data.content);
+        pageCount = data.totalPages;
+        page++;
+      } while (!recent && page < pageCount);
+    } catch {
+      status.textContent = translate('Cannot load jobs. Please refresh.', 'Oglasi nijesu dostupni. Osvježi stranicu.');
+      return;
+    }
+    if (signal.aborted) return;
+    status.textContent = '';
+    if (!recent) {
+      function updateResults() {
+        const params = new URLSearchParams();
+        for (const [key, value] of new FormData(form)) {
+          if (typeof value === 'string' && value) params.set(key, value);
+        }
+        history.replaceState(history.state, '', params.size ? '/jobs?' + params : '/jobs');
+        render();
+      }
+      form.addEventListener('input', updateResults);
+      for (const filter of filters) filter.addEventListener('change', updateResults);
+      form.addEventListener('submit', event => {
+        event.preventDefault();
+        updateResults();
+        results.scrollIntoView({ block: 'start' });
+      });
+    }
+    document.addEventListener('site:language', render, { signal });
+    render();
+  });
+</script>
+
+<style>
+  section { margin-top: 2rem; }
+  .toolbar, .alternative { display: flex; align-items: center; gap: 1rem; flex-wrap: wrap; }
+  h2, output, p { margin: 0 auto 0 0; }
+  label, output { font-weight: 600; }
+  input { width: 1.1rem; height: 1.1rem; vertical-align: middle; accent-color: var(--action); }
+  .alternative { padding: 1.5rem; background: var(--brand-light); border-radius: var(--radius-card); }
+  .alternative p { max-width: 38rem; }
+  .alternative[hidden] { display: none; }
+  .listing-grid { margin-top: 1rem; }
+  a { color: var(--action); font-weight: 700; }
+  .alternative a { color: white; background: var(--action); padding: .7rem 1.1rem; border-radius: var(--radius-pill); text-decoration: none; }
+  .alternative a:hover { background: var(--action-hover); }
+</style>

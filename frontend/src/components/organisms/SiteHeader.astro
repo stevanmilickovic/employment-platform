@@ -1,26 +1,116 @@
 ---
 import LanguageButton from '../atoms/LanguageButton.astro';
 import SiteNavigation from '../molecules/SiteNavigation.astro';
-import { isPublicPage } from '../../lib/public-navigation';
-
-const showPublicNavigation = isPublicPage(Astro.url.pathname);
 ---
 <header class="site-header">
   <div class="header-inner">
-    <a class="brand" href="/" aria-label="Poslovi STAR">
-      <img src="/brand/poslovi-star.svg" alt="Poslovi STAR" width="380" height="88" />
+    <a class="brand" draggable="false" aria-controls="admin-access" aria-expanded="false" href="/" aria-label="Poslovi STAR">
+      <img draggable="false" src="/brand/poslovi-star.svg" alt="Poslovi STAR" width="380" height="88" />
     </a>
-    {showPublicNavigation && <SiteNavigation />}
+    <div id="admin-access" inert>
+      <a href="/login" data-en="Admin sign in" data-me="Prijava administratora">Prijava administratora</a>
+    </div>
+    <SiteNavigation />
     <LanguageButton />
   </div>
 </header>
 
+<script>
+  let admin = false;
+
+  function showAdminTab() {
+    const tab = document.querySelector<HTMLAnchorElement>('[data-site-navigation] a[href="/administration"]');
+    if (tab) tab.hidden = !admin;
+  }
+
+  document.addEventListener('astro:after-swap', showAdminTab);
+  document.addEventListener('astro:page-load', async () => {
+    const brand = document.querySelector<HTMLAnchorElement>('.site-header .brand')!;
+    const panel = document.querySelector<HTMLElement>('#admin-access')!;
+    const lifecycle = new AbortController();
+    const { signal } = lifecycle;
+    document.addEventListener('astro:before-swap', () => lifecycle.abort(), { once: true });
+
+    let start: number | undefined;
+    let dragged = false;
+    function expand(open: boolean) {
+      panel.inert = !open;
+      panel.style.maxHeight = open ? panel.scrollHeight + 'px' : '0px';
+      brand.setAttribute('aria-expanded', String(open));
+    }
+    brand.addEventListener('pointerdown', event => {
+      if (!event.isPrimary || event.button !== 0) return;
+      start = event.clientY;
+      dragged = false;
+      brand.setPointerCapture(event.pointerId);
+    });
+    brand.addEventListener('pointermove', event => {
+      if (start === undefined || !brand.hasPointerCapture(event.pointerId)) return;
+      const distance = event.clientY - start;
+      if (Math.abs(distance) > 6) dragged = true;
+      if (dragged) panel.style.maxHeight = Math.max(0, distance) + 'px';
+    });
+    brand.addEventListener('pointerup', event => {
+      if (!brand.hasPointerCapture(event.pointerId)) return;
+      if (start !== undefined && dragged) expand(event.clientY - start >= 32);
+      start = undefined;
+    });
+    brand.addEventListener('pointercancel', () => {
+      start = undefined;
+      expand(false);
+    });
+    brand.addEventListener('click', event => {
+      if (dragged && event.detail) event.preventDefault();
+    });
+    brand.addEventListener('keydown', event => {
+      if (event.key === 'ArrowDown') {
+        event.preventDefault();
+        expand(true);
+        panel.querySelector('a')?.focus();
+      }
+    });
+    document.addEventListener('keydown', event => {
+      if (event.key === 'Escape' && !panel.inert) {
+        expand(false);
+        brand.focus();
+      }
+    }, { signal });
+    document.addEventListener('pointerdown', event => {
+      if (event.target instanceof Node && !brand.contains(event.target) && !panel.contains(event.target)) expand(false);
+    }, { signal });
+
+    try {
+      const response = await fetch('/api/auth/me', { cache: 'no-store', signal });
+      const account = response.ok ? await response.json() : null;
+      if (!signal.aborted) admin = account?.authorities?.includes('ROLE_ADMIN') ?? false;
+    } catch {
+      if (!signal.aborted) admin = false;
+    }
+    showAdminTab();
+  });
+</script>
+
 <style>
+  .brand { touch-action: none; user-select: none; }
+  .brand img { pointer-events: none; }
+  #admin-access {
+    position: absolute;
+    top: 100%;
+    left: clamp(1rem, 4vw, 2.5rem);
+    overflow: hidden;
+    max-height: 0;
+    background: white;
+    box-shadow: var(--shadow-raised);
+    border-radius: 0 0 1rem 1rem;
+    transition: max-height var(--motion-fast);
+  }
+  #admin-access a { display: block; padding: 1rem; color: var(--action); font-weight: 600; }
+  .header-inner { position: relative; }
   .site-header {
     position: relative;
     z-index: 5;
-    background: #fffefa;
-    border-bottom: 1px solid #dfe7e1;
+    background: white;
+    border-bottom: 1px solid var(--border-subtle);
   }
   .header-inner {
     width: min(1320px, 100%);
@@ -36,7 +126,7 @@ const showPublicNavigation = isPublicPage(Astro.url.pathname);
   .brand img { display: block; width: 100%; height: auto; }
   .header-inner :global([data-site-navigation]) { justify-self: center; }
   .header-inner :global([data-language-menu]) { grid-column: 3; grid-row: 1; justify-self: end; }
-  @media (max-width: 760px) {
+  @media (max-width: 1040px) {
     .header-inner { grid-template-columns: minmax(0, 1fr) auto; min-height: 3.8rem; gap: .5rem; padding: .55rem 1rem; }
     .header-inner :global([data-language-menu]) { grid-column: 2; }
     .header-inner :global([data-site-navigation]) { justify-self: stretch; }

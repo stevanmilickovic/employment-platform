@@ -73,23 +73,9 @@ function formatPay(job: Listing) {
   return `${amount} ${currency ?? ''}${period[payPeriod ?? ''] ? ' ' + period[payPeriod ?? ''] : ''}`.trim();
 }
 
-export function createJobCard(job: Listing, action: { onApply: () => void } | { href: string }) {
+export function createJobCard(job: Listing) {
   const card = document.createElement('article');
   card.className = 'listing-card';
-  const cover = document.createElement('div');
-  cover.className = 'listing-cover';
-  const image = document.createElement('img');
-  image.src = '/brand/coastal-job-cover.svg';
-  image.alt = '';
-  image.loading = 'lazy';
-  image.decoding = 'async';
-  const caption = document.createElement('span');
-  caption.className = 'listing-cover-caption';
-  caption.textContent = job.employerName
-    ? `${job.employerName} · ${translate('illustration', 'ilustracija')}`
-    : `Poslovi STAR · ${translate('illustration', 'ilustracija')}`;
-  cover.append(image, caption);
-
   const body = document.createElement('div');
   body.className = 'listing-body';
   const top = document.createElement('div');
@@ -108,13 +94,25 @@ export function createJobCard(job: Listing, action: { onApply: () => void } | { 
   const description = document.createElement('p');
   description.className = 'listing-description';
   description.textContent = job.details.description;
-  body.append(top, title, description);
+  body.append(top, title);
+  if (job.employerName) {
+    const employer = document.createElement('strong');
+    employer.textContent = job.employerName;
+    body.append(employer);
+  }
+  const details = document.createElement('details');
+  const summary = document.createElement('summary');
+  summary.textContent = translate('Job description', 'Opis posla');
+  details.append(summary, description);
+  if (job.details.description) body.append(details);
 
   const facts = document.createElement('dl');
   facts.className = 'listing-facts';
   const entries: [string, string, string][] = [
     [translate('Pay', 'Plata'), formatPay(job), icons.pay],
     [translate('Start date', 'Početak rada'), formatDate(job.details.startDate), icons.calendar],
+    [translate('Meals', 'Obroci'), job.details.meals ?? '', icons.days],
+    [translate('Deadline', 'Rok za prijavu'), formatDate(job.details.applicationDeadline), icons.calendar],
     [translate('Published', 'Objavljen'), formatDate(job.publishedAt), icons.calendar],
     [translate('Days off', 'Slobodni dani'), job.details.daysOff ?? '', icons.days],
     [translate('Accommodation', 'Smještaj'), job.details.accommodation ?? '', icons.home],
@@ -133,19 +131,13 @@ export function createJobCard(job: Listing, action: { onApply: () => void } | { 
   if (facts.childElementCount) body.append(facts);
   const footer = document.createElement('div');
   footer.className = 'listing-footer';
-  const control = 'href' in action ? document.createElement('a') : document.createElement('button');
+  const control = document.createElement('a');
   control.className = 'listing-apply';
-  control.textContent = translate('View & apply ↗', 'Detalji i prijava ↗');
-  if (control instanceof HTMLAnchorElement) {
-    if (job.acceptingApplications && 'href' in action) control.href = action.href;
-    else control.setAttribute('aria-disabled', 'true');
-  } else {
-    control.type = 'button';
-    control.disabled = !job.acceptingApplications;
-    if ('onApply' in action) control.addEventListener('click', action.onApply);
-  }
+  control.textContent = translate('Apply', 'Prijavi se');
+  if (job.acceptingApplications) control.href = '/fast-application?job=' + encodeURIComponent(job.id);
+  else control.setAttribute('aria-disabled', 'true');
   footer.append(control);
   body.append(footer);
-  card.append(cover, body);
+  card.append(body);
   return card;
 }

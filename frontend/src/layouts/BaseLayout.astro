@@ -9,66 +9,64 @@ interface Props {
 }
 
 const { title, titleMe } = Astro.props;
-const path = Astro.url.pathname.replace(/\/$/, '') || '/';
-const isMenuPage = path === '/' || path === '/administration';
 ---
 <!doctype html>
-<html lang="cnr-Latn-ME" transition:animate="none" data-menu-page={isMenuPage ? path : undefined}>
+<html lang="cnr-Latn-ME">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <title>{title}</title>
-    {isMenuPage && <ClientRouter fallback="swap" />}
+    <title>{titleMe ?? title}</title>
+    <script is:inline>
+      document.documentElement.classList.add('translating');
+    </script>
+    <ClientRouter />
+    <script>
+      import { currentPath, publicNavigation } from '../lib/public-navigation';
+
+      function tabIndex(url: URL) {
+        const path = currentPath(url.pathname);
+        return publicNavigation.findIndex(item => item.href === path);
+      }
+
+      document.addEventListener('astro:before-preparation', event => {
+        const from = tabIndex(event.from);
+        const to = tabIndex(event.to);
+        if (from < 0 || to < 0 || from === to) return;
+        event.direction = to > from ? 'tab-next' : 'tab-previous';
+      });
+    </script>
   </head>
   <body data-title-en={title} data-title-me={titleMe}>
     <SiteHeader />
-    {isMenuPage ? (
-      <main class="page-content" transition:name="site-content" transition:animate="none">
-        <slot />
-      </main>
-    ) : <slot />}
+    <slot />
   </body>
 </html>
 
-<style>
-  body:has(.page-content) {
-    display: flex;
-    flex-direction: column;
-    min-block-size: 100dvh;
-  }
-
-  .page-content { flex: 1; }
-</style>
-
 <style is:global>
+  html.translating body { visibility: hidden; animation: reveal 0s 1s forwards; }
+  @keyframes reveal { to { visibility: visible; } }
+  .site-header { view-transition-name: site-header; }
+  ::view-transition-group(root) { animation-duration: var(--motion-fast); }
+
   @media (prefers-reduced-motion: no-preference) {
-    html[data-menu-page]::view-transition-group(site-content) { overflow: clip; }
+    html[data-astro-transition="tab-next"] { --tab-entry: 100%; }
+    html[data-astro-transition="tab-previous"] { --tab-entry: -100%; }
 
-    html[data-menu-page]::view-transition-old(site-content),
-    html[data-menu-page]::view-transition-new(site-content) {
-      animation-duration: var(--motion-enter);
-      animation-timing-function: var(--ease-out);
+    html[data-astro-transition^="tab-"]::view-transition-old(root) {
+      animation: tab-out var(--motion-enter) var(--ease-out) both;
+    }
+    html[data-astro-transition^="tab-"]::view-transition-new(root) {
+      animation: tab-in var(--motion-enter) var(--ease-out) both;
     }
 
-    html[data-menu-page="/administration"]::view-transition-old(site-content) {
-      animation-name: content-out-left;
+    html[data-astro-transition^="tab-"][data-astro-transition-fallback] {
+      overflow-x: clip;
     }
-
-    html[data-menu-page="/administration"]::view-transition-new(site-content) {
-      animation-name: content-in-right;
-    }
-
-    html[data-menu-page="/"]::view-transition-old(site-content) {
-      animation-name: content-out-right;
-    }
-
-    html[data-menu-page="/"]::view-transition-new(site-content) {
-      animation-name: content-in-left;
+    html[data-astro-transition^="tab-"][data-astro-transition-fallback="new"] main {
+      animation: tab-in var(--motion-enter) var(--ease-out) both;
     }
   }
 
-  @keyframes content-out-left { to { translate: -100%; } }
-  @keyframes content-out-right { to { translate: 100%; } }
-  @keyframes content-in-left { from { translate: -100%; } }
-  @keyframes content-in-right { from { translate: 100%; } }
+  @keyframes tab-in { from { translate: var(--tab-entry); } }
+  @keyframes tab-out { to { translate: calc(-1 * var(--tab-entry)); } }
 </style>

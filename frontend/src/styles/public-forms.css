@@ -1,0 +1,26 @@
+.cv-editor, .application-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+  min-width: 0;
+  padding: clamp(1rem, 3vw, 1.75rem);
+  background: var(--surface);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-card);
+}
+.editor-row, .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); gap: 1rem; }
+.cv-editor label, .form-grid label, .cv-upload { display: grid; gap: .4rem; font-size: .9rem; font-weight: 600; }
+:is(.cv-editor, .form-grid, .cv-upload) :is(input, textarea) {
+  min-width: 0;
+  width: 100%;
+  border: 1px solid var(--border-control);
+  border-radius: var(--radius-field);
+  padding: .7rem;
+  line-height: 1.4;
+  font-family: inherit;
+  font-size: 1rem;
+  font-weight: 400;
+  color: var(--brand-dark);
+  resize: vertical;
+}
+.cv-upload input::file-selector-button { padding: .5rem; border: 0; border-radius: var(--radius-field); background: var(--brand-light); color: var(--brand-dark); cursor: pointer; }
