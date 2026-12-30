@@ -20,6 +20,7 @@ import com.employmentplatform.referral.domain.ReferralRecords.Reply;
 import com.employmentplatform.referral.domain.ReferralRecords.ReplyStatus;
 import com.employmentplatform.referral.domain.ReferralRecords.Side;
 import com.employmentplatform.referral.domain.ReferralRecords.Source;
+import com.employmentplatform.referral.domain.ReferralRecords.Terms;
 import com.employmentplatform.shared.AdminOrder;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
@@ -40,17 +41,23 @@ public class ReferralRepository {
                     SELECT r.id, r.candidate_id, r.candidate_name, r.employer_id, r.employer_name, r.listing_id,
                            r.listing_title, r.agent_id, r.outcome, r.sent_at, r.next_action, r.created_at,
                            candidate.status AS candidate_reply, employer.status AS employer_reply,
+                           coalesce(candidate.start_date <> employer.start_date OR candidate.salary <> employer.salary
+                               OR candidate.currency <> employer.currency OR candidate.pay_period <> employer.pay_period,
+                               false) AS terms_differ,
                            coalesce(mail.status, 'DRAFT') AS delivery_status,
                            (EXISTS (SELECT 1 FROM referral_email failed WHERE failed.referral_id = r.id AND failed.status = 'FAILED')
                             OR (r.outcome NOT IN ('HIRE_CONFIRMED', 'CLOSED_WITHOUT_PLACEMENT') AND (
-                               (candidate.status IS NOT NULL AND employer.status IS NOT NULL AND candidate.status <> employer.status)
+                               (candidate.status IS NOT NULL AND employer.status IS NOT NULL AND coalesce((
+                                   candidate.status <> employer.status OR candidate.start_date <> employer.start_date
+                                   OR candidate.salary <> employer.salary OR candidate.currency <> employer.currency
+                                   OR candidate.pay_period <> employer.pay_period), false))
                                OR (r.sent_at IS NOT NULL AND r.sent_at <= now() - interval '7 days' AND (candidate.status IS NULL OR employer.status IS NULL))
                                OR r.outcome = 'FOLLOW_UP_NEEDED'
                             ))) AS needs_attention
                     FROM referral r
-                    LEFT JOIN LATERAL (SELECT status FROM referral_reply WHERE referral_id = r.id AND side = 'CANDIDATE'
+                    LEFT JOIN LATERAL (SELECT * FROM referral_reply WHERE referral_id = r.id AND side = 'CANDIDATE'
                                        ORDER BY recorded_at DESC, id DESC LIMIT 1) candidate ON true
-                    LEFT JOIN LATERAL (SELECT status FROM referral_reply WHERE referral_id = r.id AND side = 'EMPLOYER'
+                    LEFT JOIN LATERAL (SELECT * FROM referral_reply WHERE referral_id = r.id AND side = 'EMPLOYER'
                                        ORDER BY recorded_at DESC, id DESC LIMIT 1) employer ON true
                     LEFT JOIN referral_email mail ON mail.referral_id = r.id AND mail.kind = 'DOCUMENTS'
                     WHERE (:query = '' OR strpos(lower(r.candidate_name), lower(:query)) > 0
@@ -111,11 +118,14 @@ public class ReferralRepository {
                 .param(id).query(Reply.class).list();
     }
 
-    public void reply(UUID id, Side side, ReplyStatus status, Source source, String note, UUID staffId) {
+    public void reply(UUID id, Side side, ReplyStatus status, Source source, String note, UUID staffId, Terms terms) {
         jdbc.sql("""
-                INSERT INTO referral_reply (id, referral_id, side, status, source, note, recorded_by)
-                VALUES (?, ?, ?, ?, ?, ?, ?)
-                """).params(UUID.randomUUID(), id, side.name(), status.name(), source.name(), note, staffId).update();
+                INSERT INTO referral_reply (id, referral_id, side, status, source, note, recorded_by,
+                    start_date, salary, currency, pay_period)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """).params(UUID.randomUUID(), id, side.name(), status.name(), source.name(), note, staffId,
+                        terms.startDate(), terms.salary(), terms.currency() == null ? null : terms.currency().getCurrencyCode(),
+                        terms.payPeriod() == null ? null : terms.payPeriod().name()).update();
     }
 
     public List<Event> events(UUID id) {
@@ -167,9 +177,10 @@ public class ReferralRepository {
                     CASE WHEN :employer THEN r.shared_phone END AS shared_phone,
                     CASE WHEN :employer THEN r.shared_summary END AS shared_summary,
                     CASE WHEN :employer THEN r.shared_message END AS shared_message,
-                    r.sent_at, reply.status AS reply, :employer AS cv_available
+                    r.sent_at, reply.status AS reply, :employer AS cv_available,
+                    reply.recorded_at AS replied_at, reply.start_date, reply.salary, reply.currency, reply.pay_period
                 FROM referral r
-                LEFT JOIN LATERAL (SELECT status FROM referral_reply WHERE referral_id = r.id AND side = :side
+                LEFT JOIN LATERAL (SELECT * FROM referral_reply WHERE referral_id = r.id AND side = :side
                                    ORDER BY recorded_at DESC, id DESC LIMIT 1) reply ON true
                 WHERE r.sent_at IS NOT NULL AND :portal = CASE WHEN :employer THEN r.employer_portal_id
                                                                ELSE r.candidate_portal_id END

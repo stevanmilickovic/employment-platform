@@ -1,11 +1,11 @@
 package com.employmentplatform.referral.controller;
 
 import java.nio.charset.StandardCharsets;
-import java.util.List;
 import java.util.UUID;
 
-import com.employmentplatform.referral.domain.ReferralRecords.PortalCase;
+import com.employmentplatform.referral.domain.ReferralRecords.PortalPage;
 import com.employmentplatform.referral.domain.ReferralRecords.ReplyStatus;
+import com.employmentplatform.referral.domain.ReferralRecords.Terms;
 import com.employmentplatform.referral.service.ReferralService;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
@@ -42,9 +42,8 @@ public class ReferralPortalResource {
     public ResponseEntity<PortalPage> list(@RequestHeader("X-Referral-Token") String token,
                                           @RequestParam(defaultValue = "0") @Min(0) int page,
                                           @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size) {
-        List<PortalCase> results = referrals.portalCases(token, size + 1, (long) page * size);
         return ResponseEntity.ok().cacheControl(CacheControl.noStore())
-                .body(new PortalPage(results.stream().limit(size).toList(), results.size() > size));
+                .body(referrals.portalCases(token, size, (long) page * size));
     }
 
     @GetMapping("/{id}/cv")
@@ -60,12 +59,9 @@ public class ReferralPortalResource {
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void reply(@PathVariable UUID id, @RequestHeader("X-Referral-Token") String token,
                       @Valid @RequestBody Reply reply) {
-        referrals.portalReply(token, id, reply.status(), reply.note());
+        referrals.portalReply(token, id, reply.status(), reply.note(), reply.terms());
     }
 
-    public record PortalPage(List<PortalCase> content, boolean hasNext) {
-    }
-
-    public record Reply(@NotNull ReplyStatus status, @Size(max = 3000) String note) {
+    public record Reply(@NotNull ReplyStatus status, @Size(max = 3000) String note, @Valid Terms terms) {
     }
 }

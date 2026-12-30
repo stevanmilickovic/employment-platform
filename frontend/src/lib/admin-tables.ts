@@ -164,6 +164,43 @@ export function tables(host: HTMLElement): Record<Section, Table> {
     return group;
   }
 
+  function replyFields(manual: boolean, side?: string): Field[] {
+    return [
+      choice('side', t('Party', 'Strana'), { CANDIDATE: t('Candidate', 'Kandidat'), EMPLOYER: employerLabel() }, side),
+      choice('status', status(), Object.fromEntries(['NO_CONTACT', 'CONTACT_MADE', 'IN_NEGOTIATION', 'HIRED', 'NOT_PROCEEDING']
+        .map(value => [value, format(value)]))),
+      ...(manual ? [choice('source', t('Source', 'Izvor'), { EMAIL: email(), PHONE: t('Phone', 'Telefon'), OTHER: t('Other', 'Drugo') })] : []),
+      field('note', notes(), null, 'textarea'),
+      field('startDate', t('If hired · Start date', 'Za zaposlene · Datum početka'), null, 'date'),
+      { ...field('salary', t('Agreed pay', 'Dogovorena plata'), null, 'number'), min: 0, step: '0.01' },
+      field('currency', t('Currency code', 'Oznaka valute')),
+      choice('payPeriod', t('Pay period', 'Obračunski period'), payPeriods()),
+    ];
+  }
+
+  function replyData({ startDate, salary, currency, payPeriod, ...reply }: Values) {
+    const terms = startDate || salary != null || currency || payPeriod
+      ? { startDate, salary, currency: currency?.toString().toUpperCase(), payPeriod } : undefined;
+    return { ...reply, terms };
+  }
+
+  function comparison(replies: Row[]) {
+    const layout = element('div', '', 'admin-comparison');
+    for (const side of ['CANDIDATE', 'EMPLOYER']) {
+      const column = details(element('h3', format(side)));
+      const history = replies.filter(reply => reply.side === side);
+      if (!history.length) column.append(element('p', t('Awaiting reply', 'Čeka se odgovor')));
+      for (const reply of history) {
+        column.append(line(format(reply.status), [format(reply.recordedAt), format(reply.source)].join(' · ')));
+        if (reply.status === 'HIRED') column.append(line(t('Start date', 'Početak rada'), reply.startDate),
+          line(t('Pay', 'Plata'), reply.salary == null ? '—' : [reply.salary, reply.currency, payPeriods()[reply.payPeriod]].join(' · ')));
+        if (reply.note) column.append(element('p', reply.note));
+      }
+      layout.append(column);
+    }
+    return layout;
+  }
+
   function cvLink(id: string) {
     const link = element('a', t('Download CV', 'Preuzmi CV'));
     link.href = '/api' + appPath + '/' + id + '/cv';
@@ -709,7 +746,7 @@ export function tables(host: HTMLElement): Record<Section, Table> {
         const row = detail.referral;
         const group = details(sharedDocuments(row),
           line(t('Comparison', 'Poređenje'), format(detail.comparison)),
-          ...detail.replies.map((reply: Row) => line(format(reply.side), format(reply.status))),
+          comparison(detail.replies),
           ...(row.sentAt ? [] : [asyncButton(t('Send referral', 'Pošalji kandidata'), () => confirm(t('Send referral', 'Pošalji kandidata'), path + '/send'))]),
           ...detail.deliveries.filter((delivery: Row) => delivery.status === 'FAILED').map((delivery: Row) =>
             asyncButton(t('Retry email', 'Ponovi slanje mejla') + ' · ' + format(delivery.kind),
@@ -723,13 +760,8 @@ export function tables(host: HTMLElement): Record<Section, Table> {
             group.append(asyncButton(t('Replace access link', 'Zamijeni pristupni link') + ' · ' + format(side),
               () => confirm(t('Replace access link', 'Zamijeni pristupni link'), path + '/links/' + side + '/replace')));
           }
-          group.append(asyncButton(t('Record reply', 'Evidentiraj odgovor'), () => edit(t('Record reply', 'Evidentiraj odgovor'), [
-            choice('side', t('Party', 'Strana'), { CANDIDATE: t('Candidate', 'Kandidat'), EMPLOYER: employerLabel() }),
-            choice('status', status(), Object.fromEntries(['NO_CONTACT', 'CONTACT_MADE', 'IN_NEGOTIATION', 'HIRED', 'NOT_PROCEEDING']
-              .map(status => [status, format(status)]))),
-            choice('source', t('Source', 'Izvor'), { EMAIL: email(), PHONE: t('Phone', 'Telefon'), OTHER: t('Other', 'Drugo') }),
-            field('note', notes(), null, 'textarea'),
-          ], values => api(path + '/replies', 'POST', values))));
+          group.append(asyncButton(t('Record reply', 'Evidentiraj odgovor'), () => edit(t('Record reply', 'Evidentiraj odgovor'),
+            replyFields(true), values => api(path + '/replies', 'POST', replyData(values)))));
         }
         group.append(element('h3', t('History', 'Istorija')),
           ...detail.timeline.map((event: Row) => line(format(event.recordedAt), event.note ?? format(event.kind))));
@@ -796,6 +828,7 @@ export function format(value: unknown): string {
     AWAITING_EMPLOYER: t('Awaiting employer', 'Čeka poslodavca'),
     AGREE: t('Agree', 'Slažu se'), DISAGREE: t('Disagree', 'Ne slažu se'),
     CONTACT_MADE: t('Contact made', 'Kontakt ostvaren'), NO_CONTACT: t('No contact', 'Nema kontakta'),
+    PORTAL: 'Portal', PHONE: t('Phone', 'Telefon'), EMAIL: 'Email', OTHER: t('Other', 'Drugo'),
     HIRED: t('Hired', 'Zaposlen'), NOT_PROCEEDING: t('Not proceeding', 'Bez nastavka'),
     DOCUMENTS: t('Documents', 'Dokumentacija'), CANDIDATE_LINK: t('Candidate link', 'Link za kandidata'),
     EMPLOYER_REMINDER: t('Employer reminder', 'Podsjetnik za poslodavca'),

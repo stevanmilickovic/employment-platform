@@ -14,6 +14,7 @@ import com.employmentplatform.referral.domain.ReferralRecords.QueuePage;
 import com.employmentplatform.referral.domain.ReferralRecords.ReplyStatus;
 import com.employmentplatform.referral.domain.ReferralRecords.Side;
 import com.employmentplatform.referral.domain.ReferralRecords.Source;
+import com.employmentplatform.referral.domain.ReferralRecords.Terms;
 import com.employmentplatform.referral.service.ReferralDelivery;
 import com.employmentplatform.referral.service.ReferralService;
 import com.employmentplatform.shared.AdminOrder;
@@ -103,7 +104,7 @@ public class AdminReferralResource {
     @PostMapping("/{id}/replies")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void reply(@PathVariable UUID id, @Valid @RequestBody StaffReply reply, Principal staff) {
-        referrals.recordReply(id, reply.side(), reply.status(), reply.source(), reply.note(), staff.getName());
+        referrals.recordReply(id, reply.side(), reply.status(), reply.source(), reply.note(), reply.terms(), staff.getName());
     }
 
     @PostMapping("/{id}/notes")
@@ -131,7 +132,7 @@ public class AdminReferralResource {
     }
 
     public record StaffReply(@NotNull Side side, @NotNull ReplyStatus status, @NotNull Source source,
-                             @Size(max = 3000) String note) {
+                             @Size(max = 3000) String note, @Valid Terms terms) {
     }
 
     public record Note(@NotBlank @Size(max = 10000) String text) {

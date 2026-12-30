@@ -1,0 +1,165 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import '../styles/portal.css';
+---
+<BaseLayout title="Referrals · STAR" titleMe="Preporuke · STAR">
+  <main class="portal">
+    <h1 data-en="Your referrals" data-me="Vaše preporuke">Vaše preporuke</h1>
+    <section id="referral-list"></section>
+  </main>
+</BaseLayout>
+
+<script>
+  import { node, portalRequest, submitForm } from '../lib/portal';
+  import { language, translate as t } from '../lib/language';
+
+  type Case = {
+    id: string; candidateName: string; employerName: string; listingTitle: string; sentAt: string;
+    cvAvailable: boolean; sharedEmail?: string; sharedPhone?: string; sharedSummary?: string; sharedMessage?: string;
+    reply?: string; repliedAt?: string; salary?: number; startDate?: string; currency?: string; payPeriod?: string;
+  };
+  type Page = { side: string; content: Case[]; hasNext: boolean };
+
+  function input(name: string, type: string, value = '') {
+    const control = node('input');
+    Object.assign(control, { name, type, value });
+    return control;
+  }
+
+  function select(name: string, options: Record<string, string>, value = '') {
+    const control = node('select');
+    control.name = name;
+    control.add(new Option('—', ''));
+    for (const [key, label] of Object.entries(options)) control.add(new Option(label, key));
+    control.value = value;
+    return control;
+  }
+
+  function field(title: string, control: HTMLElement) {
+    const label = node('label', title);
+    label.append(control);
+    return label;
+  }
+
+  document.addEventListener('astro:page-load', () => {
+    const root = document.querySelector<HTMLElement>('#referral-list');
+    if (!root) return;
+    const request = portalRequest('referrals');
+    let page = 0;
+    let current: Page | undefined;
+    const date = (iso: string) => new Date(iso).toLocaleString(language() === 'me' ? 'sr-Latn-ME' : 'en-GB');
+
+    function card(item: Case) {
+      const article = node('article');
+      article.append(node('h2', item.listingTitle), node('h3', item.cvAvailable ? item.candidateName : item.employerName),
+        node('p', t('Sent', 'Poslato') + ' · ' + date(item.sentAt)));
+      if (item.cvAvailable) {
+        for (const value of [item.sharedEmail, item.sharedPhone, item.sharedSummary, item.sharedMessage]) {
+          if (value) article.append(node('p', value));
+        }
+        const download = node('form');
+        submitForm(download, t('Download CV', 'Preuzmi CV'), async () => {
+          const response = await request('/' + item.id + '/cv');
+          const link = node('a');
+          const file = response.headers.get('Content-Disposition')?.split("filename*=UTF-8''")[1];
+          link.download = file ? decodeURIComponent(file) : 'CV';
+          link.href = URL.createObjectURL(await response.blob());
+          link.click();
+          setTimeout(() => URL.revokeObjectURL(link.href), 30000);
+        });
+        article.append(download);
+      }
+      const statuses: Record<string, string> = {
+        NO_CONTACT: t('No contact', 'Bez kontakta'), CONTACT_MADE: t('Contact made', 'Kontakt ostvaren'),
+        IN_NEGOTIATION: t('In negotiation', 'U pregovorima'), HIRED: t('Hired', 'Zaposlenje dogovoreno'),
+        NOT_PROCEEDING: t('Not proceeding', 'Bez nastavka'),
+      };
+      const saved = node('p');
+      saved.setAttribute('role', 'status');
+      function receipt() {
+        if (item.reply && item.repliedAt) saved.textContent = [t('Recorded', 'Evidentirano'), statuses[item.reply], date(item.repliedAt)].join(' · ');
+      }
+      receipt();
+      const form = node('form');
+      const status = select('status', statuses, item.reply);
+      status.required = true;
+      const terms = node('fieldset');
+      const start = input('startDate', 'date', item.startDate ?? '');
+      const salary = input('salary', 'number', item.salary?.toString());
+      Object.assign(salary, { min: '0', step: '0.01', max: '9999999999.99' });
+      const currency = input('currency', 'text', item.currency || 'EUR');
+      currency.pattern = '[A-Za-z]{3}';
+      const period = select('payPeriod', {
+        MONTHLY: t('Monthly', 'Mjesečno'), WEEKLY: t('Weekly', 'Sedmično'),
+        DAILY: t('Daily', 'Dnevno'), HOURLY: t('Hourly', 'Po satu'),
+      }, item.payPeriod || 'MONTHLY');
+      const pay = node('div');
+      pay.append(field(t('Currency', 'Valuta'), currency), field(t('Pay period', 'Obračunski period'), period));
+      terms.append(node('legend', t('Hiring terms, if known', 'Uslovi zaposlenja, ako su poznati')),
+        field(t('Start date', 'Početak rada'), start), field(t('Agreed pay', 'Dogovorena plata'), salary), pay);
+      function sync() {
+        terms.disabled = terms.hidden = status.value !== 'HIRED';
+        currency.disabled = period.disabled = pay.hidden = !salary.value;
+        currency.required = period.required = !!salary.value;
+      }
+      status.onchange = salary.oninput = sync;
+      const note = node('textarea');
+      note.name = 'note';
+      note.maxLength = 3000;
+      form.append(field(t('Current status', 'Trenutni status'), status), terms, field(t('Comment (optional)', 'Komentar (opciono)'), note));
+      const previous = root?.querySelector<HTMLFormElement>('[data-case="' + item.id + '"]');
+      form.dataset.case = item.id;
+      if (previous) {
+        for (const control of form.querySelectorAll<HTMLInputElement>('[name]')) {
+          control.value = (previous.elements.namedItem(control.name) as HTMLInputElement).value;
+        }
+      }
+      sync();
+      submitForm(form, t('Submit reply', 'Pošalji odgovor'), async () => {
+        const values = status.value === 'HIRED' ? {
+          startDate: start.value || null,
+          ...(salary.value && { salary: salary.value, currency: currency.value.toUpperCase(), payPeriod: period.value }),
+        } : undefined;
+        await request('/' + item.id + '/replies', { status: status.value, note: note.value, terms: values });
+        item.reply = status.value;
+        item.repliedAt = new Date().toISOString();
+        note.value = '';
+        receipt();
+      });
+      article.append(form, saved);
+      return article;
+    }
+
+    function render(data: Page) {
+      const title = data.side === 'EMPLOYER' ? t('Candidates sent to you', 'Kandidati koji su vam preporučeni')
+        : t('Where we sent your CV', 'Kome smo poslali vaš CV');
+      root!.replaceChildren(node('p', title), ...data.content.map(card));
+      if (!data.content.length) root!.append(node('p', t('No referrals yet.', 'Još nema preporuka.')));
+      if (page) root!.append(pager(t('Previous', 'Prethodna'), page - 1));
+      if (data.hasNext) root!.append(pager(t('Next', 'Sljedeća'), page + 1));
+    }
+
+    function pager(label: string, target: number) {
+      const button = node('button', label);
+      button.onclick = () => load(target);
+      return button;
+    }
+
+    async function load(target: number) {
+      try {
+        const response = await request('?page=' + target);
+        const data: Page = await response.json();
+        current = data;
+        page = target;
+        render(data);
+        root?.scrollIntoView();
+      } catch (error) {
+        root!.textContent = (error as Error).message;
+      }
+    }
+    const translate = () => current ? render(current) : void load(page);
+    document.addEventListener('site:language', translate);
+    document.addEventListener('astro:before-swap', () => document.removeEventListener('site:language', translate), { once: true });
+    void load(0);
+  });
+</script>

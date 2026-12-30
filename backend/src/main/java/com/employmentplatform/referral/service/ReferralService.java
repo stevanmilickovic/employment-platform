@@ -25,7 +25,7 @@ import com.employmentplatform.referral.domain.ReferralRecords.Draft;
 import com.employmentplatform.referral.domain.ReferralRecords.EmailKind;
 import com.employmentplatform.referral.domain.ReferralRecords.Outcome;
 import com.employmentplatform.referral.domain.ReferralRecords.Portal;
-import com.employmentplatform.referral.domain.ReferralRecords.PortalCase;
+import com.employmentplatform.referral.domain.ReferralRecords.PortalPage;
 import com.employmentplatform.referral.domain.ReferralRecords.QueueItem;
 import com.employmentplatform.referral.domain.ReferralRecords.QueuePage;
 import com.employmentplatform.referral.domain.ReferralRecords.QueueRow;
@@ -34,6 +34,7 @@ import com.employmentplatform.referral.domain.ReferralRecords.ReplyComparison;
 import com.employmentplatform.referral.domain.ReferralRecords.ReplyStatus;
 import com.employmentplatform.referral.domain.ReferralRecords.Side;
 import com.employmentplatform.referral.domain.ReferralRecords.Source;
+import com.employmentplatform.referral.domain.ReferralRecords.Terms;
 import com.employmentplatform.referral.repository.ReferralRepository;
 import com.employmentplatform.shared.AdminOrder;
 import org.springframework.http.HttpStatus;
@@ -76,7 +77,7 @@ public class ReferralService {
     public Detail get(UUID id) {
         Case referral = referrals.find(id).orElseThrow(ReferralService::notFound);
         List<Reply> replies = referrals.replies(id);
-        return new Detail(referral, ReplyComparison.compare(latest(replies, Side.CANDIDATE), latest(replies, Side.EMPLOYER)),
+        return new Detail(referral, ReplyComparison.reports(latest(replies, Side.CANDIDATE), latest(replies, Side.EMPLOYER)),
                 replies, referrals.events(id), referrals.deliveries(id), referrals.attempts(id));
     }
 
@@ -172,12 +173,12 @@ public class ReferralService {
     }
 
     @Transactional
-    public void recordReply(UUID id, Side side, ReplyStatus status, Source source, String note, String username) {
+    public void recordReply(UUID id, Side side, ReplyStatus status, Source source, String note, Terms terms, String username) {
         if (source == Source.PORTAL) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Choose the source of the reply");
         }
         requireSent(lock(id));
-        referrals.reply(id, side, status, source, optional(note), staff(username));
+        referrals.reply(id, side, status, source, optional(note), staff(username), validateTerms(status, terms));
     }
 
     @Transactional
@@ -209,16 +210,32 @@ public class ReferralService {
         referrals.event(id, "NOTE", staff(username), note.strip());
     }
 
-    public List<PortalCase> portalCases(String token, int limit, long offset) {
-        return referrals.portalCases(portal(token), limit, offset);
+    public PortalPage portalCases(String token, int limit, long offset) {
+        Portal recipient = portal(token);
+        var cases = referrals.portalCases(recipient, limit + 1, offset);
+        return new PortalPage(recipient.side(), cases.stream().limit(limit).toList(), cases.size() > limit);
     }
 
     @Transactional
-    public void portalReply(String token, UUID id, ReplyStatus status, String note) {
+    public void portalReply(String token, UUID id, ReplyStatus status, String note, Terms terms) {
         Portal portal = portal(token);
         Case referral = lock(id);
         requirePortalCase(portal, referral);
-        referrals.reply(id, portal.side(), status, Source.PORTAL, optional(note), null);
+        referrals.reply(id, portal.side(), status, Source.PORTAL, optional(note), null, validateTerms(status, terms));
+    }
+
+    private static Terms validateTerms(ReplyStatus status, Terms terms) {
+        if (terms == null) {
+            return new Terms(null, null, null, null);
+        }
+        if (status != ReplyStatus.HIRED) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Only hired replies accept terms");
+        }
+        boolean anyPay = terms.salary() != null || terms.currency() != null || terms.payPeriod() != null;
+        if (anyPay && (terms.salary() == null || terms.currency() == null || terms.payPeriod() == null)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Provide salary, currency and pay period together");
+        }
+        return terms;
     }
 
     public Cv portalCv(String token, UUID id) {
@@ -273,8 +290,8 @@ public class ReferralService {
         }
     }
 
-    private static ReplyStatus latest(List<Reply> replies, Side side) {
-        return replies.stream().filter(reply -> reply.side() == side).findFirst().map(Reply::status).orElse(null);
+    private static Reply latest(List<Reply> replies, Side side) {
+        return replies.stream().filter(reply -> reply.side() == side).findFirst().orElse(null);
     }
 
     private static String optional(String value) {

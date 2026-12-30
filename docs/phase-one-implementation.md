@@ -50,13 +50,15 @@ Verification — Verified three persisted employer drafts and idempotent retries
 
 ## 4. Build the two recipient views and collect outcomes
 
-- [ ] **Backend** — Expose the recipient side in the portal response. Extend reply storage, validation and the public and staff endpoints with optional hiring terms. Preserve earlier replies with empty terms.
+- [x] **Backend** — Expose the recipient side in the portal response. Extend reply storage, validation and the public and staff endpoints with optional hiring terms. Preserve earlier replies with empty terms.
 
-- [ ] **Recipient UI** — Build `/referrals#token=…` on the existing referral API. Reuse one link per candidate address and one per employer contact and address. Show only successfully delivered cases for that recipient. A replaced link stops working.
-- [ ] **Recipient UI** — Candidates see where their CV went. Employer contacts see candidates, shared details and the corresponding CV download. Neither side sees the other party's private reply. The application questionnaire stays separate from referral feedback.
-- [ ] **Recipient UI** — For each case offer one status choice, an optional comment and a submit button. Use the existing five choices for no contact, contact made, negotiation, hired and not proceeding. Show the recorded reply and date after submission.
-- [ ] **Hiring terms** — For **Hired**, ask both parties for start date and agreed pay with currency and period. Support unknown terms. Show terms side by side in the admin comparison. Keep each party's report separate from the official outcome set by staff.
-- [ ] **Acceptance** — Check differing salaries, missing replies and later amendments. Show discrepancies side by side. Test separate contacts at the same employer, an invalidated link and an attempt to download another recipient's CV.
+- [x] **Recipient UI** — Build `/referrals#token=…` on the existing referral API. Reuse one link per candidate address and one per employer contact and address. Show only successfully delivered cases for that recipient. A replaced link stops working.
+- [x] **Recipient UI** — Candidates see where their CV went. Employer contacts see candidates, shared details and the corresponding CV download. Neither side sees the other party's private reply. The application questionnaire stays separate from referral feedback.
+- [x] **Recipient UI** — For each case offer one status choice, an optional comment and a submit button. Use the existing five choices for no contact, contact made, negotiation, hired and not proceeding. Show the recorded reply and date after submission.
+- [x] **Hiring terms** — For **Hired**, ask both parties for start date and agreed pay with currency and period. Support unknown terms. Show terms side by side in the admin comparison. Keep each party's report separate from the official outcome set by staff.
+- [x] **Acceptance** — Check differing salaries, missing replies and later amendments. Show discrepancies side by side. Test separate contacts at the same employer, an invalidated link and an attempt to download another recipient's CV.
+
+Verification — Tested three candidate cases, scoped employer access, denied CV requests, link rotation, missing replies and amended salary comparisons with simulated deliveries. Checked mobile portal layout. Separate-contact access was covered by a unit test.
 
 ## 5. Record email replies and follow up
 

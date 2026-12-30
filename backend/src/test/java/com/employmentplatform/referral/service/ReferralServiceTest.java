@@ -1,5 +1,6 @@
 package com.employmentplatform.referral.service;
 
+import java.math.BigDecimal;
 import java.time.OffsetDateTime;
 import java.util.Optional;
 import java.util.UUID;
@@ -9,23 +10,27 @@ import com.employmentplatform.application.repository.ApplicationRepository;
 import com.employmentplatform.candidate.service.CandidateLinks;
 import com.employmentplatform.employer.domain.Employer;
 import com.employmentplatform.employer.domain.EmployerContact;
-import com.employmentplatform.listing.domain.JobListing;
-import com.employmentplatform.mail.service.EmailService;
-import com.employmentplatform.referral.domain.ReferralRecords.Email;
-import com.employmentplatform.referral.domain.ReferralRecords.EmailKind;
-import org.springframework.mail.MailSendException;
 import com.employmentplatform.employer.repository.EmployerContactRepository;
 import com.employmentplatform.employer.repository.EmployerRepository;
+import com.employmentplatform.listing.domain.JobListing;
+import com.employmentplatform.listing.domain.PayPeriod;
 import com.employmentplatform.listing.repository.JobListingRepository;
+import com.employmentplatform.mail.service.EmailService;
 import com.employmentplatform.referral.domain.ReferralRecords.Case;
+import com.employmentplatform.referral.domain.ReferralRecords.Email;
+import com.employmentplatform.referral.domain.ReferralRecords.EmailKind;
 import com.employmentplatform.referral.domain.ReferralRecords.Outcome;
 import com.employmentplatform.referral.domain.ReferralRecords.Portal;
+import com.employmentplatform.referral.domain.ReferralRecords.Reply;
 import com.employmentplatform.referral.domain.ReferralRecords.ReplyComparison;
 import com.employmentplatform.referral.domain.ReferralRecords.ReplyStatus;
 import com.employmentplatform.referral.domain.ReferralRecords.Side;
+import com.employmentplatform.referral.domain.ReferralRecords.Source;
+import com.employmentplatform.referral.domain.ReferralRecords.Terms;
 import com.employmentplatform.referral.repository.ReferralRepository;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpStatus;
+import org.springframework.mail.MailSendException;
 import org.springframework.web.server.ResponseStatusException;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -33,8 +38,6 @@ import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
-
-
 
 class ReferralServiceTest {
 
@@ -114,6 +117,31 @@ class ReferralServiceTest {
             verify(mail, times(failed ? 2 : 1)).send(eq(address), any(), any());
             verify(repository).markSent(referral.id());
             if (failed) verify(repository).recordAttempt(emailId, "FAILED", staff);
+        }
+    }
+
+    @Test
+    void hiringReportsCompareKnownPayAndAllowMissingTerms() {
+        Reply first = hired(Side.CANDIDATE, BigDecimal.TEN);
+        assertThat(ReplyComparison.reports(first, hired(Side.EMPLOYER, BigDecimal.ONE))).isEqualTo(ReplyComparison.DISAGREE);
+        assertThat(ReplyComparison.reports(first, hired(Side.EMPLOYER, null))).isEqualTo(ReplyComparison.AGREE);
+    }
+
+    private static Reply hired(Side side, BigDecimal salary) {
+        return new Reply(UUID.randomUUID(), side, ReplyStatus.HIRED, Source.PORTAL, null, null,
+                OffsetDateTime.now(), null, salary, salary == null ? null : "EUR", salary == null ? null : PayPeriod.HOURLY);
+    }
+
+    @Test
+    void portalRejectsIncompletePayAndTermsForNonHires() {
+        Case referral = sentCase();
+        Portal portal = new Portal(referral.candidatePortalId(), Side.CANDIDATE, referral.candidateId(), "a@example.org", "key");
+        when(repository.portal("key")).thenReturn(Optional.of(portal));
+        when(repository.lock(referral.id())).thenReturn(Optional.of(referral));
+        for (ReplyStatus status : new ReplyStatus[]{ReplyStatus.HIRED, ReplyStatus.NO_CONTACT}) {
+            assertThatExceptionOfType(ResponseStatusException.class).isThrownBy(() ->
+                    service.portalReply("key", referral.id(), status, null, new Terms(null, BigDecimal.ONE, null, null)))
+                    .matches(error -> error.getStatusCode() == HttpStatus.BAD_REQUEST);
         }
     }
 

@@ -167,12 +167,12 @@ Use `[]` to clear an optional answer. Omitting an answer retains a prefilled val
 | `POST /api/admin/referrals/{id}/emails/{emailId}/retry` | — | `204` |
 | `POST /api/admin/referrals/{id}/reminders/{side}` | Side in path | `204` |
 | `POST /api/admin/referrals/{id}/links/{side}/replace` | Side in path | `204` |
-| `POST /api/admin/referrals/{id}/replies` | `{side, status, source, note?}` | `204` |
+| `POST /api/admin/referrals/{id}/replies` | `{side, status, source, note?, terms?}` | `204` |
 | `POST /api/admin/referrals/{id}/notes` | `{text}` | `204` |
 | `PUT /api/admin/referrals/{id}/case` | `{agentId, outcome, nextAction?, reason?, confirmationDate?, startDate?, salary?, currency?, payPeriod?}` | `204` |
-| `GET /api/referrals` | Referral token, query `page`, `size` | `Slice<PortalCase>` |
+| `GET /api/referrals` | Referral token, query `page`, `size` | `{side, content: PortalCase[], hasNext}` |
 | `GET /api/referrals/{id}/cv` | Employer referral token | File attachment |
-| `POST /api/referrals/{id}/replies` | Referral token and `{status, note?}` | `204` |
+| `POST /api/referrals/{id}/replies` | Referral token and `{status, note?, terms?}` | `204` |
 
 The frontend route `/referrals#token=…` sends the fragment token as `X-Referral-Token`. The employer contact can download the shared CV. Each party sees their own reply. Creating a referral prepares a draft. Use the linked application CV endpoint for staff preview. After sending, retrying, or reminding, reload the detail and show recorded delivery status. A `204` only confirms that the action was handled.
 
@@ -180,7 +180,9 @@ The frontend route `/referrals#token=…` sends the fragment token as `X-Referra
 - `ReferralDetail = {referral: ReferralCase, comparison, replies: ReferralReply[], timeline: ReferralEvent[], deliveries: ReferralDelivery[], attempts: Attempt[]}`.
 - `ReferralCase = {id, candidateId, applicationId, listingId, employerId, contactId, candidateName, listingTitle, employerName, recipientName, candidateEmail, recipientEmail, sharedEmail, sharedPhone, sharedSummary, sharedMessage, agentId, sentBy, createdAt, sentAt, employerPortalId, candidatePortalId, outcome, nextAction, confirmationDate, startDate, salary, currency, payPeriod}`.
 - `ReferralReply = {id, side, status, source, note, recordedBy, recordedAt}`. `ReferralEvent = {id, kind, staffId, note, outcome, nextAction, confirmationDate, startDate, salary, currency, payPeriod, recordedAt}`.
-- `ReferralDelivery = {id, kind, status, requestedBy, createdAt}`. `Attempt = {id, emailId, status, staffId, attemptedAt}`. `PortalCase = {id, listingTitle, employerName, candidateName, sharedEmail, sharedPhone, sharedSummary, sharedMessage, sentAt, reply, cvAvailable}`. Unshared fields can be null.
+- `ReferralDelivery = {id, kind, status, requestedBy, createdAt}`. `Attempt = {id, emailId, status, staffId, attemptedAt}`. `PortalCase = {id, listingTitle, employerName, candidateName, sharedEmail, sharedPhone, sharedSummary, sharedMessage, sentAt, reply, cvAvailable, repliedAt, startDate, salary, currency, payPeriod}`. Unshared fields can be null.
 - Sides are `CANDIDATE` and `EMPLOYER`. Reply statuses are `NO_CONTACT`, `CONTACT_MADE`, `IN_NEGOTIATION`, `HIRED`, and `NOT_PROCEEDING`. Staff reply sources are `EMAIL`, `PHONE`, and `OTHER`. The API records portal replies as `PORTAL`.
 - Official outcomes are `OPEN`, `FOLLOW_UP_NEEDED`, `IN_NEGOTIATION`, `HIRE_CONFIRMED`, and `CLOSED_WITHOUT_PLACEMENT`. Hiring terms only apply to `HIRE_CONFIRMED`. Salary, currency, and pay period are supplied together or left unset.
 - Reply comparisons are `AWAITING_BOTH`, `AWAITING_CANDIDATE`, `AWAITING_EMPLOYER`, `AGREE`, and `DISAGREE`. Delivery filter values are `DRAFT`, `PENDING`, `SENT`, and `FAILED`. Delivery kinds are `DOCUMENTS`, `CANDIDATE_LINK`, `EMPLOYER_REMINDER`, and `CANDIDATE_REMINDER`.
+
+Referral replies accept optional `terms: {startDate?, salary?, currency?, payPeriod?}` only for HIRED. Provide all three pay fields together. Reply history returns these fields at the top level.

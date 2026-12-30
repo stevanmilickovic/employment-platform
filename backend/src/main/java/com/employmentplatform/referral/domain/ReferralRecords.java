@@ -3,10 +3,13 @@ package com.employmentplatform.referral.domain;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
+import java.util.Currency;
 import java.util.List;
 import java.util.UUID;
 
 import com.employmentplatform.listing.domain.PayPeriod;
+import jakarta.validation.constraints.Digits;
+import jakarta.validation.constraints.PositiveOrZero;
 
 public final class ReferralRecords {
 
@@ -23,6 +26,20 @@ public final class ReferralRecords {
 
     public enum ReplyComparison {
         AWAITING_BOTH, AWAITING_CANDIDATE, AWAITING_EMPLOYER, AGREE, DISAGREE;
+
+        public static ReplyComparison reports(Reply candidate, Reply employer) {
+            if (candidate != null && employer != null) {
+                boolean differentDates = candidate.startDate() != null && employer.startDate() != null
+                        && !candidate.startDate().equals(employer.startDate());
+                boolean differentPay = candidate.salary() != null && employer.salary() != null
+                        && (candidate.salary().compareTo(employer.salary()) != 0
+                        || !candidate.currency().equals(employer.currency()) || candidate.payPeriod() != employer.payPeriod());
+                if (differentDates || differentPay) {
+                    return DISAGREE;
+                }
+            }
+            return compare(candidate == null ? null : candidate.status(), employer == null ? null : employer.status());
+        }
 
         public static ReplyComparison compare(ReplyStatus candidate, ReplyStatus employer) {
             if (candidate == null) {
@@ -55,9 +72,9 @@ public final class ReferralRecords {
     public record QueueRow(UUID id, UUID candidateId, String candidateName, UUID employerId, String employerName,
                            UUID listingId, String listingTitle, UUID agentId, Outcome outcome, OffsetDateTime sentAt,
                            String nextAction, ReplyStatus candidateReply, ReplyStatus employerReply,
-                           String deliveryStatus, boolean needsAttention) {
+                           boolean termsDiffer, String deliveryStatus, boolean needsAttention) {
         public ReplyComparison comparison() {
-            return ReplyComparison.compare(candidateReply, employerReply);
+            return termsDiffer ? ReplyComparison.DISAGREE : ReplyComparison.compare(candidateReply, employerReply);
         }
     }
 
@@ -68,7 +85,14 @@ public final class ReferralRecords {
     }
 
     public record Reply(UUID id, Side side, ReplyStatus status, Source source, String note, UUID recordedBy,
-                        OffsetDateTime recordedAt) {
+                        OffsetDateTime recordedAt, LocalDate startDate, BigDecimal salary, String currency, PayPeriod payPeriod) {
+    }
+
+    public record Terms(LocalDate startDate, @PositiveOrZero @Digits(integer = 10, fraction = 2) BigDecimal salary,
+                        Currency currency, PayPeriod payPeriod) {
+    }
+
+    public record PortalPage(Side side, List<PortalCase> content, boolean hasNext) {
     }
 
     public record Event(UUID id, String kind, UUID staffId, String note, Outcome outcome, String nextAction,
@@ -91,7 +115,8 @@ public final class ReferralRecords {
 
     public record PortalCase(UUID id, String listingTitle, String employerName, String candidateName, String sharedEmail,
                              String sharedPhone, String sharedSummary, String sharedMessage, OffsetDateTime sentAt, ReplyStatus reply,
-                             boolean cvAvailable) {
+                             boolean cvAvailable, OffsetDateTime repliedAt, LocalDate startDate, BigDecimal salary,
+                             String currency, PayPeriod payPeriod) {
     }
 
     public record Email(UUID id, UUID referralId, EmailKind kind, String status, String email, String token) {
