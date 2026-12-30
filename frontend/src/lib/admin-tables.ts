@@ -164,6 +164,59 @@ export function tables(host: HTMLElement): Record<Section, Table> {
     return group;
   }
 
+  function cvLink(id: string) {
+    const link = element('a', t('Download CV', 'Preuzmi CV'));
+    link.href = '/api' + appPath + '/' + id + '/cv';
+    return link;
+  }
+
+  async function historyPage(path: string, filters: Record<string, string>, title: string, entry: (row: Row) => HTMLElement) {
+    const group = details();
+    async function load(page: number) {
+      const data = await rows(query(path, { ...filters, page, size: 10 }));
+      group.replaceChildren(element('h3', title), ...data.content.map(entry));
+      if (!data.content.length) group.append(element('p', t('No records', 'Nema zapisa')));
+      if (page > 0) group.append(asyncButton(t('Previous', 'Prethodna'), () => load(page - 1)));
+      if (data.hasNext || page + 1 < (data.totalPages ?? 0)) {
+        group.append(asyncButton(t('Next', 'Sljedeća'), () => load(page + 1)));
+      }
+    }
+    await load(0);
+    return group;
+  }
+
+  function referralHistory(filters: { employerId: string } | { candidateId: string }) {
+    return historyPage(referralPath, filters, t('Referrals', 'Prosljeđivanja'), item => {
+      const row = item.referral;
+      return details(
+        asyncButton([row.candidateName, row.employerName, row.listingTitle].join(' · '), () => sections.referrals.open(item)),
+        line(format(row.sentAt), [row.deliveryStatus, row.outcome, item.comparison].map(format).join(' · ')),
+        line(t('Candidate', 'Kandidat'), format(row.candidateReply)),
+        line(employerLabel(), format(row.employerReply)));
+    });
+  }
+
+  async function answerLines(answers: Row[]) {
+    const kinds = ['LOCATIONS', 'POSITIONS', 'LANGUAGES', 'SKILLS', 'WORKPLACE_TYPES'];
+    const ids = [...new Set<string>(answers.filter(answer => kinds.includes(answer.kind)).flatMap(answer => answer.answer ?? []))];
+    const labels = new Map<string, string>();
+    for (let index = 0; index < ids.length; index += 100) {
+      const selected = await api<Row[]>(query(catalogPath + '/selection', { ids: ids.slice(index, index + 100).join(',') }));
+      for (const option of selected) labels.set(option.id, [option.name, option.parentName].filter(Boolean).join(', '));
+    }
+    return answers.map(answer => {
+      const values = answer.answer?.map((value: string) => {
+        if (kinds.includes(answer.kind)) return labels.get(value) ?? value;
+        if (answer.kind === 'BOOLEAN') return format(value === 'true');
+        if (answer.kind === 'PAY_PERIOD') return payPeriods()[value];
+        if (answer.kind === 'AVAILABILITY' && value === 'unsure') return t('Unsure', 'Neizvjesno');
+        return value;
+      });
+      const label = language() === 'me' ? answer.labelSr : answer.labelEn;
+      return line(answer.approvedAt ? label + ' (' + format(answer.approvedAt) + ')' : label, values?.join(', ') || '—');
+    });
+  }
+
   function asyncButton(label: string, action: () => Promise<unknown>) {
     const control = button(label, async () => {
       control.disabled = true;
@@ -366,7 +419,7 @@ export function tables(host: HTMLElement): Record<Section, Table> {
     ], values => save(referralPath, undefined, values));
   }
 
-  return {
+  const sections: Record<Section, Table> = {
     applications: {
       label: t('Applications', 'Prijave'), path: appPath, paged: true,
       columns: [column(name(), 'name'), column(email(), 'email'), column(status(), 'status'),
@@ -377,10 +430,25 @@ export function tables(host: HTMLElement): Record<Section, Table> {
         linked('listingId', t('Job listing', 'Oglas'), listingLookup)],
       async open(row) {
         const detail = await api(appPath + '/' + row.id);
-        const cv = element('a', t('Download CV', 'Preuzmi CV'));
-        cv.href = '/api' + appPath + '/' + row.id + '/cv';
+        const cv = cvLink(row.id);
+        const duplicates = details();
+        if (detail.possibleCandidates.length || detail.possibleApplications.length) {
+          duplicates.append(element('h3', t('Possible duplicates — verify identity', 'Mogući duplikati — provjeri identitet')));
+          for (const candidate of detail.possibleCandidates) {
+            duplicates.append(asyncButton(candidate.name + ' · ' + candidate.email, () => sections.candidates.open(candidate)));
+          }
+          for (const prior of detail.possibleApplications) {
+            duplicates.append(asyncButton(prior.name + ' · ' + format(prior.submittedAt), async () => {
+              const previous = await api(appPath + '/' + prior.id);
+              await sections.applications.open(previous.application);
+            }));
+          }
+        }
         const content = details(line(email(), row.email), line(t('Phone', 'Telefon'), row.phone),
-          line(t('Cover message', 'Propratna poruka'), row.coverMessage), cv,
+          line(positionLabel(), row.submittedPosition ?? detail.preferredPositions.map((position: Row) => position.name).join(', ')),
+          line(titleLabel(), row.submittedListingTitle ?? t('Open application', 'Otvorena prijava')),
+          line(employerLabel(), row.submittedEmployerName),
+          line(t('Cover message', 'Propratna poruka'), row.coverMessage), cv, duplicates,
           ...detail.reviews.map((review: Row) => line(format(review.status), review.note)),
           asyncButton(t('Link candidate', 'Poveži kandidata'), () => edit(t('Link candidate', 'Poveži kandidata'), [
             linked('candidateId', t('Candidate', 'Kandidat'), candidateLookup, row.candidateId, row.name),
@@ -411,6 +479,8 @@ export function tables(host: HTMLElement): Record<Section, Table> {
       async open(row) {
         const path = candidatePath + '/' + row.id;
         const profile = await api(path);
+        const history = await referralHistory({ candidateId: row.id });
+        const approved = await answerLines(profile.approvedAnswers);
         const waiting = profile.questionnaires.some((form: Row) => form.status === 'OPEN');
         const inReview = profile.questionnaires.some((form: Row) => form.status === 'SUBMITTED');
         const invite = path + '/questionnaires/invite';
@@ -428,13 +498,17 @@ export function tables(host: HTMLElement): Record<Section, Table> {
               })),
           ],
           asyncButton(t('Find matching listings', 'Pronađi odgovarajuće oglase'), () => openMatches(path + '/matches')),
+          element('h3', t('Approved answers', 'Odobreni odgovori')), ...approved, history,
           element('h3', t('Application history', 'Istorija prijava')),
-          ...profile.applications.map((application: Row) => line(application.submittedListingTitle ?? t('Open application', 'Otvorena prijava'), format(application.status))),
+          ...profile.applications.map((application: Row) => details(
+            asyncButton(application.submittedListingTitle ?? t('Open application', 'Otvorena prijava'),
+              () => sections.applications.open(application)),
+            line(format(application.submittedAt), format(application.status)),
+            line(t('Phone', 'Telefon'), application.phone), cvLink(application.id))),
           element('h3', t('Questionnaires', 'Upitnici')),
           ...profile.questionnaires.map((form: Row) => asyncButton(format(form.feedback && form.status === 'OPEN' ? 'CHANGES_REQUESTED' : form.status) + ' · ' + format(form.createdAt), async () => {
             const item = await api(path + '/questionnaires/' + form.id);
-            const answers = details(...item.items.map((answer: Row) =>
-              line(language() === 'me' ? answer.labelSr : answer.labelEn, answer.answer?.join(', '))));
+            const answers = details(...await answerLines(item.items));
             const review = form.status === 'SUBMITTED';
             await edit(t('Questionnaire', 'Upitnik'), review ? [
               choice('approve', t('Decision', 'Odluka'), { true: t('Approve', 'Odobri'), false: t('Request changes', 'Traži izmjene') }),
@@ -464,13 +538,18 @@ export function tables(host: HTMLElement): Record<Section, Table> {
               asyncButton(t('Set as default', 'Postavi kao glavni'), () =>
                 confirm(t('Set default contact', 'Postavi glavni kontakt'), path + '/default-contact/' + contact.id, undefined, 'PUT')))));
         }
-        await loadContacts();
+        const [openings, history] = await Promise.all([
+          historyPage(listingPath, { employerId: row.id }, t('Job listings', 'Oglasi'), listing =>
+            asyncButton(listing.details.title + ' · ' + format(listing.status), () => sections['job-listings'].open(listing))),
+          referralHistory({ employerId: row.id }),
+          loadContacts(),
+        ]);
         await edit(row.name, [], undefined, details(
           asyncButton(t('Edit employer', 'Uredi poslodavca'), () => employerEditor(row)),
           asyncButton(notes(), () => edit(notes(), [field('notes', notes(), row.internalNotes, 'textarea')],
             values => api(path + '/internal-notes', 'PUT', values))),
           ...(row.archived ? [] : [asyncButton(t('Archive', 'Arhiviraj'), () => confirm(t('Archive employer', 'Arhiviraj poslodavca'), path + '/archive'))]),
-          contacts));
+          contacts, openings, history));
       },
     },
     'job-listings': {
@@ -595,6 +674,7 @@ export function tables(host: HTMLElement): Record<Section, Table> {
       },
     },
   };
+  return sections;
 }
 
 export function format(value: unknown): string {

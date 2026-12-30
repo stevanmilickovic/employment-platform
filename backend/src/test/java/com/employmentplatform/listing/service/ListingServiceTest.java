@@ -3,6 +3,7 @@ package com.employmentplatform.listing.service;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.Optional;
+import java.util.UUID;
 
 import com.employmentplatform.catalog.domain.CatalogEntry;
 import com.employmentplatform.catalog.domain.CatalogKind;
@@ -120,20 +121,28 @@ class ListingServiceTest {
     }
 
     @Test
+    void filtersEmployerHistoryBeforePaging() {
+        var page = PageRequest.of(1, 10);
+        var employer = UUID.randomUUID();
+        when(listings.search("", null, employer, page)).thenReturn(Page.empty(page));
+        assertThat(service.search("", null, employer, page)).isEmpty();
+    }
+
+    @Test
     void givenUnfilledFilter_whenSearching_thenFiltersInsteadOfTreatingFalseAsAbsent() {
         var page = PageRequest.of(0, 20);
-        when(listings.findByDetailsTitleContainingIgnoreCaseAndFilled("cook", false, page))
+        when(listings.search("cook", false, null, page))
                 .thenReturn(Page.empty(page));
 
-        assertThat(service.search(" cook ", false, page)).isEmpty();
+        assertThat(service.search(" cook ", false, null, page)).isEmpty();
     }
 
     @Test
     void givenNoFilledFilter_whenSearching_thenUsesTitleOnly() {
         var page = PageRequest.of(0, 20);
-        when(listings.findByDetailsTitleContainingIgnoreCase("cook", page)).thenReturn(Page.empty(page));
+        when(listings.search("cook", null, null, page)).thenReturn(Page.empty(page));
 
-        assertThat(service.search("cook", null, page)).isEmpty();
+        assertThat(service.search("cook", null, null, page)).isEmpty();
     }
 
     @Test

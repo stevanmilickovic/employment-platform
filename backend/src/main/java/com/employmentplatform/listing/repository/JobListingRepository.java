@@ -24,10 +24,14 @@ public interface JobListingRepository extends JpaRepository<JobListing, UUID> {
             """;
 
     @EntityGraph(attributePaths = {"employer", "position", "location.parent"})
-    Page<JobListing> findByDetailsTitleContainingIgnoreCase(String title, Pageable page);
-
-    @EntityGraph(attributePaths = {"employer", "position", "location.parent"})
-    Page<JobListing> findByDetailsTitleContainingIgnoreCaseAndFilled(String title, boolean filled, Pageable page);
+    @Query("""
+            select listing from JobListing listing
+            where locate(lower(:title), lower(listing.details.title)) > 0
+              and (:filled is null or listing.filled = :filled)
+              and (:employerId is null or listing.employer.id = :employerId)
+            """)
+    Page<JobListing> search(@Param("title") String title, @Param("filled") Boolean filled,
+                            @Param("employerId") UUID employerId, Pageable page);
 
     @Override
     @EntityGraph(attributePaths = {"employer", "position", "location.parent"})

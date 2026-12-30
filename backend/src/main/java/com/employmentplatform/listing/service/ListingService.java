@@ -54,12 +54,8 @@ public class ListingService {
         return new Position(entry.id(), entry.name());
     }
 
-    public Page<AdminListing> search(String title, Boolean filled, Pageable page) {
-        String searchTitle = title.strip();
-        Page<JobListing> results = filled == null
-                ? listings.findByDetailsTitleContainingIgnoreCase(searchTitle, page)
-                : listings.findByDetailsTitleContainingIgnoreCaseAndFilled(searchTitle, filled, page);
-        return results.map(mapper::toAdmin);
+    public Page<AdminListing> search(String title, Boolean filled, UUID employerId, Pageable page) {
+        return listings.search(title.strip(), filled, employerId, page).map(mapper::toAdmin);
     }
 
     public AdminListing get(UUID id) {

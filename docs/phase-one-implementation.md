@@ -26,13 +26,15 @@ Verification — Both open and listing-specific applications passed approval, re
 
 ## 2. Put the relevant records together for staff
 
-- [ ] **Backend** — Add an employer ID filter to paged admin listing search. Verify the existing referral filters and application duplicate data cover the detail views.
+- [x] **Backend** — Add an employer ID filter to paged admin listing search. Verify the existing referral filters and application duplicate data cover the detail views.
 
-- [ ] **Admin UI** — In application review, display the submitted role, employer, position preferences and possible duplicate applications and candidates returned by the API. Let staff inspect prior records before linking. Never merge by name alone.
-- [ ] **Admin UI** — In the candidate detail view, group contact details, approved answers with dates, applications with their own CVs, questionnaires and referral history with replies and outcomes.
-- [ ] **Admin UI** — In the employer detail view, group contacts, open and historical listings and referred candidates. Reuse referral filters by candidate or employer. Load each history by page.
-- [ ] **Access** — Keep both records in the database. Only staff sign in. Public users see a restricted view via their link. Keep link state in memory for the active view and serve private responses with `no-store`. Avoid storing profiles, CVs or access tokens in persistent browser storage.
-- [ ] **Acceptance** — Check two people with the same name and one person with multiple CVs. Verify each employer history contains only its own jobs and referrals.
+- [x] **Admin UI** — In application review, display the submitted role, employer, position preferences and possible duplicate applications and candidates returned by the API. Let staff inspect prior records before linking. Never merge by name alone.
+- [x] **Admin UI** — In the candidate detail view, group contact details, approved answers with dates, applications with their own CVs, questionnaires and referral history with replies and outcomes.
+- [x] **Admin UI** — In the employer detail view, group contacts, open and historical listings and referred candidates. Reuse referral filters by candidate or employer. Load each history by page.
+- [x] **Access** — Keep both records in the database. Only staff sign in. Public users see a restricted view via their link. Keep link state in memory for the active view and serve private responses with `no-store`. Avoid storing profiles, CVs or access tokens in persistent browser storage.
+- [x] **Acceptance** — Check two people with the same name and one person with multiple CVs. Verify each employer history contains only its own jobs and referrals.
+
+Verification — Checked three employer-scoped histories, two candidates with identical names and distinct CV downloads on one profile. Opened approved answers in Chrome.
 
 ## 3. Connect recommendations to document review and sending
 

@@ -13,3 +13,5 @@ An employer may have multiple contacts. A contact requires a name and either ema
 ## Open decisions
 
 Confirm whether to support multiple sites per employer and whether a referral recipient can vary by opening. Contract tracking, agreed commercial terms, and invoicing appear in the sources as possible extensions. Confirm release scope separately.
+
+The staff detail view links contacts to paginated opening and referral histories scoped by employer ID. Candidate detail uses the corresponding candidate ID for referrals.

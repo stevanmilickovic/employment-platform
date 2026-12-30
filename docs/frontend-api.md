@@ -54,7 +54,7 @@ Admin collection endpoints accept `sort=NEWEST|OLDEST|NAME_ASC|NAME_DESC` and de
 | --- | --- | --- |
 | `GET /api/jobs` | Query `page`, `size` | `Page<PublicListing>` |
 | `GET /api/jobs/{id}` | — | `PublicListing` |
-| `GET /api/admin/job-listings` | Query `title?`, `filled?`, `page`, `size` | `Page<AdminListing>` |
+| `GET /api/admin/job-listings` | Query `title?`, `filled?`, `employerId?`, `page`, `size` | `Page<AdminListing>` |
 | `GET /api/admin/job-listings/{id}` | — | `AdminListing` |
 | `POST /api/admin/job-listings` | `{employerId, listing: ListingInput}` | `201 AdminListing` |
 | `PUT /api/admin/job-listings/{id}` | `ListingInput` | `AdminListing` |

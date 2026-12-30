@@ -53,9 +53,10 @@ public class AdminListingResource {
     public ListingPage<AdminListing> search(@RequestParam(defaultValue = "") @Size(max = 200) String title,
                                     @RequestParam(defaultValue = "NEWEST") AdminOrder sort,
                                            @RequestParam(required = false) Boolean filled,
+                                           @RequestParam(required = false) UUID employerId,
                                            @RequestParam(defaultValue = "0") @Min(0) @Max(20_000_000) int page,
                                            @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size) {
-        return ListingPage.from(listings.search(title, filled, PageRequest.of(page, size,
+        return ListingPage.from(listings.search(title, filled, employerId, PageRequest.of(page, size,
                 sort.by("createdAt", "details.title"))));
     }
 
