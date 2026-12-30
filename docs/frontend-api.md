@@ -103,7 +103,7 @@ Admin collection endpoints accept `sort=NEWEST|OLDEST|NAME_ASC|NAME_DESC` and de
 
 | Method and route | Input | Response |
 | --- | --- | --- |
-| `GET /api/admin/candidates` | Query `q?`, `position?`, `location?`, `language?`, `experience?`, `availableBy?`, `page`, `size` | `Slice<Candidate>` |
+| `GET /api/admin/candidates` | Query `q?`, `position?`, `location?`, `language?`, `experience?`, `availableBy?, questionnaireStatus?`, `page`, `size` | `Slice<Candidate>` |
 | `GET /api/admin/candidates/{id}` | — | `Profile` |
 | `GET /api/admin/candidates/{id}/questionnaires/{formId}` | — | `QuestionnaireDetail` |
 | `POST /api/admin/candidates/{id}/questionnaires/invite` | `{refreshQuestions?: UUID[], resend?: boolean}` | `204` |
@@ -126,9 +126,9 @@ Admin collection endpoints accept `sort=NEWEST|OLDEST|NAME_ASC|NAME_DESC` and de
 - The questionnaire editor saves the section and supplied question changes in one transaction. Send only new or edited questions. Existing questions omitted from the request stay unchanged.
 - `SectionInput = {positionId?, titleEn, titleSr, active: boolean}`. Omit the position for a common section. `Section = SectionInput + {id}`.
 - `QuestionInput = {labelEn, labelSr, kind, required: boolean, sortOrder: number, active: boolean}`. `Question = QuestionInput + {id, sectionId, versionId, version, fieldKey}`. A custom question can have a null field key.
-- `Profile = {candidate: Candidate, approvedAnswers: ApprovedAnswer[], questionnaires: Form[], applications: Application[]}`.
+- `Profile = {candidate: Candidate, approvedAnswers: ApprovedAnswer[], questionnaires: Form[], applications: Application[], editableQuestions: Question[]}`.
 - `QuestionnairePortal = {active: QuestionnaireDetail?, answers: ApprovedAnswer[], editableQuestions: Question[]}`.
-- `QuestionnaireDetail = {questionnaire: Form, items: QuestionItem[]}`. `Form = {id, candidateId, applicationId, status, createdAt, submittedAt, reviewedAt, reviewerId}`. Form status is `OPEN`, `SUBMITTED`, `APPROVED`, or `CHANGES_REQUESTED`.
+- `QuestionnaireDetail = {questionnaire: Form, items: QuestionItem[]}`. `Form = {id, candidateId, applicationId, status, createdAt, submittedAt, reviewedAt, reviewerId, feedback?}`. Form status is `OPEN`, `SUBMITTED`, `APPROVED`, or `CHANGES_REQUESTED`.
 - `QuestionItem = {questionId, versionId, sectionId, sectionTitleEn, sectionTitleSr, labelEn, labelSr, kind, required, answer: string[]?}`. Render and submit using the issued items and their `questionId` values. `ApprovedAnswer = {questionId, versionId, fieldKey, labelEn, labelSr, kind, answer: string[]?, approvedAt}`.
 
 | Question kind | Value in the answer array |

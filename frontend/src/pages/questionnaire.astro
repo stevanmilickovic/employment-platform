@@ -1,0 +1,223 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import '../styles/portal.css';
+---
+<BaseLayout title="Questionnaire · STAR" titleMe="Upitnik · STAR">
+  <main class="portal">
+    <h1 data-en="Your questionnaire" data-me="Tvoj upitnik">Tvoj upitnik</h1>
+    <section id="questionnaire"></section>
+  </main>
+</BaseLayout>
+
+<script>
+  import { node, portalRequest, submitForm } from '../lib/portal';
+  import { language, translate as t } from '../lib/language';
+
+  type Question = {
+    id: string; labelEn: string; labelSr: string; kind: string;
+  };
+  type Answer = Question & { questionId: string; answer?: string[] };
+  type Item = Answer & { sectionId: string; sectionTitleEn: string; sectionTitleSr: string; required: boolean };
+  type Portal = {
+    active?: { questionnaire: { id: string; status: string; feedback?: string }; items: Item[] };
+    answers: Answer[]; editableQuestions: Question[];
+  };
+  type Entry = { id: string; name: string; parentName?: string };
+  const catalogs: Record<string, string[]> = {
+    POSITIONS: ['JOB_POSITION'], LANGUAGES: ['LANGUAGE'], LOCATIONS: ['COUNTRY', 'CITY'],
+    SKILLS: ['SKILL'], WORKPLACE_TYPES: ['WORKPLACE_TYPE'],
+  };
+
+  function label(question: Question) {
+    return language() === 'me' ? question.labelSr : question.labelEn;
+  }
+
+  function options(kind: string): Record<string, string> | undefined {
+    if (kind === 'AVAILABILITY') return { unsure: t('Not sure yet', 'Još ne znam') };
+    if (kind === 'BOOLEAN') return { true: t('Yes', 'Da'), false: t('No', 'Ne') };
+    if (kind === 'PAY_PERIOD') return {
+      MONTHLY: t('Monthly', 'Mjesečno'), WEEKLY: t('Weekly', 'Sedmično'),
+      DAILY: t('Daily', 'Dnevno'), HOURLY: t('Hourly', 'Po satu'),
+    };
+  }
+
+  function field(item: Item, values: string[], entries: Map<string, Entry[]>) {
+    const title = label(item) + (item.required ? ' *' : '');
+    if (catalogs[item.kind]) {
+      const box = node('fieldset');
+      box.append(node('legend', title));
+      const list = node('div');
+      list.className = 'choices';
+      for (const kind of catalogs[item.kind]) {
+        for (const entry of entries.get(kind) ?? []) {
+          const option = node('label', entry.name + (entry.parentName ? ', ' + entry.parentName : ''));
+          const input = node('input');
+          input.type = 'checkbox';
+          input.name = item.questionId;
+          input.value = entry.id;
+          input.checked = values.includes(entry.id);
+          option.prepend(input);
+          list.append(option);
+        }
+      }
+      box.append(list);
+      return box;
+    }
+    const wrapper = node('div');
+    const caption = node('label', title);
+    const choices = item.kind === 'AVAILABILITY' ? undefined : options(item.kind);
+    const value = values[0] ?? '';
+    const control = choices ? node('select') : item.kind === 'TEXT' ? node('textarea') : node('input');
+    if (control instanceof HTMLSelectElement) {
+      control.add(new Option('—', ''));
+      for (const [key, text] of Object.entries(choices!)) control.add(new Option(text, key));
+    } else if (control instanceof HTMLTextAreaElement) {
+      control.maxLength = 5000;
+    } else if (item.kind === 'CURRENCY') {
+      control.pattern = '[A-Z]{3}';
+      control.placeholder = 'EUR';
+      control.oninput = () => { control.value = control.value.toUpperCase(); };
+    } else if (['DATE', 'AVAILABILITY'].includes(item.kind)) {
+      control.type = 'date';
+    } else {
+      control.type = 'number';
+      control.min = item.kind === 'WEEKLY_HOURS' ? '1' : '0';
+      control.max = { WEEKLY_HOURS: '168', WEEKLY_DAYS_OFF: '7', PAY_AMOUNT: '9999999999.99' }[item.kind] ?? '999';
+      if (item.kind === 'PAY_AMOUNT') control.step = '0.01';
+    }
+    control.name = item.questionId;
+    control.required = item.required;
+    control.value = value;
+    caption.append(control);
+    wrapper.append(caption);
+    if (item.kind === 'AVAILABILITY') {
+      const unsure = node('input');
+      unsure.type = 'checkbox';
+      unsure.name = item.questionId;
+      unsure.value = 'unsure';
+      unsure.checked = value === 'unsure';
+      control.disabled = unsure.checked;
+      unsure.onchange = () => { control.disabled = unsure.checked; };
+      const option = node('label', t('Not sure yet', 'Još ne znam'));
+      option.prepend(unsure);
+      wrapper.append(option);
+    }
+    return wrapper;
+  }
+
+  document.addEventListener('astro:page-load', () => {
+    const root = document.querySelector<HTMLElement>('#questionnaire');
+    if (!root) return;
+    const request = portalRequest('questionnaire');
+    const entries = new Map<string, Entry[]>();
+    const names = new Map<string, string>();
+
+    async function loadCatalog(kind: string) {
+      const list: Entry[] = [];
+      for (let page = 0; root?.isConnected; page++) {
+        const result = await (await request('/options/' + kind + '?page=' + page)).json();
+        list.push(...result.content);
+        if (!result.hasNext) break;
+      }
+      entries.set(kind, list);
+      for (const entry of list) names.set(entry.id, entry.name);
+    }
+
+    function render(data: Portal) {
+      if (!root?.isConnected) return;
+      const previous = root.querySelector('form');
+      const draft = previous ? new FormData(previous) : null;
+      const form = node('form');
+      root.replaceChildren();
+      const active = data.active;
+      if (active?.questionnaire.status === 'OPEN') {
+        if (active.questionnaire.feedback) form.append(node('p', active.questionnaire.feedback));
+        form.append(node('p', t('Required fields are marked *.', 'Obavezna polja su označena sa *.')));
+        let section = '';
+        for (const item of active.items) {
+          if (section !== item.sectionId) {
+            section = item.sectionId;
+            form.append(node('h2', language() === 'me' ? item.sectionTitleSr : item.sectionTitleEn));
+          }
+          const values = draft ? draft.getAll(item.questionId).map(String) : item.answer ?? [];
+          form.append(field(item, values, entries));
+        }
+        submitForm(form, t('Submit answers', 'Pošalji odgovore'), async fields => {
+          const answers: Record<string, string[]> = {};
+          for (const item of active.items) {
+            const values = fields.getAll(item.questionId).map(value => String(value).trim()).filter(Boolean);
+            if ((item.required && !values.length) || values.length > 30) {
+              throw new Error(label(item) + t(' — check your selection (up to 30).', ' — provjeri izbor (najviše 30).'));
+            }
+            answers[item.questionId] = values;
+          }
+          await request('/' + active.questionnaire.id + '/submit', { answers });
+          await load();
+        });
+        root.append(form);
+      } else if (active) {
+        root.append(node('p', t('Answers submitted for review.', 'Odgovori su poslati na pregled.')));
+      } else if (data.editableQuestions.length) {
+        form.append(node('h2', t('Select answers to update', 'Izaberi odgovore za ažuriranje')));
+        const approved = new Map(data.answers.map(answer => [answer.questionId, answer]));
+        for (const question of data.editableQuestions) {
+          const answer = approved.get(question.id);
+          const choices: Record<string, string> = options(question.kind) ?? {};
+          const text = answer?.answer?.map(value => names.get(value) ?? choices[value] ?? value).join(', ');
+          const option = node('label', label(question) + ' · ' + (text || '—'));
+          const checkbox = node('input');
+          checkbox.type = 'checkbox';
+          checkbox.name = 'questions';
+          checkbox.value = question.id;
+          checkbox.checked = draft?.getAll('questions').includes(question.id) ?? false;
+          option.prepend(checkbox);
+          form.append(option);
+        }
+        submitForm(form, t('Edit selected answers', 'Izmijeni odabrane odgovore'), async fields => {
+          const questions = fields.getAll('questions');
+          if (!questions.length) throw new Error(t('Select a question.', 'Izaberi pitanje.'));
+          await request('/updates', { questions });
+          await load();
+        });
+        root.append(form);
+      } else root.append(node('p', t('No pending questions.', 'Nema novih pitanja.')));
+    }
+
+    let current: Portal | undefined;
+    async function load() {
+      if (!root?.isConnected) return;
+      current = undefined;
+      root.replaceChildren(node('p', t('Loading…', 'Učitavanje…')));
+      try {
+        const data: Portal = await (await request()).json();
+        const questions = data.active?.items ?? data.answers;
+        const kinds = new Set(questions.flatMap(item => catalogs[item.kind] ?? []));
+        await Promise.all([...kinds].filter(kind => !entries.has(kind)).map(loadCatalog));
+        current = data;
+        render(data);
+      } catch (error) {
+        const form = node('form');
+        const email = node('input');
+        email.type = 'email';
+        email.required = true;
+        email.name = 'email';
+        const caption = node('label', 'Email');
+        caption.append(email);
+        form.append(node('p', (error as Error).message), caption);
+        submitForm(form, t('Request a new link', 'Zatraži novi link'), async fields => {
+          await request('/access', { email: fields.get('email') });
+          form.replaceChildren(node('p', t('If eligible, you will receive a link.', 'Ako imaš pristup, link će stići mejlom.')));
+        });
+        root.replaceChildren(form);
+      }
+    }
+    const translate = () => { if (current) render(current); };
+    document.addEventListener('site:language', translate);
+    document.addEventListener('astro:before-swap', () => document.removeEventListener('site:language', translate), { once: true });
+    void load();
+  });
+</script>
+
+<style is:global>
+  .portal .choices { max-height: 13rem; overflow: auto; }
+</style>

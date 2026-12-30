@@ -83,11 +83,15 @@ public class QuestionnaireRepository {
     }
 
     public List<Candidate> search(String query, UUID position, UUID location, UUID language, Integer experience,
-                                  String availableBy, AdminOrder sort, int limit, long offset) {
+                                  String availableBy, String questionnaireStatus, AdminOrder sort, int limit, long offset) {
         return jdbc.sql("""
                 SELECT c.id, c.name, c.email FROM candidate c
                 WHERE (:q = '' OR strpos(lower(c.name), lower(:q)) > 0
                     OR strpos(lower(c.email), lower(:q)) > 0 OR c.id::text = :q)
+                  AND (CAST(:status AS text) IS NULL OR :status = (
+                    SELECT CASE WHEN status = 'OPEN' AND feedback IS NOT NULL THEN 'CHANGES_REQUESTED' ELSE status END
+                    FROM candidate_questionnaire WHERE candidate_id = c.id
+                    ORDER BY created_at DESC, id LIMIT 1))
                   AND (CAST(:position AS text) IS NULL OR EXISTS (
                     SELECT 1 FROM candidate_approved_answer a JOIN questionnaire_question q ON q.id = a.question_id
                     WHERE a.candidate_id = c.id AND q.field_key = 'positions' AND jsonb_exists(a.answer, :position)))
@@ -107,7 +111,7 @@ public class QuestionnaireRepository {
                       AND a.answer->>0 <> 'unsure' AND a.answer->>0 <= :availableBy))
                 ORDER BY %s LIMIT :limit OFFSET :offset
                 """.formatted(sort.sql("c.created_at", "c.name", "c.id"))).param("q", query).param("position", string(position)).param("location", string(location))
-                .param("language", string(language)).param("experience", experience).param("availableBy", availableBy)
+                .param("status", questionnaireStatus).param("language", string(language)).param("experience", experience).param("availableBy", availableBy)
                 .param("limit", limit).param("offset", offset).query(Candidate.class).list();
     }
 
@@ -226,6 +230,11 @@ public class QuestionnaireRepository {
                         answer = excluded.answer, approved_at = now()
                     """).params(form.candidateId(), form.id()).update();
         }
+    }
+
+    public void setFeedback(UUID formId, String feedback) {
+        jdbc.sql("UPDATE candidate_questionnaire SET feedback = ? WHERE id = ?")
+                .params(feedback, formId).update();
     }
 
     public void copyForm(UUID source, UUID target) {

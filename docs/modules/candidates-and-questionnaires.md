@@ -15,3 +15,5 @@ Staff review submitted forms before their answers replace the approved profile d
 - Staff build sections and questions under `/api/admin/questionnaires/sections`. Candidate search, profiles, invitation and refresh operations, and questionnaire review are under `/api/admin/candidates`.
 - Applicants can request a fresh questionnaire link at `POST /api/questionnaire/access`. The questionnaire endpoint and its catalog options, update, and submission endpoints use the scoped token in the `X-Questionnaire-Token` header. Browser mutations use the existing CSRF token.
 - Set `APP_PUBLIC_BASE_URL` to the frontend origin. Emailed links open the frontend’s `confirm-application` and `questionnaire` pages with the token in the URL fragment. The frontend sends it to the corresponding backend endpoint. Confirmation links last 24 hours and questionnaire links last 30 days. These limits apply to links. Approved answers do not expire.
+
+Filter candidates by the latest questionnaire status. An open correction appears under changes requested. The candidate sees the feedback on the replacement form. Resend is available only for an open form.

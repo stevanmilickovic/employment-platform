@@ -60,13 +60,13 @@ public class QuestionnaireService {
     public Profile profile(UUID candidateId) {
         Candidate candidate = questionnaires.candidate(candidateId).orElseThrow(QuestionnaireService::notFound);
         return new Profile(candidate, questionnaires.answers(candidateId), questionnaires.forms(candidateId),
-                applications.findByCandidate(candidateId));
+                applications.findByCandidate(candidateId), questionnaires.applicable(candidateId, false));
     }
 
     public List<Candidate> search(String query, UUID position, UUID location, UUID language, Integer experience,
-                                  LocalDate availableBy, AdminOrder sort, int limit, long offset) {
+                                  LocalDate availableBy, String questionnaireStatus, AdminOrder sort, int limit, long offset) {
         return questionnaires.search(query.strip(), position, location, language, experience,
-                availableBy == null ? null : availableBy.toString(), sort, limit, offset);
+                availableBy == null ? null : availableBy.toString(), questionnaireStatus, sort, limit, offset);
     }
 
     public Detail detail(UUID candidateId, UUID formId) {
@@ -93,7 +93,7 @@ public class QuestionnaireService {
             return accessNotice(candidateId, applicationId);
         }
         if (resend) {
-            if (questionnaires.activeForm(candidateId).isEmpty()) {
+            if (questionnaires.activeForm(candidateId).filter(form -> "OPEN".equals(form.status())).isEmpty()) {
                 throw new ResponseStatusException(HttpStatus.CONFLICT, "There is no questionnaire waiting for answers");
             }
             return accessNotice(candidateId, applicationId);
@@ -173,6 +173,7 @@ public class QuestionnaireService {
         UUID replacement = UUID.randomUUID();
         questionnaires.createForm(replacement, candidateId, form.applicationId());
         questionnaires.copyForm(formId, replacement);
+        questionnaires.setFeedback(replacement, feedback.strip());
         String token = links.token();
         questionnaires.createAccess(links.hash(token), candidateId);
         return new Notice(form.applicationId(), applications.queueEmail(form.applicationId(),

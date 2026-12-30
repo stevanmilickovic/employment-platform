@@ -403,18 +403,35 @@ export function tables(host: HTMLElement): Record<Section, Table> {
         linked('location', locationLabel(), locationLookup),
         linked('language', t('Language', 'Jezik'), linkedCatalog('LANGUAGE')),
         { ...field('experience', t('Minimum experience', 'Minimalno iskustvo'), null, 'number'), min: 0 },
-        field('availableBy', t('Available by', 'Dostupan do'), null, 'date')],
+        field('availableBy', t('Available by', 'Dostupan do'), null, 'date'),
+        choice('questionnaireStatus', t('Questionnaire', 'Upitnik'), {
+          '': all(), OPEN: t('Waiting for answers', 'Čeka odgovore'), SUBMITTED: format('SUBMITTED'),
+          CHANGES_REQUESTED: format('CHANGES_REQUESTED'), APPROVED: format('APPROVED'),
+        })],
       async open(row) {
         const path = candidatePath + '/' + row.id;
         const profile = await api(path);
+        const waiting = profile.questionnaires.some((form: Row) => form.status === 'OPEN');
+        const inReview = profile.questionnaires.some((form: Row) => form.status === 'SUBMITTED');
+        const invite = path + '/questionnaires/invite';
         const content = details(line(email(), row.email),
-          asyncButton(t('Send questionnaire invitation', 'Pošalji poziv za upitnik'),
-            () => confirm(t('Send invitation', 'Pošalji poziv'), path + '/questionnaires/invite', {})),
+          ...inReview ? [] : [
+            asyncButton(waiting ? t('Resend link', 'Pošalji link ponovo') : t('Invite for missing answers', 'Pošalji pitanja koja nedostaju'),
+              () => confirm(t('Send invitation', 'Pošalji poziv'), invite, { resend: waiting })),
+            asyncButton(t('Request update', 'Zatraži ažuriranje'), () =>
+              edit(t('Choose questions', 'Izaberi pitanja'), profile.editableQuestions.map((question: Row) =>
+                field(question.id, language() === 'me' ? question.labelSr : question.labelEn, false, 'checkbox')),
+              values => {
+                const refreshQuestions = Object.keys(values).filter(id => values[id]);
+                if (!refreshQuestions.length) throw new Error(t('Select a question.', 'Izaberi pitanje.'));
+                return api(invite, 'POST', { refreshQuestions });
+              })),
+          ],
           asyncButton(t('Find matching listings', 'Pronađi odgovarajuće oglase'), () => openMatches(path + '/matches')),
           element('h3', t('Application history', 'Istorija prijava')),
           ...profile.applications.map((application: Row) => line(application.submittedListingTitle ?? t('Open application', 'Otvorena prijava'), format(application.status))),
           element('h3', t('Questionnaires', 'Upitnici')),
-          ...profile.questionnaires.map((form: Row) => asyncButton(format(form.status) + ' · ' + format(form.createdAt), async () => {
+          ...profile.questionnaires.map((form: Row) => asyncButton(format(form.feedback && form.status === 'OPEN' ? 'CHANGES_REQUESTED' : form.status) + ' · ' + format(form.createdAt), async () => {
             const item = await api(path + '/questionnaires/' + form.id);
             const answers = details(...item.items.map((answer: Row) =>
               line(language() === 'me' ? answer.labelSr : answer.labelEn, answer.answer?.join(', '))));

@@ -1,0 +1,15 @@
+.portal { width: min(46rem, 92%); margin: 2rem auto; overflow-wrap: anywhere; }
+.portal :is(form, article) { display: grid; gap: 1rem; padding: clamp(1rem, 3vw, 2rem); margin-block: 1rem; border-radius: var(--radius-card); box-shadow: var(--shadow-card); background: white; }
+.portal article form { margin: 0; padding: 0; box-shadow: none; }
+.portal :is(p,h2,h3) { margin: 0; white-space: pre-line; }
+.portal label { display: block; font-weight: 600; }
+.portal :is(input:not([type=checkbox]),textarea,select) { display: block; margin-top: .4rem; width: 100%; padding: .65rem; border: 1px solid var(--border-control); border-radius: var(--radius-field); font: inherit; background: white; color: var(--brand-dark); }
+.portal input[type=checkbox] { accent-color: var(--action); width: 1.1rem; height: 1.1rem; vertical-align: middle; margin-right: .6rem; }
+.portal fieldset { border: 1px solid var(--border-subtle); border-radius: var(--radius-field); min-width: 0; }
+.portal fieldset label { padding: .4rem; font-weight: 400; }
+.portal button { border: 0; border-radius: var(--radius-pill); background: var(--action); color: white; padding: .7rem 1rem; cursor: pointer; font-weight: 600; }
+.portal button:hover { background: var(--action-hover); }
+.portal button:disabled { opacity: .6; cursor: wait; }
+.portal [hidden], .portal [role=alert]:empty { display: none; }
+.portal [role=alert] { color: var(--border-error); }
+.portal select[multiple] { min-height: 9rem; }

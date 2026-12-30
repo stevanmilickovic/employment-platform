@@ -24,7 +24,7 @@ public final class QuestionnaireRecords {
     }
 
     public record Form(UUID id, UUID candidateId, UUID applicationId, String status, OffsetDateTime createdAt,
-                       OffsetDateTime submittedAt, OffsetDateTime reviewedAt, UUID reviewerId) {
+                       OffsetDateTime submittedAt, OffsetDateTime reviewedAt, UUID reviewerId, String feedback) {
     }
 
     public record Candidate(UUID id, String name, String email) {
@@ -35,7 +35,7 @@ public final class QuestionnaireRecords {
     }
 
     public record Profile(Candidate candidate, List<ApprovedAnswer> approvedAnswers, List<Form> questionnaires,
-                          List<Application> applications) {
+                          List<Application> applications, List<Question> editableQuestions) {
     }
 
     public record Detail(Form questionnaire, List<Item> items) {

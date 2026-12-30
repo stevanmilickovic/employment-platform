@@ -46,11 +46,12 @@ public class AdminCandidateResource {
                                 @RequestParam(required = false) UUID language,
                                 @RequestParam(required = false) @Min(0) @Max(999) Integer experience,
                                 @RequestParam(required = false) LocalDate availableBy,
+                                @RequestParam(required = false) @Size(max = 20) String questionnaireStatus,
                                 @RequestParam(defaultValue = "NEWEST") AdminOrder sort,
                                 @RequestParam(defaultValue = "0") @Min(0) int page,
                                 @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size) {
         List<Candidate> candidates = questionnaires.search(q, position, location, language, experience, availableBy,
-                sort, size + 1, (long) page * size);
+                questionnaireStatus, sort, size + 1, (long) page * size);
         return new CandidatePage(candidates.stream().limit(size).toList(), candidates.size() > size);
     }
 

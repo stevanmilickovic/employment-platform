@@ -1,5 +1,7 @@
 # Functional documentation
 
+The [phase one implementation plan](../phase-one-implementation.md) records the delivery order and latest scope decisions, including the catalog-only workbook scope.
+
 These drafts describe the intended agency workflow using the phase-one Word brief and its comments, the 2026 workbook, and subsequent product decisions. They cover different stages of development. Each draft identifies open decisions to resolve as the feature is built.
 
 | Module | Responsibility |
@@ -13,4 +15,4 @@ These drafts describe the intended agency workflow using the phase-one Word brie
 | [Matching](matching.md) | Candidate-to-opening and opening-to-candidate recommendations |
 | [Referrals and follow-up](referrals-and-follow-up.md) | Document delivery, replies, and placement outcomes |
 | [CV builder](cv-builder.md) | Proposed public CV creation |
-| [Legacy import](legacy-import.md) | Proposed migration from the existing workbook |
+| [Workbook data](legacy-import.md) | Reusable catalog and questionnaire values |
