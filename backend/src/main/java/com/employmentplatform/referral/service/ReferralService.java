@@ -23,6 +23,9 @@ import com.employmentplatform.referral.domain.ReferralRecords.CaseUpdate;
 import com.employmentplatform.referral.domain.ReferralRecords.Detail;
 import com.employmentplatform.referral.domain.ReferralRecords.Draft;
 import com.employmentplatform.referral.domain.ReferralRecords.EmailKind;
+import com.employmentplatform.referral.domain.ReferralRecords.Inbound;
+import com.employmentplatform.referral.domain.ReferralRecords.Inbox;
+import com.employmentplatform.referral.domain.ReferralRecords.IncomingMail;
 import com.employmentplatform.referral.domain.ReferralRecords.Outcome;
 import com.employmentplatform.referral.domain.ReferralRecords.Portal;
 import com.employmentplatform.referral.domain.ReferralRecords.PortalPage;
@@ -71,14 +74,14 @@ public class ReferralService {
                             String delivery, AdminOrder sort, int page, int size) {
         List<QueueRow> rows = referrals.search(query.strip(), agentId, employerId, candidateId, outcome, attention, delivery, sort,
                 size + 1, (long) page * size);
-        return new QueuePage(rows.stream().limit(size).map(row -> new QueueItem(row, row.comparison())).toList(), rows.size() > size);
+        return new QueuePage(rows.stream().limit(size).map(row -> new QueueItem(row.id(), row, row.comparison())).toList(), rows.size() > size);
     }
 
     public Detail get(UUID id) {
         Case referral = referrals.find(id).orElseThrow(ReferralService::notFound);
         List<Reply> replies = referrals.replies(id);
         return new Detail(referral, ReplyComparison.reports(latest(replies, Side.CANDIDATE), latest(replies, Side.EMPLOYER)),
-                replies, referrals.events(id), referrals.deliveries(id), referrals.attempts(id));
+                replies, referrals.events(id), referrals.deliveries(id), referrals.attempts(id), referrals.messages(id));
     }
 
     @Transactional
@@ -173,12 +176,31 @@ public class ReferralService {
     }
 
     @Transactional
-    public void recordReply(UUID id, Side side, ReplyStatus status, Source source, String note, Terms terms, String username) {
+    public UUID recordReply(UUID id, Side side, ReplyStatus status, Source source, String note, Terms terms, String username) {
         if (source == Source.PORTAL) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Choose the source of the reply");
         }
         requireSent(lock(id));
-        referrals.reply(id, side, status, source, optional(note), staff(username), validateTerms(status, terms));
+        return referrals.reply(id, side, status, source, optional(note), staff(username), validateTerms(status, terms));
+    }
+
+    @Transactional
+    public Inbound receive(IncomingMail mail) {
+        return referrals.receive(mail);
+    }
+
+    public Inbox inbox(String query, Boolean resolved, AdminOrder order, int page, int size) {
+        var messages = referrals.inbox(query.strip(), resolved, order, size + 1, (long) page * size);
+        return new Inbox(messages.stream().limit(size).toList(), messages.size() > size);
+    }
+
+    @Transactional
+    public void resolve(UUID message, UUID referral, Side side, ReplyStatus status, String note, Terms terms, String username) {
+        UUID reply = recordReply(referral, side, status, Source.EMAIL, note, terms, username);
+        // A concurrent confirmation must roll back its reply along with the failed assignment.
+        if (!referrals.resolve(message, referral, side, reply)) {
+            throw conflict("Message unavailable or already assigned");
+        }
     }
 
     @Transactional

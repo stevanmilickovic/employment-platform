@@ -45,7 +45,7 @@ export function query(path: string, values: Record<string, string | number | und
   for (const [key, value] of Object.entries(values)) {
     if (value !== undefined && value !== '') params.set(key, String(value));
   }
-  return path + '?' + params;
+  return path + (path.includes('?') ? '&' : '?') + params;
 }
 
 export async function rows(path: string) {

@@ -62,12 +62,14 @@ Verification — Tested three candidate cases, scoped employer access, denied CV
 
 ## 5. Record email replies and follow up
 
-- [ ] **Admin UI** — Show incoming messages beside portal replies. Let staff resolve unmatched replies, confirm the sender side and record the reported outcome without retyping the message.
+- [x] **Admin UI** — Show incoming messages beside portal replies. Let staff resolve unmatched replies, confirm the sender side and record the reported outcome without retyping the message.
 
-- [ ] **Follow-up** — Make the generated link the primary action in each message. Keep the first candidate notification and reusable links. Add a case reference for targeted follow-ups. After seven days, flag missing replies for staff and let them send a reminder to the relevant side.
-- [ ] **Backend** — Keep the existing manual **Record reply → Email** action. For automated intake, define a provider-independent inbound handler. Associate replies with the outbound message, case and side using a distinct reply address or message reference. Deduplicate delivery events. Keep inbound references separate from web access tokens.
-- [ ] **Backend** — Record the original reply, sender, timestamp and channel. Route ambiguous, unexpected or multi-case messages to staff for assignment. Staff confirm the structured status and terms from free text. Never infer a hire from an email or overwrite a portal reply.
-- [ ] **Acceptance** — Check a direct reply, a duplicate delivery and an unassignable reply with simulated inbound events. Each message should be accounted for once.
+- [x] **Follow-up** — Make the generated link the primary action in each message. Keep the first candidate notification and reusable links. Add a case reference for targeted follow-ups. After seven days, flag missing replies for staff and let them send a reminder to the relevant side.
+- [x] **Backend** — Keep the existing manual **Record reply → Email** action. For automated intake, define a provider-independent inbound handler. Associate replies with the outbound message, case and side using a distinct reply address or message reference. Deduplicate delivery events. Keep inbound references separate from web access tokens.
+- [x] **Backend** — Record the original reply, sender, timestamp and channel. Route ambiguous, unexpected or multi-case messages to staff for assignment. Staff confirm the structured status and terms from free text. Never infer a hire from an email or overwrite a portal reply.
+- [x] **Acceptance** — Check a direct reply, a duplicate delivery and an unassignable reply with simulated inbound events. Each message should be accounted for once.
+
+Verification — Simulated matched, duplicate, unknown, unreferenced and multi-case events. Verified rollback on duplicate confirmation, retained portal history, keyboard assignment in Chrome and the seven-day filter. Only the selected side received a reminder attempt. Delivery failed as expected with SMTP disabled.
 
 ## 6. Configure mail last and verify the full workflow
 

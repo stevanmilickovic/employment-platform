@@ -5,6 +5,7 @@ import java.time.OffsetDateTime;
 import java.util.Optional;
 import java.util.UUID;
 
+import com.employmentplatform.account.domain.UserAccount;
 import com.employmentplatform.account.repository.UserAccountRepository;
 import com.employmentplatform.application.repository.ApplicationRepository;
 import com.employmentplatform.candidate.service.CandidateLinks;
@@ -41,11 +42,12 @@ import static org.mockito.Mockito.*;
 
 class ReferralServiceTest {
 
+    private final UserAccountRepository accounts = mock(UserAccountRepository.class);
     private final ApplicationRepository applications = mock(ApplicationRepository.class);
     private final ReferralRepository repository = mock(ReferralRepository.class);
     private final ReferralService service = new ReferralService(repository, applications, mock(JobListingRepository.class),
             mock(EmployerRepository.class), mock(EmployerContactRepository.class),
-            mock(UserAccountRepository.class), mock(CandidateLinks.class));
+            accounts, mock(CandidateLinks.class));
 
     @Test
     void givenDifferentPartyReports_whenComparing_thenShowsDisagreement() {
@@ -107,14 +109,14 @@ class ReferralServiceTest {
                     .thenReturn(Optional.of(new EmployerContact(referral.employerId(), "Demo", address, null)));
             boolean failed = index == 1;
             if (failed) {
-                doThrow(new MailSendException("temporary")).doNothing().when(mail).send(eq(address), any(), any());
+                doThrow(new MailSendException("temporary")).doNothing().when(mail).send(eq(address), contains(emailId.toString()), contains(referral.id().toString()));
             }
             when(repository.lockEmail(referral.id(), emailId))
                     .thenReturn(Optional.of(new Email(emailId, referral.id(), EmailKind.DOCUMENTS, "PENDING", address, "token")))
                     .thenReturn(Optional.of(new Email(emailId, referral.id(), EmailKind.DOCUMENTS, failed ? "FAILED" : "SENT", address, "token")));
             delivery.send(referral.id(), emailId, staff);
             delivery.send(referral.id(), emailId, staff);
-            verify(mail, times(failed ? 2 : 1)).send(eq(address), any(), any());
+            verify(mail, times(failed ? 2 : 1)).send(eq(address), contains(emailId.toString()), contains(referral.id().toString()));
             verify(repository).markSent(referral.id());
             if (failed) verify(repository).recordAttempt(emailId, "FAILED", staff);
         }
@@ -143,6 +145,28 @@ class ReferralServiceTest {
                     service.portalReply("key", referral.id(), status, null, new Terms(null, BigDecimal.ONE, null, null)))
                     .matches(error -> error.getStatusCode() == HttpStatus.BAD_REQUEST);
         }
+    }
+
+    @Test
+    void staffConfirmationLinksAnEmailReplyAndRejectsAnAlreadyProcessedMessage() {
+        Case referral = sentCase();
+        UUID message = UUID.randomUUID();
+        UUID reply = UUID.randomUUID();
+        UUID staff = UUID.randomUUID();
+        UserAccount account = mock(UserAccount.class);
+        when(account.isEnabled()).thenReturn(true);
+        when(account.getId()).thenReturn(staff);
+        when(accounts.findByEmail("admin")).thenReturn(Optional.of(account));
+        when(repository.lock(referral.id())).thenReturn(Optional.of(referral));
+        when(repository.reply(referral.id(), Side.EMPLOYER, ReplyStatus.CONTACT_MADE, Source.EMAIL, null, staff,
+                new Terms(null, null, null, null))).thenReturn(reply);
+        when(repository.resolve(message, referral.id(), Side.EMPLOYER, reply)).thenReturn(true, false);
+
+        service.resolve(message, referral.id(), Side.EMPLOYER, ReplyStatus.CONTACT_MADE, null, null, "admin");
+        assertThatExceptionOfType(ResponseStatusException.class).isThrownBy(() ->
+                service.resolve(message, referral.id(), Side.EMPLOYER, ReplyStatus.CONTACT_MADE, null, null, "admin"))
+                .matches(error -> error.getStatusCode() == HttpStatus.CONFLICT);
+        verify(repository, never()).updateCase(any(), any(), any());
     }
 
     private static Case sentCase() {

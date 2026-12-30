@@ -3,12 +3,16 @@ package com.employmentplatform.referral.controller;
 import java.math.BigDecimal;
 import java.security.Principal;
 import java.time.LocalDate;
+import java.time.OffsetDateTime;
 import java.util.Currency;
 import java.util.UUID;
 
 import com.employmentplatform.listing.domain.PayPeriod;
 import com.employmentplatform.referral.domain.ReferralRecords.CaseUpdate;
 import com.employmentplatform.referral.domain.ReferralRecords.Detail;
+import com.employmentplatform.referral.domain.ReferralRecords.Inbound;
+import com.employmentplatform.referral.domain.ReferralRecords.Inbox;
+import com.employmentplatform.referral.domain.ReferralRecords.IncomingMail;
 import com.employmentplatform.referral.domain.ReferralRecords.Outcome;
 import com.employmentplatform.referral.domain.ReferralRecords.QueuePage;
 import com.employmentplatform.referral.domain.ReferralRecords.ReplyStatus;
@@ -20,6 +24,7 @@ import com.employmentplatform.referral.service.ReferralService;
 import com.employmentplatform.shared.AdminOrder;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Digits;
+import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
@@ -60,6 +65,36 @@ public class AdminReferralResource {
                                 @RequestParam(defaultValue = "0") @Min(0) int page,
                             @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size) {
         return referrals.search(q, agentId, employerId, candidateId, outcome, attention, deliveryStatus, sort, page, size);
+    }
+
+    @PostMapping("/inbound")
+    public Inbound receive(@Valid @RequestBody MailInput input) {
+        return referrals.receive(new IncomingMail(input.messageId().strip(), input.sender(), input.receivedAt(),
+                input.body(), input.reference(), input.multipleCases()));
+    }
+
+    @GetMapping("/inbound")
+    public Inbox inbox(@RequestParam(defaultValue = "") @Size(max = 512) String q,
+                       @RequestParam(required = false) Boolean resolved,
+                       @RequestParam(defaultValue = "NEWEST") AdminOrder sort,
+                       @RequestParam(defaultValue = "0") @Min(0) int page,
+                       @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size) {
+        return referrals.inbox(q, resolved, sort, page, size);
+    }
+
+    @PostMapping("/inbound/{messageId}/resolve")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void resolve(@PathVariable UUID messageId, @Valid @RequestBody Assignment input, Principal staff) {
+        referrals.resolve(messageId, input.referralId(), input.side(), input.status(), input.note(), input.terms(), staff.getName());
+    }
+
+    public record MailInput(@NotBlank @Size(max = 512) String messageId, @NotBlank @Email @Size(max = 320) String sender,
+                            @NotNull OffsetDateTime receivedAt, @NotBlank @Size(max = 100000) String body,
+                            UUID reference, boolean multipleCases) {
+    }
+
+    public record Assignment(@NotNull UUID referralId, @NotNull Side side, @NotNull ReplyStatus status,
+                             @Size(max = 3000) String note, @Valid Terms terms) {
     }
 
     @GetMapping("/{id}")

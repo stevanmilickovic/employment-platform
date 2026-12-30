@@ -52,7 +52,7 @@ import '../styles/portal.css';
     function card(item: Case) {
       const article = node('article');
       article.append(node('h2', item.listingTitle), node('h3', item.cvAvailable ? item.candidateName : item.employerName),
-        node('p', t('Sent', 'Poslato') + ' · ' + date(item.sentAt)));
+        node('p', t('Sent', 'Poslato') + ' · ' + date(item.sentAt) + ' · #' + item.id.slice(0, 8)));
       if (item.cvAvailable) {
         for (const value of [item.sharedEmail, item.sharedPhone, item.sharedSummary, item.sharedMessage]) {
           if (value) article.append(node('p', value));

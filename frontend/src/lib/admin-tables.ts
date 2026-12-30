@@ -38,7 +38,7 @@ const addAccount = () => t('Add admin account', 'Dodaj administratorski nalog');
 const addQuestion = () => t('Add question', 'Dodaj pitanje');
 
 export type Section = 'applications' | 'candidates' | 'employers' | 'job-listings' |
-  'referrals' | 'questionnaires' | 'catalogs' | 'accounts';
+  'referrals' | 'inbox' | 'questionnaires' | 'catalogs' | 'accounts';
 
 export interface Column {
   label: string;
@@ -166,9 +166,14 @@ export function tables(host: HTMLElement): Record<Section, Table> {
 
   function replyFields(manual: boolean, side?: string): Field[] {
     return [
-      choice('side', t('Party', 'Strana'), { CANDIDATE: t('Candidate', 'Kandidat'), EMPLOYER: employerLabel() }, side),
-      choice('status', status(), Object.fromEntries(['NO_CONTACT', 'CONTACT_MADE', 'IN_NEGOTIATION', 'HIRED', 'NOT_PROCEEDING']
-        .map(value => [value, format(value)]))),
+      { ...choice('side', t('Party', 'Strana'), {
+        '': t('Choose a party', 'Izaberi stranu'), CANDIDATE: t('Candidate', 'Kandidat'), EMPLOYER: employerLabel(),
+      }, side), required: true },
+      { ...choice('status', status(), {
+        '': t('Choose a reply', 'Izaberi odgovor'),
+        ...Object.fromEntries(['NO_CONTACT', 'CONTACT_MADE', 'IN_NEGOTIATION', 'HIRED', 'NOT_PROCEEDING']
+          .map(value => [value, format(value)])),
+      }), required: true },
       ...(manual ? [choice('source', t('Source', 'Izvor'), { EMAIL: email(), PHONE: t('Phone', 'Telefon'), OTHER: t('Other', 'Drugo') })] : []),
       field('note', notes(), null, 'textarea'),
       field('startDate', t('If hired · Start date', 'Za zaposlene · Datum početka'), null, 'date'),
@@ -182,6 +187,34 @@ export function tables(host: HTMLElement): Record<Section, Table> {
     const terms = startDate || salary != null || currency || payPeriod
       ? { startDate, salary, currency: currency?.toString().toUpperCase(), payPeriod } : undefined;
     return { ...reply, terms };
+  }
+
+  const inboxPath = referralPath + '/inbound';
+  const inboxLabel = () => t('Email replies', 'Odgovori mejlom');
+  const caseLabel = (item: Row) => {
+    const row = item.referral;
+    return [row.candidateName, row.employerName, row.listingTitle, row.recipientName, format(row.sentAt), row.id.slice(0, 8)].filter(Boolean).join(' · ');
+  };
+
+  function original(message: Row) {
+    return details(line(message.sender, format(message.receivedAt)), element('p', message.body, 'admin-message'));
+  }
+
+  async function openMessage(message: Row) {
+    const item = message.referralId ? await api(referralPath + '/' + message.referralId) : null;
+    const content = original(message);
+    if (message.multipleCases) content.prepend(element('strong', t('Multiple cases · Verify the assignment', 'Više predmeta · Provjeri dodjelu')));
+    if (item) content.append(comparison(item.replies));
+    if (message.replyId && item) {
+      content.prepend(element('h3', caseLabel(item)));
+      await edit(inboxLabel(), [], undefined, content);
+      return;
+    }
+    const lookup: Lookup = { path: referralPath + '?deliveryStatus=SENT', label: caseLabel };
+    await edit(t('Confirm email reply', 'Potvrdi odgovor mejlom'), [
+      linked('referralId', t('Referral', 'Prosljeđivanje'), lookup, message.referralId, item ? caseLabel(item) : undefined, true),
+      ...replyFields(false, message.side),
+    ], values => api(inboxPath + '/' + message.id + '/resolve', 'POST', replyData(values)), content);
   }
 
   function comparison(replies: Row[]) {
@@ -746,7 +779,15 @@ export function tables(host: HTMLElement): Record<Section, Table> {
         const row = detail.referral;
         const group = details(sharedDocuments(row),
           line(t('Comparison', 'Poređenje'), format(detail.comparison)),
+          line(t('Case reference', 'Oznaka predmeta'), row.id),
           comparison(detail.replies),
+          ...detail.messages.map((message: Row) => {
+            const block = original(message);
+            const reply = detail.replies.find((entry: Row) => entry.id === message.replyId);
+            if (reply) block.append(line(format(reply.side), format(reply.status)));
+            if (!message.replyId) block.append(asyncButton(t('Review email', 'Pregledaj mejl'), () => openMessage(message)));
+            return block;
+          }),
           ...(row.sentAt ? [] : [asyncButton(t('Send referral', 'Pošalji kandidata'), () => confirm(t('Send referral', 'Pošalji kandidata'), path + '/send'))]),
           ...detail.deliveries.filter((delivery: Row) => delivery.status === 'FAILED').map((delivery: Row) =>
             asyncButton(t('Retry email', 'Ponovi slanje mejla') + ' · ' + format(delivery.kind),
@@ -777,6 +818,19 @@ export function tables(host: HTMLElement): Record<Section, Table> {
           choice('payPeriod', t('Pay period', 'Obračunski period'), payPeriods(), row.payPeriod),
         ], values => api(path + '/case', 'PUT', values), group);
       },
+    },
+    inbox: {
+      label: inboxLabel(), path: inboxPath, paged: true,
+      columns: [
+        { label: t('Sender', 'Pošiljalac'), read: row => row.sender },
+        { label: t('Received', 'Primljeno'), read: row => row.receivedAt },
+        { label: t('Party', 'Strana'), read: row => row.side },
+        { label: status(), read: row => row.replyId ? t('Recorded', 'Evidentirano')
+          : row.referralId ? t('Review', 'Za pregled') : t('Unassigned', 'Nedodijeljeno') },
+      ],
+      filters: [field('q', t('Sender or message ID', 'Pošiljalac ili ID poruke')),
+        choice('resolved', status(), { '': all(), false: t('Pending', 'Na čekanju'), true: t('Recorded', 'Evidentirano') })],
+      open: openMessage,
     },
     questionnaires: {
       label: t('Questionnaire Setup', 'Podešavanje upitnika'), path: questionnairePath,

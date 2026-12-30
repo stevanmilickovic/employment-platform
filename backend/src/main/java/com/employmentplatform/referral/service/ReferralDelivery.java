@@ -62,8 +62,9 @@ public class ReferralDelivery {
             case EMPLOYER_REMINDER, CANDIDATE_REMINDER -> "Referral follow-up / Praćenje preporuke";
         };
         try {
-            emails.send(email.email(), subject, "Use this link to view referrals and respond. / "
-                    + "Otvorite link za pregled preporuka i odgovor.\n\n" + links.url("referrals", email.token()));
+            emails.send(email.email(), subject + " [STAR " + email.id() + "]", "Use this link to view referrals and respond. / "
+                    + "Otvorite link za pregled preporuka i odgovor.\n\n" + links.url("referrals", email.token())
+                    + "\n\nCase / Predmet " + referralId);
         } catch (MailException exception) {
             referrals.recordAttempt(emailId, "FAILED", staffId);
             return Optional.empty();

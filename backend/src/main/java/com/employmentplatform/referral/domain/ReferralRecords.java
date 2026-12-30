@@ -70,7 +70,7 @@ public final class ReferralRecords {
     }
 
     public record QueueRow(UUID id, UUID candidateId, String candidateName, UUID employerId, String employerName,
-                           UUID listingId, String listingTitle, UUID agentId, Outcome outcome, OffsetDateTime sentAt,
+                           UUID listingId, String listingTitle, String recipientName, UUID agentId, Outcome outcome, OffsetDateTime sentAt,
                            String nextAction, ReplyStatus candidateReply, ReplyStatus employerReply,
                            boolean termsDiffer, String deliveryStatus, boolean needsAttention) {
         public ReplyComparison comparison() {
@@ -78,7 +78,7 @@ public final class ReferralRecords {
         }
     }
 
-    public record QueueItem(QueueRow referral, ReplyComparison comparison) {
+    public record QueueItem(UUID id, QueueRow referral, ReplyComparison comparison) {
     }
 
     public record QueuePage(List<QueueItem> content, boolean hasNext) {
@@ -107,7 +107,18 @@ public final class ReferralRecords {
     }
 
     public record Detail(Case referral, ReplyComparison comparison, List<Reply> replies, List<Event> timeline,
-                         List<Delivery> deliveries, List<Attempt> attempts) {
+                         List<Delivery> deliveries, List<Attempt> attempts, List<Inbound> messages) {
+    }
+
+    public record IncomingMail(String messageId, String sender, OffsetDateTime receivedAt, String body,
+                               UUID reference, boolean multipleCases) {
+    }
+
+    public record Inbound(UUID id, String messageId, String sender, OffsetDateTime receivedAt, String body,
+                          UUID reference, boolean multipleCases, UUID referralId, Side side, UUID replyId) {
+    }
+
+    public record Inbox(List<Inbound> content, boolean hasNext) {
     }
 
     public record Portal(UUID id, Side side, UUID ownerId, String email, String token) {

@@ -21,3 +21,9 @@ Admin operations are under `/api/admin/referrals`. The public pages use `GET /ap
 The workbook's `POSLATI KAND` register is the baseline for staff tracking. Invoice records and applicant availability sharing are later scope.
 
 For a hire, both parties may independently report a start date and an agreed amount with currency and period. Unknown terms stay empty. Differences between known values require staff review. The portal excludes internal notes and the other party’s report.
+
+## Incoming email
+
+Staff can record replies manually or review the inbox. The admin intake endpoint accepts normalized plain text events with a stable, unique message ID and timestamp. A future provider adapter should extract the STAR reference from the subject, leave it empty for ambiguous threads and flag messages about multiple cases. The reference grants no portal access.
+
+A matching sent delivery and sender suggest a case and side. A general candidate link spanning multiple cases, an unknown reference, an unexpected sender or a multi-case flag leaves the message unassigned. Staff verify the original, choose a sent case and confirm a structured reply. Confirmation adds one EMAIL history entry and links the original in the same transaction. Duplicate intake returns the original record. Repeated confirmation fails without adding history. No provider or SMTP configuration is included.

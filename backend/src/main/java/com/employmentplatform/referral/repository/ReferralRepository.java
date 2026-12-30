@@ -12,6 +12,8 @@ import com.employmentplatform.referral.domain.ReferralRecords.Draft;
 import com.employmentplatform.referral.domain.ReferralRecords.Email;
 import com.employmentplatform.referral.domain.ReferralRecords.EmailKind;
 import com.employmentplatform.referral.domain.ReferralRecords.Event;
+import com.employmentplatform.referral.domain.ReferralRecords.Inbound;
+import com.employmentplatform.referral.domain.ReferralRecords.IncomingMail;
 import com.employmentplatform.referral.domain.ReferralRecords.Outcome;
 import com.employmentplatform.referral.domain.ReferralRecords.Portal;
 import com.employmentplatform.referral.domain.ReferralRecords.PortalCase;
@@ -39,7 +41,7 @@ public class ReferralRepository {
         return jdbc.sql("""
                 WITH queue AS (
                     SELECT r.id, r.candidate_id, r.candidate_name, r.employer_id, r.employer_name, r.listing_id,
-                           r.listing_title, r.agent_id, r.outcome, r.sent_at, r.next_action, r.created_at,
+                           r.listing_title, r.recipient_name, r.agent_id, r.outcome, r.sent_at, r.next_action, r.created_at,
                            candidate.status AS candidate_reply, employer.status AS employer_reply,
                            coalesce(candidate.start_date <> employer.start_date OR candidate.salary <> employer.salary
                                OR candidate.currency <> employer.currency OR candidate.pay_period <> employer.pay_period,
@@ -118,14 +120,64 @@ public class ReferralRepository {
                 .param(id).query(Reply.class).list();
     }
 
-    public void reply(UUID id, Side side, ReplyStatus status, Source source, String note, UUID staffId, Terms terms) {
+    public UUID reply(UUID id, Side side, ReplyStatus status, Source source, String note, UUID staffId, Terms terms) {
+        UUID replyId = UUID.randomUUID();
         jdbc.sql("""
                 INSERT INTO referral_reply (id, referral_id, side, status, source, note, recorded_by,
                     start_date, salary, currency, pay_period)
                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-                """).params(UUID.randomUUID(), id, side.name(), status.name(), source.name(), note, staffId,
+                """).params(replyId, id, side.name(), status.name(), source.name(), note, staffId,
                         terms.startDate(), terms.salary(), terms.currency() == null ? null : terms.currency().getCurrencyCode(),
                         terms.payPeriod() == null ? null : terms.payPeriod().name()).update();
+        return replyId;
+    }
+
+    public Inbound receive(IncomingMail mail) {
+        // A general link may cover several cases. A targeted reminder identifies a single case.
+        jdbc.sql("""
+                INSERT INTO referral_inbound (id, message_id, sender, received_at, body, reference,
+                                              multiple_cases, referral_id, side)
+                SELECT ?, ?, ?, ?, ?, ?, ?, target.referral_id, target.side
+                FROM (SELECT 1) input
+                LEFT JOIN (
+                    SELECT e.referral_id, p.side
+                    FROM referral_email e
+                    JOIN referral_portal p ON p.id = e.portal_id
+                    JOIN referral r ON r.id = e.referral_id
+                    WHERE e.id = ? AND e.status = 'SENT' AND r.sent_at IS NOT NULL
+                      AND lower(p.email) = lower(?) AND NOT ?
+                      AND (e.kind <> 'CANDIDATE_LINK' OR NOT EXISTS (
+                          SELECT FROM referral other WHERE other.candidate_portal_id = p.id
+                              AND other.sent_at IS NOT NULL AND other.id <> r.id))
+                ) target ON true
+                ON CONFLICT (message_id) DO NOTHING
+                """).params(UUID.randomUUID(), mail.messageId(), mail.sender(), mail.receivedAt(), mail.body(),
+                        mail.reference(), mail.multipleCases(), mail.reference(), mail.sender(), mail.multipleCases()).update();
+        return jdbc.sql("SELECT * FROM referral_inbound WHERE message_id = ?")
+                .param(mail.messageId()).query(Inbound.class).single();
+    }
+
+    public List<Inbound> inbox(String query, Boolean resolved, AdminOrder order, int limit, long offset) {
+        return jdbc.sql("""
+                SELECT * FROM referral_inbound
+                WHERE (:q = '' OR strpos(lower(sender), lower(:q)) > 0 OR message_id = :q)
+                  AND (CAST(:resolved AS boolean) IS NULL OR (reply_id IS NOT NULL) = :resolved)
+                ORDER BY %s LIMIT :limit OFFSET :offset
+                """.formatted(order.sql("received_at", "sender", "id")))
+                .param("q", query).param("resolved", resolved).param("limit", limit).param("offset", offset)
+                .query(Inbound.class).list();
+    }
+
+    public List<Inbound> messages(UUID referralId) {
+        return jdbc.sql("SELECT * FROM referral_inbound WHERE referral_id = ? ORDER BY received_at DESC, id")
+                .param(referralId).query(Inbound.class).list();
+    }
+
+    public boolean resolve(UUID message, UUID referral, Side side, UUID reply) {
+        return jdbc.sql("""
+                UPDATE referral_inbound SET referral_id = ?, side = ?, reply_id = ?
+                WHERE id = ? AND reply_id IS NULL
+                """).params(referral, side.name(), reply, message).update() == 1;
     }
 
     public List<Event> events(UUID id) {
