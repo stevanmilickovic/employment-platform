@@ -82,12 +82,23 @@ public class ReferralService {
 
     @Transactional
     public UUID prepare(UUID applicationId, UUID listingId, UUID contactId, UUID agentId, boolean shareEmail,
-                        boolean sharePhone, String summary, boolean allowRepeat, String username) {
+                        boolean sharePhone, String summary, boolean allowRepeat, boolean shareMessage, UUID requestId, String username) {
         var application = applications.find(applicationId).orElseThrow(ReferralService::notFound);
         if (application.status() != ApplicationStatus.APPROVED || application.candidateId() == null) {
             throw conflict("An approved, linked application is required");
         }
         JobListing listing = listings.findForUpdate(listingId).orElseThrow(ReferralService::notFound);
+        // A repeated preparation after a lost response must resolve to the saved preview.
+        if (requestId != null) {
+            var existing = referrals.find(requestId);
+            if (existing.isPresent()) {
+                Case saved = existing.get();
+                if (!saved.applicationId().equals(applicationId) || !saved.listingId().equals(listingId)) {
+                    throw conflict("Request already used for a different referral");
+                }
+                return saved.id();
+            }
+        }
         Employer employer = employers.findForUpdate(listing.getEmployer().getId()).orElseThrow(ReferralService::notFound);
         requireOpenListing(listing, employer);
         UUID selectedContact = contactId == null ? employer.getDefaultContactId() : contactId;
@@ -100,11 +111,12 @@ public class ReferralService {
         }
         UUID staffId = staff(username);
         UUID assigned = agentId == null ? staffId : enabledAgent(agentId);
-        UUID id = UUID.randomUUID();
+        UUID id = requestId == null ? UUID.randomUUID() : requestId;
         referrals.create(new Draft(id, application.candidateId(), applicationId, listingId, employer.getId(),
                 contact.getId(), application.name(), listing.getDetails().title(), employer.getName(), contact.getName(),
                 application.email(), contact.getEmail().strip().toLowerCase(Locale.ROOT),
-                shareEmail ? application.email() : null, sharePhone ? application.phone() : null, optional(summary), assigned));
+                shareEmail ? application.email() : null, sharePhone ? application.phone() : null, optional(summary),
+                shareMessage ? application.coverMessage() : null, assigned));
         referrals.event(id, "PREPARED", staffId, allowRepeat ? "Repeat referral explicitly allowed" : null);
         return id;
     }

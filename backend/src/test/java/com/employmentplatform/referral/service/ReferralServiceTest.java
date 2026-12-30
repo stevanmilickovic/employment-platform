@@ -7,6 +7,13 @@ import java.util.UUID;
 import com.employmentplatform.account.repository.UserAccountRepository;
 import com.employmentplatform.application.repository.ApplicationRepository;
 import com.employmentplatform.candidate.service.CandidateLinks;
+import com.employmentplatform.employer.domain.Employer;
+import com.employmentplatform.employer.domain.EmployerContact;
+import com.employmentplatform.listing.domain.JobListing;
+import com.employmentplatform.mail.service.EmailService;
+import com.employmentplatform.referral.domain.ReferralRecords.Email;
+import com.employmentplatform.referral.domain.ReferralRecords.EmailKind;
+import org.springframework.mail.MailSendException;
 import com.employmentplatform.employer.repository.EmployerContactRepository;
 import com.employmentplatform.employer.repository.EmployerRepository;
 import com.employmentplatform.listing.repository.JobListingRepository;
@@ -23,9 +30,11 @@ import org.springframework.web.server.ResponseStatusException;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.verifyNoInteractions;
-import static org.mockito.Mockito.when;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.*;
+
+
 
 class ReferralServiceTest {
 
@@ -73,11 +82,46 @@ class ReferralServiceTest {
         verifyNoInteractions(applications);
     }
 
+    @Test
+    void retryingMixedDeliveriesSkipsTheSuccessfulRecipients() {
+        var mail = mock(EmailService.class);
+        var listings = mock(JobListingRepository.class);
+        var employers = mock(EmployerRepository.class);
+        var contacts = mock(EmployerContactRepository.class);
+        var delivery = new ReferralDelivery(repository, mail, new CandidateLinks("http://localhost"),
+                listings, employers, contacts);
+        UUID staff = UUID.randomUUID();
+        for (int index = 0; index < 3; index++) {
+            var referral = sentCase();
+            var emailId = UUID.randomUUID();
+            var listing = mock(JobListing.class);
+            var address = "contact" + index + "@example.invalid";
+            when(repository.lock(referral.id())).thenReturn(Optional.of(referral));
+            when(listings.findForUpdate(referral.listingId())).thenReturn(Optional.of(listing));
+            when(listing.acceptsApplications(any(), eq(false))).thenReturn(true);
+            when(employers.findForUpdate(referral.employerId())).thenReturn(Optional.of(mock(Employer.class)));
+            when(contacts.findByEmployerIdAndId(referral.employerId(), referral.contactId()))
+                    .thenReturn(Optional.of(new EmployerContact(referral.employerId(), "Demo", address, null)));
+            boolean failed = index == 1;
+            if (failed) {
+                doThrow(new MailSendException("temporary")).doNothing().when(mail).send(eq(address), any(), any());
+            }
+            when(repository.lockEmail(referral.id(), emailId))
+                    .thenReturn(Optional.of(new Email(emailId, referral.id(), EmailKind.DOCUMENTS, "PENDING", address, "token")))
+                    .thenReturn(Optional.of(new Email(emailId, referral.id(), EmailKind.DOCUMENTS, failed ? "FAILED" : "SENT", address, "token")));
+            delivery.send(referral.id(), emailId, staff);
+            delivery.send(referral.id(), emailId, staff);
+            verify(mail, times(failed ? 2 : 1)).send(eq(address), any(), any());
+            verify(repository).markSent(referral.id());
+            if (failed) verify(repository).recordAttempt(emailId, "FAILED", staff);
+        }
+    }
+
     private static Case sentCase() {
         OffsetDateTime now = OffsetDateTime.now();
         return new Case(UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID(),
                 UUID.randomUUID(), "Example Candidate", "Cook", "Example Hotel", "Hiring Desk",
-                "candidate@example.org", "employer@example.org", null, null, null, UUID.randomUUID(), UUID.randomUUID(),
+                "candidate@example.org", "employer@example.org", null, null, null, null, UUID.randomUUID(), UUID.randomUUID(),
                 now, now, UUID.randomUUID(), UUID.randomUUID(), Outcome.OPEN, null, null, null, null, null, null);
     }
 }

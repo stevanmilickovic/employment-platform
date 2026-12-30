@@ -14,7 +14,7 @@ public final class MatchRecords {
                                @JsonRawValue String requiredLanguages, @JsonRawValue String requiredSkills) {
     }
 
-    public record Recommendation(UUID listingId, String listingTitle, UUID candidateId, String candidateName,
+    public record Recommendation(UUID listingId, String listingTitle, String employerName, UUID candidateId, String candidateName,
                                  UUID positionId, String positionName, boolean needsReview, int score,
                                  List<String> reasons) {
     }

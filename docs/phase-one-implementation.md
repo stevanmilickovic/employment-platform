@@ -38,13 +38,15 @@ Verification — Checked three employer-scoped histories, two candidates with id
 
 ## 3. Connect recommendations to document review and sending
 
-- [ ] **Backend** — Return employer names with recommendations and expose the prepared document details for each recipient. Use the same saved selection for preview and delivery.
+- [x] **Backend** — Return employer names with recommendations and expose the prepared document details for each recipient. Use the same saved selection for preview and delivery.
 
-- [ ] **Admin UI** — Show translated reasons and review flags alongside scores in both matching directions. Include the employer name in listing recommendations. Allow staff to add or remove openings manually and select the recipient contact for each.
-- [ ] **Preview** — Preview the exact outgoing information per recipient. Include the selected application and CV, target job, recipient, explicitly shared contact fields and optional summary. Check the actual document or its download before sending. Keep agency notes private. Explain document sharing on the application form.
-- [ ] **Workflow** — Support one confirmation for multiple recipients. Reuse the existing single-referral rules for each candidate, opening and contact. Check eligibility and duplicates before confirmation, require explicit acknowledgement for intentional repeats and preserve the original application.
-- [ ] **Backend** — Track a stable request identifier per selected item, one case per referral and individual delivery results. Persist prepared cases before delivery. Retry only failed items and reconcile interrupted requests against existing cases before resubmitting.
-- [ ] **Acceptance** — Check sending to three employers with one simulated failure. Two successes must remain intact after retry, with no duplicate deliveries or changes to the source CV.
+- [x] **Admin UI** — Show translated reasons and review flags alongside scores in both matching directions. Include the employer name in listing recommendations. Allow staff to add or remove openings manually and select the recipient contact for each.
+- [x] **Preview** — Preview the exact outgoing information per recipient. Include the selected application and CV, target job, recipient, explicitly shared contact fields and optional summary. Check the actual document or its download before sending. Keep agency notes private. Explain document sharing on the application form.
+- [x] **Workflow** — Support one confirmation for multiple recipients. Reuse the existing single-referral rules for each candidate, opening and contact. Check eligibility and duplicates before confirmation, require explicit acknowledgement for intentional repeats and preserve the original application.
+- [x] **Backend** — Track a stable request identifier per selected item, one case per referral and individual delivery results. Persist prepared cases before delivery. Retry only failed items and reconcile interrupted requests against existing cases before resubmitting.
+- [x] **Acceptance** — Check sending to three employers with one simulated failure. Two successes must remain intact after retry, with no duplicate deliveries or changes to the source CV.
+
+Verification — Verified three persisted employer drafts and idempotent retries via the API. Simulated partial failure and retry with mocked delivery. Live SMTP remains deferred.
 
 ## 4. Build the two recipient views and collect outcomes
 

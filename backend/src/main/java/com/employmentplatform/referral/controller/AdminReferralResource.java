@@ -71,7 +71,8 @@ public class AdminReferralResource {
     public Detail prepare(@Valid @RequestBody Prepare request, Principal staff) {
         UUID id = referrals.prepare(request.applicationId(), request.listingId(), request.contactId(), request.agentId(),
                 Boolean.TRUE.equals(request.shareEmail()), Boolean.TRUE.equals(request.sharePhone()), request.summary(),
-                Boolean.TRUE.equals(request.allowRepeat()), staff.getName());
+                Boolean.TRUE.equals(request.allowRepeat()), Boolean.TRUE.equals(request.shareMessage()),
+                request.requestId(), staff.getName());
         return referrals.get(id);
     }
 
@@ -125,7 +126,8 @@ public class AdminReferralResource {
     }
 
     public record Prepare(@NotNull UUID applicationId, @NotNull UUID listingId, UUID contactId, UUID agentId,
-                          Boolean shareEmail, Boolean sharePhone, @Size(max = 10000) String summary, Boolean allowRepeat) {
+                          Boolean shareEmail, Boolean sharePhone, @Size(max = 10000) String summary, Boolean allowRepeat,
+                          Boolean shareMessage, UUID requestId) {
     }
 
     public record StaffReply(@NotNull Side side, @NotNull ReplyStatus status, @NotNull Source source,

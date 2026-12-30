@@ -153,7 +153,7 @@ Use `[]` to clear an optional answer. Omitting an answer retains a prefilled val
 | `GET /api/admin/job-listings/{id}/matching-requirements` | — | `Requirements` |
 | `PUT /api/admin/job-listings/{id}/matching-requirements` | `Requirements`, fields optional on write | `Requirements` |
 
-- `Recommendation = {listingId, listingTitle, candidateId, candidateName, positionId, positionName, needsReview, score, reasons: string[]}`. The score counts confirmed matches. Display reason codes such as `POSITION_MATCH`, `PAY_UNKNOWN`, and `HOURS_MISMATCH` as translated UI labels.
+- `Recommendation = {listingId, listingTitle, employerName, candidateId, candidateName, positionId, positionName, needsReview, score, reasons: string[]}`. The score counts confirmed matches. Display reason codes such as `POSITION_MATCH`, `PAY_UNKNOWN`, and `HOURS_MISMATCH` as translated UI labels.
 - `Requirements = {weeklyHours, weeklyDaysOff, minimumExperience, requiredLanguages: UUID[], requiredSkills: UUID[]}`. Numeric limits are 1–168 hours, 0–7 days, and 0–999 years. Null means unset. Missing arrays on write become empty.
 
 ## Referrals and follow-up
@@ -162,7 +162,7 @@ Use `[]` to clear an optional answer. Omitting an answer retains a prefilled val
 | --- | --- | --- |
 | `GET /api/admin/referrals` | Query `q?`, `agentId?`, `employerId?`, `candidateId?`, `outcome?`, `attention?`, `deliveryStatus?`, `page`, `size` | `Slice<ReferralQueueItem>` |
 | `GET /api/admin/referrals/{id}` | — | `ReferralDetail` |
-| `POST /api/admin/referrals` | `{applicationId, listingId, contactId?, agentId?, shareEmail?, sharePhone?, summary?, allowRepeat?}` | `201 ReferralDetail` |
+| `POST /api/admin/referrals` | `{applicationId, listingId, contactId?, agentId?, shareEmail?, sharePhone?, shareMessage?, summary?, allowRepeat?, requestId?}` | `201 ReferralDetail` |
 | `POST /api/admin/referrals/{id}/send` | — | `204` |
 | `POST /api/admin/referrals/{id}/emails/{emailId}/retry` | — | `204` |
 | `POST /api/admin/referrals/{id}/reminders/{side}` | Side in path | `204` |
@@ -178,9 +178,9 @@ The frontend route `/referrals#token=…` sends the fragment token as `X-Referra
 
 - `ReferralQueueItem = {referral: ReferralQueueRow, comparison}`. `ReferralQueueRow = {id, candidateId, candidateName, employerId, employerName, listingId, listingTitle, agentId, outcome, sentAt, nextAction, candidateReply, employerReply, deliveryStatus, needsAttention}`.
 - `ReferralDetail = {referral: ReferralCase, comparison, replies: ReferralReply[], timeline: ReferralEvent[], deliveries: ReferralDelivery[], attempts: Attempt[]}`.
-- `ReferralCase = {id, candidateId, applicationId, listingId, employerId, contactId, candidateName, listingTitle, employerName, recipientName, candidateEmail, recipientEmail, sharedEmail, sharedPhone, sharedSummary, agentId, sentBy, createdAt, sentAt, employerPortalId, candidatePortalId, outcome, nextAction, confirmationDate, startDate, salary, currency, payPeriod}`.
+- `ReferralCase = {id, candidateId, applicationId, listingId, employerId, contactId, candidateName, listingTitle, employerName, recipientName, candidateEmail, recipientEmail, sharedEmail, sharedPhone, sharedSummary, sharedMessage, agentId, sentBy, createdAt, sentAt, employerPortalId, candidatePortalId, outcome, nextAction, confirmationDate, startDate, salary, currency, payPeriod}`.
 - `ReferralReply = {id, side, status, source, note, recordedBy, recordedAt}`. `ReferralEvent = {id, kind, staffId, note, outcome, nextAction, confirmationDate, startDate, salary, currency, payPeriod, recordedAt}`.
-- `ReferralDelivery = {id, kind, status, requestedBy, createdAt}`. `Attempt = {id, emailId, status, staffId, attemptedAt}`. `PortalCase = {id, listingTitle, employerName, candidateName, sharedEmail, sharedPhone, sharedSummary, sentAt, reply, cvAvailable}`. Unshared fields can be null.
+- `ReferralDelivery = {id, kind, status, requestedBy, createdAt}`. `Attempt = {id, emailId, status, staffId, attemptedAt}`. `PortalCase = {id, listingTitle, employerName, candidateName, sharedEmail, sharedPhone, sharedSummary, sharedMessage, sentAt, reply, cvAvailable}`. Unshared fields can be null.
 - Sides are `CANDIDATE` and `EMPLOYER`. Reply statuses are `NO_CONTACT`, `CONTACT_MADE`, `IN_NEGOTIATION`, `HIRED`, and `NOT_PROCEEDING`. Staff reply sources are `EMAIL`, `PHONE`, and `OTHER`. The API records portal replies as `PORTAL`.
 - Official outcomes are `OPEN`, `FOLLOW_UP_NEEDED`, `IN_NEGOTIATION`, `HIRE_CONFIRMED`, and `CLOSED_WITHOUT_PLACEMENT`. Hiring terms only apply to `HIRE_CONFIRMED`. Salary, currency, and pay period are supplied together or left unset.
 - Reply comparisons are `AWAITING_BOTH`, `AWAITING_CANDIDATE`, `AWAITING_EMPLOYER`, `AGREE`, and `DISAGREE`. Delivery filter values are `DRAFT`, `PENDING`, `SENT`, and `FAILED`. Delivery kinds are `DOCUMENTS`, `CANDIDATE_LINK`, `EMPLOYER_REMINDER`, and `CANDIDATE_REMINDER`.

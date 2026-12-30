@@ -29,7 +29,7 @@ class MatchingServiceTest {
     void givenCandidateAndListing_whenSearchingBothDirections_thenReturnsTheSameRecommendation() {
         UUID candidateId = UUID.randomUUID();
         UUID listingId = UUID.randomUUID();
-        Recommendation match = new Recommendation(listingId, "Cook", candidateId, "Example", UUID.randomUUID(),
+        Recommendation match = new Recommendation(listingId, "Cook", "Studio", candidateId, "Example", UUID.randomUUID(),
                 "Kuvar", true, 1, List.of("POSITION_MATCH", "PAY_UNKNOWN"));
         when(candidates.candidate(candidateId)).thenReturn(Optional.of(new Candidate(candidateId, "Example", "e@example.org")));
         when(listings.existsById(listingId)).thenReturn(true);
@@ -43,9 +43,9 @@ class MatchingServiceTest {
     void givenAnotherMatchBeyondPageSize_whenSearching_thenReturnsPageWithContinuation() {
         UUID listingId = UUID.randomUUID();
         UUID positionId = UUID.randomUUID();
-        Recommendation first = new Recommendation(listingId, "Cook", UUID.randomUUID(), "First", positionId,
+        Recommendation first = new Recommendation(listingId, "Cook", "Studio", UUID.randomUUID(), "First", positionId,
                 "Kuvar", false, 2, List.of("POSITION_MATCH", "PAY_MATCH"));
-        Recommendation second = new Recommendation(listingId, "Cook", UUID.randomUUID(), "Second", positionId,
+        Recommendation second = new Recommendation(listingId, "Cook", "Studio", UUID.randomUUID(), "Second", positionId,
                 "Kuvar", false, 1, List.of("POSITION_MATCH"));
         when(listings.existsById(listingId)).thenReturn(true);
         when(matches.search(null, listingId, 2, 1)).thenReturn(List.of(first, second));

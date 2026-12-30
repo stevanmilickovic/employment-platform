@@ -89,12 +89,12 @@ public class ReferralRepository {
         jdbc.sql("""
                 INSERT INTO referral (id, candidate_id, application_id, listing_id, employer_id, contact_id,
                     candidate_name, listing_title, employer_name, recipient_name, candidate_email, recipient_email,
-                    shared_email, shared_phone, shared_summary, agent_id)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    shared_email, shared_phone, shared_summary, shared_message, agent_id)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """).params(referral.id(), referral.candidateId(), referral.applicationId(), referral.listingId(),
                 referral.employerId(), referral.contactId(), referral.candidateName(), referral.listingTitle(),
                 referral.employerName(), referral.recipientName(), referral.candidateEmail(), referral.recipientEmail(),
-                referral.sharedEmail(), referral.sharedPhone(), referral.sharedSummary(), referral.agentId()).update();
+                referral.sharedEmail(), referral.sharedPhone(), referral.sharedSummary(), referral.sharedMessage(), referral.agentId()).update();
     }
 
     public void prepareDelivery(UUID id, UUID staffId, UUID employerPortal, UUID candidatePortal) {
@@ -166,6 +166,7 @@ public class ReferralRepository {
                     CASE WHEN :employer THEN r.shared_email END AS shared_email,
                     CASE WHEN :employer THEN r.shared_phone END AS shared_phone,
                     CASE WHEN :employer THEN r.shared_summary END AS shared_summary,
+                    CASE WHEN :employer THEN r.shared_message END AS shared_message,
                     r.sent_at, reply.status AS reply, :employer AS cv_available
                 FROM referral r
                 LEFT JOIN LATERAL (SELECT status FROM referral_reply WHERE referral_id = r.id AND side = :side

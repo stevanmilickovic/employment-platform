@@ -40,13 +40,13 @@ public final class ReferralRecords {
     public record Draft(UUID id, UUID candidateId, UUID applicationId, UUID listingId, UUID employerId, UUID contactId,
                         String candidateName, String listingTitle, String employerName, String recipientName,
                         String candidateEmail, String recipientEmail, String sharedEmail, String sharedPhone,
-                        String sharedSummary, UUID agentId) {
+                        String sharedSummary, String sharedMessage, UUID agentId) {
     }
 
     public record Case(UUID id, UUID candidateId, UUID applicationId, UUID listingId, UUID employerId, UUID contactId,
                        String candidateName, String listingTitle, String employerName, String recipientName,
                        String candidateEmail, String recipientEmail, String sharedEmail, String sharedPhone,
-                       String sharedSummary, UUID agentId, UUID sentBy, OffsetDateTime createdAt, OffsetDateTime sentAt,
+                       String sharedSummary, String sharedMessage, UUID agentId, UUID sentBy, OffsetDateTime createdAt, OffsetDateTime sentAt,
                        UUID employerPortalId, UUID candidatePortalId, Outcome outcome, String nextAction,
                        LocalDate confirmationDate, LocalDate startDate, BigDecimal salary, String currency,
                        PayPeriod payPeriod) {
@@ -90,7 +90,7 @@ public final class ReferralRecords {
     }
 
     public record PortalCase(UUID id, String listingTitle, String employerName, String candidateName, String sharedEmail,
-                             String sharedPhone, String sharedSummary, OffsetDateTime sentAt, ReplyStatus reply,
+                             String sharedPhone, String sharedSummary, String sharedMessage, OffsetDateTime sentAt, ReplyStatus reply,
                              boolean cvAvailable) {
     }
 

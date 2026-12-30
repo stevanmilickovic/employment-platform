@@ -380,24 +380,117 @@ export function tables(host: HTMLElement): Record<Section, Table> {
     ], section => api(questionnairePath + '/editor', 'POST', { id: row?.id, section, questions: payload() }), group, payload);
   }
 
-  async function openMatches(path: string) {
-    const group = details();
-    let page = 0;
-    async function load() {
-      const data = await rows(query(path, { page, size: 20 }));
-      const previous = button(t('Previous', 'Prethodna'), () => { page--; void load(); });
-      const next = button(t('Next', 'Sljedeća'), () => { page++; void load(); });
-      previous.disabled = page === 0;
-      next.disabled = !data.hasNext;
-      group.replaceChildren(...data.content.map(row => line(row.candidateName, `${row.listingTitle} · ${row.score}`)),
-        ...(data.content.length ? [] : [element('p', t('No results', 'Nema rezultata'))]), previous, next);
-    }
-    await load();
-    await edit(t('Matches', 'Predlozi'), [], undefined, group);
+  function sharedDocuments(row: Row) {
+    const group = details(
+      element('h3', row.candidateName + ' · ' + row.listingTitle),
+      line(employerLabel(), row.employerName),
+      line(t('Recipient', 'Primalac'), row.recipientName + ' · ' + row.recipientEmail),
+      cvLink(row.applicationId));
+    if (row.sharedEmail) group.append(line(email(), row.sharedEmail));
+    if (row.sharedPhone) group.append(line(t('Phone', 'Telefon'), row.sharedPhone));
+    if (row.sharedMessage) group.append(line(t('Cover message', 'Propratna poruka'), row.sharedMessage));
+    if (row.sharedSummary) group.append(line(t('Summary', 'Sažetak'), row.sharedSummary));
+    return group;
   }
 
-  function createReferral() {
-    let employerId: string | undefined;
+  function matchReason(code: string) {
+    const criteria: Options = {
+      POSITION: positionLabel(), LOCATION: locationLabel(), WORKPLACE_TYPE: catalogTypes().WORKPLACE_TYPE,
+      PAY: t('Pay', 'Plata'), HOURS: t('Hours', 'Radno vrijeme'), DAYS_OFF: t('Days off', 'Slobodni dani'),
+      EXPERIENCE: t('Experience', 'Iskustvo'), AVAILABILITY: t('Availability', 'Dostupnost'),
+      LANGUAGES: catalogTypes().LANGUAGE, SKILLS: catalogTypes().SKILL,
+    };
+    const results: Options = {
+      MATCH: t('match', 'odgovara'), MISMATCH: t('mismatch', 'ne odgovara'),
+      UNKNOWN: t('check details', 'provjeriti'), LATE: t('later start', 'kasniji početak'),
+    };
+    const split = code.lastIndexOf('_');
+    return criteria[code.slice(0, split)] + ' · ' + results[code.slice(split + 1)];
+  }
+
+  async function openMatches(path: string, candidate?: Row) {
+    const drafts = new Map<string, Row>();
+    const previews = details();
+    const send = asyncButton(t('Review and send', 'Pregledaj i pošalji'), async () => {
+      const batch = [...drafts.values()];
+      if (!batch.length) return;
+      const results = details();
+      const confirmed = await edit(t('Confirm sending', 'Potvrdi slanje'), [], async () => {
+        for (const row of batch) {
+          const url = referralPath + '/' + row.id;
+          const record = details(element('h3', row.employerName + ' · ' + row.candidateName));
+          results.append(record);
+          try {
+            await api(url + '/send', 'POST');
+          } catch {
+            // Delivery may have completed before the browser lost the response.
+          }
+          try {
+            const detail = await api(url);
+            for (const delivery of detail.deliveries) {
+              record.append(line(format(delivery.kind), format(delivery.status)));
+            }
+            if (!detail.deliveries.length) record.append(element('p', t('Not sent', 'Nije poslato')));
+            if (detail.referral.sentAt) drafts.delete(row.id);
+          } catch {
+            record.append(element('p', t('Check delivery in Referrals.', 'Provjeri slanje u prosljeđivanjima.')));
+          }
+          record.append(asyncButton(t('Open case', 'Otvori predmet'), () => sections.referrals.open({ id: row.id, referral: row })));
+        }
+        return { id: 'confirmed' };
+      }, details(...batch.map(sharedDocuments)));
+      if (confirmed) {
+        renderPreviews();
+        await edit(t('Delivery results', 'Rezultati slanja'), [], undefined, results);
+      }
+    });
+    function renderPreviews() {
+      previews.replaceChildren();
+      send.hidden = !drafts.size;
+      for (const row of drafts.values()) {
+        previews.append(line(row.employerName, row.listingTitle + ' · ' + row.candidateName),
+          button(t('Remove from send, keep draft', 'Ukloni iz slanja i zadrži nacrt'), () => {
+            drafts.delete(row.id);
+            renderPreviews();
+          }));
+      }
+    }
+    async function add(match?: Row) {
+      const detail = await createReferral(match, candidate);
+      if (detail) {
+        drafts.set(detail.referral.id, detail.referral);
+        renderPreviews();
+      }
+    }
+    renderPreviews();
+    const recommendations = await historyPage(path, {}, t('Recommendations', 'Predlozi'), row =>
+      details(element('h3', [row.candidateName, row.listingTitle, row.employerName].join(' · ')),
+        line(t('Matching criteria', 'Broj poklapanja'), row.score),
+        element('p', row.reasons.map(matchReason).join(' / ')),
+        ...(row.needsReview ? [element('strong', t('Review required', 'Potrebna provjera'))] : []),
+        asyncButton(t('Prepare draft', 'Pripremi nacrt'), () => add(row))));
+    await edit(t('Matches', 'Predlozi'), [], undefined, details(
+      asyncButton(t('Add manually', 'Dodaj ručno'), () => add()), previews, send, recommendations));
+  }
+
+  async function createReferral(match?: Row, candidate?: Row) {
+    const listing = match ? await api(listingPath + '/' + match.listingId) : undefined;
+    let employerId = listing?.employerId;
+    const candidateId = candidate?.id ?? match?.candidateId;
+    const profile = candidateId ? await api(candidatePath + '/' + candidateId) : null;
+    const applications: Options = {};
+    if (profile) {
+      for (const application of profile.applications) {
+        if (application.status === 'APPROVED') {
+          applications[application.id] = [profile.candidate.name,
+            application.submittedListingTitle ?? t('Open application', 'Otvorena prijava'),
+            format(application.submittedAt)].join(' · ');
+        }
+      }
+      if (!Object.keys(applications).length) throw new Error(t('No approved application.', 'Nema odobrene prijave.'));
+    }
+    let requestId = crypto.randomUUID();
+    let previous: string | undefined;
     const contactLookup: Lookup = {
       path: '',
       source: () => employerId ? employerPath + '/' + employerId + '/contacts' : undefined,
@@ -406,17 +499,24 @@ export function tables(host: HTMLElement): Record<Section, Table> {
       create: { label: addContact, run: async () => employerId ? contactEditor(employerId) : undefined },
     };
     return edit(addReferral(), [
-      linked('applicationId', t('Application', 'Prijava'), applicationLookup, undefined, undefined, true),
+      profile ? choice('applicationId', t('Application and CV', 'Prijava i CV'), applications)
+        : linked('applicationId', t('Application', 'Prijava'), applicationLookup, undefined, undefined, true),
       linked('listingId', t('Job listing', 'Oglas'), {
         ...listingLookup, onPick: row => { employerId = row?.employerId; },
-      }, undefined, undefined, true),
+      }, listing?.id, listing?.details.title, true),
       linked('contactId', t('Employer contact (optional)', 'Kontakt poslodavca (opciono)'), contactLookup),
       linked('agentId', t('Assigned admin', 'Zaduženi administrator'), accountLookup),
       field('shareEmail', t('Share email', 'Podijeli email'), false, 'checkbox'),
+      field('shareMessage', t('Include cover message', 'Uključi propratnu poruku'), false, 'checkbox'),
       field('sharePhone', t('Share phone', 'Podijeli telefon'), false, 'checkbox'),
       field('summary', t('Summary', 'Sažetak'), null, 'textarea'),
       field('allowRepeat', t('Allow repeat referral', 'Dozvoli ponovno prosljeđivanje'), false, 'checkbox'),
-    ], values => save(referralPath, undefined, values));
+    ], values => {
+      const snapshot = JSON.stringify(values);
+      if (previous && snapshot !== previous) requestId = crypto.randomUUID();
+      previous = snapshot;
+      return api(referralPath, 'POST', { ...values, requestId });
+    });
   }
 
   const sections: Record<Section, Table> = {
@@ -497,7 +597,7 @@ export function tables(host: HTMLElement): Record<Section, Table> {
                 return api(invite, 'POST', { refreshQuestions });
               })),
           ],
-          asyncButton(t('Find matching listings', 'Pronađi odgovarajuće oglase'), () => openMatches(path + '/matches')),
+          asyncButton(t('Find matching listings', 'Pronađi odgovarajuće oglase'), () => openMatches(path + '/matches', row)),
           element('h3', t('Approved answers', 'Odobreni odgovori')), ...approved, history,
           element('h3', t('Application history', 'Istorija prijava')),
           ...profile.applications.map((application: Row) => details(
@@ -599,12 +699,15 @@ export function tables(host: HTMLElement): Record<Section, Table> {
         choice('attention', t('Needs attention', 'Potrebna pažnja'), { '': all(), true: t('Yes', 'Da'), false: t('No', 'Ne') }),
         linked('employerId', employerLabel(), employerLookup), linked('candidateId', t('Candidate', 'Kandidat'), candidateLookup),
         linked('agentId', t('Assigned admin', 'Zaduženi administrator'), accountLookup)],
-      add: { label: addReferral(), async run() { await createReferral(); } },
+      add: { label: addReferral(), async run() {
+        const detail = await createReferral();
+        if (detail) await sections.referrals.open(detail);
+      } },
       async open(item) {
         const path = referralPath + '/' + item.referral.id;
         const detail = await api(path);
         const row = detail.referral;
-        const group = details(line(employerLabel(), row.employerName), line(titleLabel(), row.listingTitle),
+        const group = details(sharedDocuments(row),
           line(t('Comparison', 'Poređenje'), format(detail.comparison)),
           ...detail.replies.map((reply: Row) => line(format(reply.side), format(reply.status))),
           ...(row.sentAt ? [] : [asyncButton(t('Send referral', 'Pošalji kandidata'), () => confirm(t('Send referral', 'Pošalji kandidata'), path + '/send'))]),

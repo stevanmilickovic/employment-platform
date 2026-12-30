@@ -14,7 +14,7 @@ public class MatchingRepository {
 
     private static final String RECOMMENDATIONS = """
             WITH eligible_pairs AS (
-                SELECT listing.id AS listing_id, listing.title AS listing_title, listing.position_id,
+                SELECT listing.id AS listing_id, listing.title AS listing_title, employer.name AS employer_name, listing.position_id,
                        position.name AS position_name, candidate.id AS candidate_id, candidate.name AS candidate_name,
                        listing.location_id, city.parent_id AS country_id, employer.workplace_type_id,
                        listing.maximum_pay, listing.currency, listing.pay_period, listing.start_date,
@@ -126,7 +126,7 @@ public class MatchingRepository {
                   AND (days_result IS DISTINCT FROM 'DAYS_OFF_MISMATCH'
                        OR answers->'days_off_required'->>0 IS DISTINCT FROM 'true')
             )
-            SELECT listing_id, listing_title, candidate_id, candidate_name, position_id, position_name, reasons,
+            SELECT listing_id, listing_title, employer_name, candidate_id, candidate_name, position_id, position_name, reasons,
                    (SELECT count(*) FROM unnest(reasons) AS reason WHERE reason LIKE '%!_MATCH' ESCAPE '!') AS score,
                    EXISTS (SELECT 1 FROM unnest(reasons) AS reason WHERE reason NOT LIKE '%!_MATCH' ESCAPE '!') AS needs_review
             FROM qualified
@@ -143,7 +143,7 @@ public class MatchingRepository {
     public List<Recommendation> search(UUID candidateId, UUID listingId, int limit, long offset) {
         return jdbc.sql(RECOMMENDATIONS).param("candidateId", candidateId).param("listingId", listingId)
                 .param("limit", limit).param("offset", offset).query((rs, row) -> new Recommendation(
-                        rs.getObject("listing_id", UUID.class), rs.getString("listing_title"),
+                        rs.getObject("listing_id", UUID.class), rs.getString("listing_title"), rs.getString("employer_name"),
                         rs.getObject("candidate_id", UUID.class), rs.getString("candidate_name"),
                         rs.getObject("position_id", UUID.class), rs.getString("position_name"),
                         rs.getBoolean("needs_review"), rs.getInt("score"),
