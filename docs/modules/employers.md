@@ -19,3 +19,5 @@ The staff detail view links contacts to paginated opening and referral histories
 Staff can copy or call application and employer contact numbers. WhatsApp and Viber shortcuts require an explicit international prefix (+ or 00). No message or case details are passed to either app.
 
 Staff manually record contract dispatch and signed return dates, the assigned agent, terms and an optional deadline. A missing return is overdue the day after the agreed deadline in Montenegro. Record a renewal as a new agreement. No document or message is sent.
+
+The invoice register records manually issued fees. Only staff administrators can enter and edit them. It neither generates bills nor contacts employers. Payment dates mark full settlement. No salary is copied as an agency fee. Totals are grouped by currency. The register does not handle partial payments or foreign exchange.

@@ -204,3 +204,7 @@ Admin GET /api/admin/reports returns metric IDs, counts and applied filters. App
 ## Employer contracts
 
 Admin GET /api/admin/contracts supports employerId, agentId, status (OUTSTANDING, OVERDUE or RETURNED), sort, page and size. POST creates a separate agreement. PUT /api/admin/contracts/{id} updates it for the same employer. Send employerId, agentId, sentDate, terms and optional dueDate and returnedDate. Each write returns the record ID.
+
+## Agency invoices
+
+Admin GET /api/admin/invoices returns paged content, hasNext and outstanding balances per currency across all pages for the chosen employer, regardless of the paid filter. Filters are employerId, paid, sort, page and size. POST records an existing invoice. PUT /api/admin/invoices/{id} updates it. Fields are employerId, optional referralId for a confirmed placement, number, issuedOn, positive amount (up to two decimals), currency and optional paidOn. Payment date determines status. Repeating a number for the same employer returns 409.

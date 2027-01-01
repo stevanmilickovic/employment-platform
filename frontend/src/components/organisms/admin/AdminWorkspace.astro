@@ -115,6 +115,10 @@
           table.replaceChildren();
           paging.replaceChildren();
           feedback.textContent = result.content.length ? '' : t('No records found.', 'Nema zapisa.');
+          if (result.outstanding) {
+            const balances = result.outstanding.map(item => item.total + ' ' + item.currency);
+            table.append(element('p', t('Total outstanding', 'Ukupno neplaćeno') + ' · ' + (balances.join(' / ') || '0')));
+          }
           const grid = element('table');
           grid.setAttribute('aria-label', definition.label);
           const heading = grid.createTHead().insertRow();

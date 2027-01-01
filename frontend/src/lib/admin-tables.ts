@@ -40,7 +40,7 @@ const addAccount = () => t('Add admin account', 'Dodaj administratorski nalog');
 const addQuestion = () => t('Add question', 'Dodaj pitanje');
 
 export type Section = 'applications' | 'candidates' | 'employers' | 'job-listings' |
-  'referrals' | 'inbox' | 'questionnaires' | 'catalogs' | 'accounts' | 'reports' | 'contracts';
+  'referrals' | 'inbox' | 'questionnaires' | 'catalogs' | 'accounts' | 'reports' | 'contracts' | 'invoices';
 
 export interface Column {
   label: string;
@@ -599,6 +599,28 @@ export function tables(host: HTMLElement): Record<Section, Table> {
     });
   }
 
+  const invoicePath = '/admin/invoices';
+  function invoiceEditor(row?: Row) {
+    let employerId = row?.employerId;
+    const placement: Lookup = {
+      path: referralPath, label: caseLabel,
+      source: () => employerId ? query(referralPath, { employerId, outcome: 'HIRE_CONFIRMED' }) : undefined,
+    };
+    return edit(row ? t('Edit invoice', 'Uredi fakturu') : t('Record invoice', 'Evidentiraj fakturu'), [
+      ...(row ? [] : [linked('employerId', employerLabel(), {
+        ...employerLookup, onPick: employer => { employerId = employer?.id; },
+      }, undefined, undefined, true)]),
+      linked('referralId', t('Confirmed placement (optional)', 'Potvrđeno zaposlenje (opciono)'), placement,
+        row?.referralId, row?.candidateName),
+      { ...field('number', t('Invoice number', 'Broj fakture'), row?.number, 'text', true), maxLength: 80 },
+      field('issuedOn', t('Invoice date', 'Datum fakture'), row?.issuedOn, 'date', true),
+      { ...field('amount', t('Agency fee', 'Naknada agencije'), row?.amount, 'number', true), min: 0.01, step: '0.01' },
+      { ...field('currency', t('Currency code', 'Oznaka valute'), row?.currency ?? 'EUR', 'text', true), maxLength: 3 },
+      field('paidOn', t('Payment date (blank if unpaid)', 'Datum uplate (prazno ako nije plaćeno)'), row?.paidOn, 'date'),
+    ], values => save(invoicePath, row?.id, { ...values, employerId: row?.employerId ?? values.employerId,
+      currency: String(values.currency).toUpperCase() }), row ? line(employerLabel(), row.employerName) : undefined);
+  }
+
   const contractPath = '/admin/contracts';
   const contractStates = {
     OUTSTANDING: t('Awaiting signature', 'Čeka potpis'),
@@ -896,6 +918,17 @@ export function tables(host: HTMLElement): Record<Section, Table> {
         async run(kind) { if (kind) await catalogEditor(kind); },
       },
       async open(row) { await catalogEditor(row.kind, row); },
+    },
+    invoices: {
+      label: t('Invoices', 'Fakture'), path: invoicePath, paged: true,
+      columns: [column(t('Number', 'Broj'), 'number'), column(employerLabel(), 'employerName'),
+        column(t('Candidate', 'Kandidat'), 'candidateName'), column(t('Issued', 'Izdato'), 'issuedOn'),
+        { label: t('Agency fee', 'Naknada agencije'), read: row => row.amount.toFixed(2) + ' ' + row.currency },
+        { label: status(), read: row => row.paidOn ? t('Paid', 'Plaćeno') + ' · ' + row.paidOn : t('Unpaid', 'Neplaćeno') }],
+      filters: [linked('employerId', employerLabel(), employerLookup),
+        choice('paid', status(), { '': all(), true: t('Paid', 'Plaćeno'), false: t('Unpaid', 'Neplaćeno') })],
+      add: { label: t('Record invoice', 'Evidentiraj fakturu'), async run() { await invoiceEditor(); } },
+      async open(row) { await invoiceEditor(row); },
     },
     contracts: {
       label: t('Contracts', 'Ugovori'), path: contractPath, paged: true,

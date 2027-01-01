@@ -9,6 +9,7 @@ export interface RowPage {
   content: Row[];
   hasNext?: boolean;
   totalPages?: number;
+  outstanding?: { currency: string; total: string }[];
 }
 
 export async function api<T = Row>(path: string, method = 'GET', data?: object): Promise<T> {
@@ -48,7 +49,7 @@ export function query(path: string, values: Record<string, string | number | und
   return path + (path.includes('?') ? '&' : '?') + params;
 }
 
-export async function rows(path: string) {
+export async function rows(path: string): Promise<RowPage> {
   const result = await api<Row[] | RowPage>(path);
   return Array.isArray(result) ? { content: result } : result;
 }

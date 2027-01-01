@@ -1,8 +1,8 @@
 # Recruitment platform follow-up plan
 
-**Open · 1 January 2027** — Builds on the [five completed milestones](phase-one-implementation.md). The Word brief defines the recruitment workflow. The 2026 workbook shows how staff tracked people, openings, referrals and invoices. The [module notes](modules/README.md) document earlier scope decisions.
+**Live verification pending · 1 January 2027** — Builds on the [five completed milestones](phase-one-implementation.md). The Word brief defines the recruitment workflow. The 2026 workbook shows how staff tracked people, openings, referrals and invoices. The [module notes](modules/README.md) document earlier scope decisions.
 
-Prioritize milestones 1–4 for the client presentation. Milestones 5–8 improve daily work. Milestones 9–12 are proposed extensions requiring agency decisions on commercial terms, financial records and historical data. They can be scheduled separately from the core release.
+Prioritize milestones 1–4 for the client presentation. Milestones 5–8 improve daily work. Paid advertising is deferred. Contracts and invoices use manual staff entry. Historical records remain in the workbook.
 
 ## Presentation and release readiness
 
@@ -61,7 +61,7 @@ Synthetic database check — two applications, one approved candidate, three sen
 - [x] Apply existing file checks and preserve the submitted version. Avoid retaining abandoned drafts.
 - [ ] **Acceptance** — On mobile and desktop, compare the preview with the CV received by staff and shared with an employer. Check accented names, long experience sections and page breaks.
 
-Chrome at 375px verified the standalone handoff, removal and a replacement from the dialog. Extracted text from a three-page PDF preserved accented names. Verify final receipt during the controlled rehearsal.
+Chrome at 375px verified the standalone handoff, removal and a replacement from the dialog. Extracted text from a three-page PDF preserved accented names. Desktop submission and staff download produced identical bytes. Verify employer receipt during the controlled rehearsal.
 
 ### 8. Add WhatsApp and Viber shortcuts
 
@@ -70,7 +70,7 @@ Chrome at 375px verified the standalone handoff, removal and a replacement from 
 
 Verified generated call and messaging links in Chrome at 375px and 1280px, including local, international, missing and malformed numbers. Opening installed apps remains a device check.
 
-## Proposed extensions
+## Commercial records and historical data
 
 ### 9. Deferred by the agency — advertising prices and paid listings
 
@@ -87,8 +87,10 @@ Verified overdue filtering, a signed return, preservation of the original after 
 
 ### 11. Track invoices and outstanding amounts
 
-- [ ] Confirm billing triggers and permissions. Link invoices to employers and relevant placements. Capture invoice date, amount, currency, status and payment date. Keep salary separate from agency fees.
-- [ ] **Acceptance** — Reconcile invoice dates, statuses and amounts against a synthetic copy of the workbook register. Verify unpaid totals by currency and prevent duplicate billing on repeated actions.
+- [x] Use manual admin entry only. No automatic billing. Link invoices to employers and relevant placements. Capture invoice date, amount, currency, status and payment date. Keep salary separate from agency fees.
+- [x] **Acceptance** — Reconcile invoice dates, statuses and amounts against a synthetic copy of the workbook register. Verify unpaid totals by currency and prevent duplicate billing on repeated actions.
+
+The synthetic register showed 225.35 EUR and 12.99 USD outstanding. Recording payment of 225.23 EUR left 0.12 EUR and 12.99 USD. Duplicate numbers returned 409. Browser checks covered reports, contracts and invoices at 375px and 1280px, both languages and keyboard dismissal.
 
 ### 12. Retain the original workbook as a separate reference
 
