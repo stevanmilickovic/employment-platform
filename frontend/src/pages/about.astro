@@ -11,7 +11,7 @@ import BaseLayout from '../layouts/BaseLayout.astro';
            data-me="Nekome je važna jutarnja smjena, nekome obezbijeđen smještaj. Kad povezujemo kandidate i poslodavce, uz iskustvo gledamo i te detalje.">
           Nekome je važna jutarnja smjena, nekome obezbijeđen smještaj. Kad povezujemo kandidate i poslodavce, uz iskustvo gledamo i te detalje.
         </p>
-        <a class="arrow" href="/partners" data-en="Meet our partners" data-me="S kim sarađujemo">S kim sarađujemo</a>
+        <a href="/partners" data-en="Meet our partners" data-me="S kim sarađujemo">S kim sarađujemo</a>
       </div>
       <img src="/brand/star-bay.svg" width="660" height="400" alt="" />
     </header>
@@ -25,7 +25,7 @@ import BaseLayout from '../layouts/BaseLayout.astro';
         </p>
         <div class="links">
           <a class="primary" href="/jobs" data-en="Browse jobs" data-me="Pogledaj oglase">Pogledaj oglase</a>
-          <a class="arrow" href="/fast-application" data-en="Open application" data-me="Opšta prijava">Opšta prijava</a>
+          <a href="/fast-application" data-en="Open application" data-me="Opšta prijava">Opšta prijava</a>
         </div>
       </section>
 
@@ -78,8 +78,6 @@ import BaseLayout from '../layouts/BaseLayout.astro';
   a:hover { text-decoration: underline; text-underline-offset: .22em; }
   .primary { background: var(--action); color: var(--surface); border-radius: var(--radius-pill); padding: .68rem 1.25rem; }
   .primary:hover { background: var(--action-hover); text-decoration: none; }
-  .arrow::after { content: '→'; font-size: 1.25em; transition: transform var(--motion-fast) var(--ease-out); }
-  .arrow:hover::after { transform: translateX(.18rem); }
   #contact a { font-size: .95rem; overflow-wrap: anywhere; }
   svg { width: 1.15rem; flex: none; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linejoin: round; }
   @media (min-width: 557px) and (max-width: 800px) {
