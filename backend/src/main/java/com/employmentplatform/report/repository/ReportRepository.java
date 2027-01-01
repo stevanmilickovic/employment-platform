@@ -8,6 +8,7 @@ import java.util.Map;
 import com.employmentplatform.report.domain.RecruitmentReport.Entry;
 import com.employmentplatform.report.domain.RecruitmentReport.Filter;
 import com.employmentplatform.report.domain.RecruitmentReport.Metric;
+import org.springframework.jdbc.core.RowCallbackHandler;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 
@@ -76,7 +77,8 @@ public class ReportRepository {
     public Map<Metric, Long> counts(Filter filter) {
         var totals = new EnumMap<Metric, Long>(Metric.class);
         query(filter, "SELECT metric, count(*) FROM filtered GROUP BY metric")
-                .query(rs -> { while (rs.next()) totals.put(Metric.valueOf(rs.getString(1)), rs.getLong(2)); });
+                .query((RowCallbackHandler) rs ->
+                        totals.put(Metric.valueOf(rs.getString(1)), rs.getLong(2)));
         return totals;
     }
 

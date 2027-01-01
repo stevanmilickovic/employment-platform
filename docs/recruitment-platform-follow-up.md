@@ -28,7 +28,7 @@ Unit checks passed for three queued cases, early replies, closure and failed del
 - [x] Show the current answer and date to staff and authorized employer contacts on their existing referrals. Label missing answers as unknown.
 - [ ] **Acceptance** — Reopen an older employer link after the candidate changes availability. Verify the new date and status, unchanged case history and denial of access for an unrelated contact.
 
-Availability dates are informational. Age never invalidates an answer or affects scoring. Candidate-only authorization and reconfirmation passed unit checks. Astro check and build passed. Verify older links during the controlled rehearsal.
+Availability dates are informational. Age never invalidates an answer or affects scoring. Candidate-only authorization and reconfirmation passed unit checks. Astro check and build passed. The existing employer token reflected the candidate update across three cases. Employer writes and an unknown token returned 404.
 
 ### 4. Rehearse the complete workflow with real mail
 
@@ -51,9 +51,9 @@ Verified with unit tests and synthetic PostgreSQL records in both directions. Ex
 
 - [x] Document date and counting rules for applications, distinct approved candidates, referrals, replies and confirmed hires. Separate outstanding replies from negative and conflicting answers.
 - [x] Add period, agent, employer and position filters where applicable. Let authorized staff open the underlying records and reconcile totals with the sent-candidate register.
-- [ ] **Acceptance** — Verify totals for one candidate with multiple applications, three referrals, a retry and one confirmed hire. Check date boundaries and staff access.
+- [x] **Acceptance** — Verify totals for one candidate with multiple applications, three referrals, a retry and one confirmed hire. Check date boundaries and staff access.
 
-Synthetic database check — two applications, one approved candidate, three sent cases, two waiting, one with a response and one hire. Failed and successful attempts did not inflate totals. Unit tests and frontend checks passed. Confirm the counting conventions in the API notes with the agency.
+Synthetic database check — two applications, one approved candidate, three sent cases, two waiting, one with a response and one hire. Failed and successful attempts did not inflate totals. Unit tests and frontend checks passed. All eight API totals matched their detail lists. Date filters, paging and anonymous denial passed. Confirm the counting conventions in the API notes with the agency.
 
 ### 7. Attach a CV directly from the builder
 
