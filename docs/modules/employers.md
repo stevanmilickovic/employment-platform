@@ -17,3 +17,5 @@ Confirm whether to support multiple sites per employer and whether a referral re
 The staff detail view links contacts to paginated opening and referral histories scoped by employer ID. Candidate detail uses the corresponding candidate ID for referrals.
 
 Staff can copy or call application and employer contact numbers. WhatsApp and Viber shortcuts require an explicit international prefix (+ or 00). No message or case details are passed to either app.
+
+Staff manually record contract dispatch and signed return dates, the assigned agent, terms and an optional deadline. A missing return is overdue the day after the agreed deadline in Montenegro. Record a renewal as a new agreement. No document or message is sent.

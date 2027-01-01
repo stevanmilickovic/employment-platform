@@ -40,7 +40,7 @@ const addAccount = () => t('Add admin account', 'Dodaj administratorski nalog');
 const addQuestion = () => t('Add question', 'Dodaj pitanje');
 
 export type Section = 'applications' | 'candidates' | 'employers' | 'job-listings' |
-  'referrals' | 'inbox' | 'questionnaires' | 'catalogs' | 'accounts' | 'reports';
+  'referrals' | 'inbox' | 'questionnaires' | 'catalogs' | 'accounts' | 'reports' | 'contracts';
 
 export interface Column {
   label: string;
@@ -599,6 +599,25 @@ export function tables(host: HTMLElement): Record<Section, Table> {
     });
   }
 
+  const contractPath = '/admin/contracts';
+  const contractStates = {
+    OUTSTANDING: t('Awaiting signature', 'Čeka potpis'),
+    OVERDUE: t('Overdue', 'Rok istekao'),
+    RETURNED: t('Signed and returned', 'Potpisan i vraćen'),
+  };
+  function contractEditor(row?: Row) {
+    const title = row ? t('Edit contract', 'Uredi ugovor') : t('Record contract', 'Evidentiraj ugovor');
+    return edit(title, [
+      ...(row ? [] : [linked('employerId', employerLabel(), employerLookup, undefined, undefined, true)]),
+      linked('agentId', t('Responsible agent', 'Odgovorni agent'), accountLookup, row?.agentId, row?.agentEmail, true),
+      field('sentDate', t('Sent on', 'Datum slanja'), row?.sentDate, 'date', true),
+      field('dueDate', t('Return deadline', 'Rok za vraćanje'), row?.dueDate, 'date'),
+      field('returnedDate', t('Signed copy received', 'Primljen potpisan ugovor'), row?.returnedDate, 'date'),
+      { ...field('terms', t('Agreed terms', 'Dogovoreni uslovi'), row?.terms, 'textarea', true), maxLength: 5000 },
+    ], values => save(contractPath, row?.id, { ...values, employerId: row?.employerId ?? values.employerId }),
+    row ? line(employerLabel(), row.employerName) : undefined);
+  }
+
   const metrics: Options = {
     APPLICATIONS: t('Applications received', 'Primljene prijave'),
     APPROVED_CANDIDATES: t('Distinct approved candidates', 'Odobreni kandidati bez ponavljanja'),
@@ -877,6 +896,17 @@ export function tables(host: HTMLElement): Record<Section, Table> {
         async run(kind) { if (kind) await catalogEditor(kind); },
       },
       async open(row) { await catalogEditor(row.kind, row); },
+    },
+    contracts: {
+      label: t('Contracts', 'Ugovori'), path: contractPath, paged: true,
+      columns: [column(employerLabel(), 'employerName'), column(t('Agent', 'Agent'), 'agentEmail'),
+        column(t('Sent', 'Poslato'), 'sentDate'), column(t('Deadline', 'Rok'), 'dueDate'),
+        { label: status(), read: row => row.returnedDate ? contractStates.RETURNED + ' · ' + row.returnedDate
+          : row.overdue ? contractStates.OVERDUE : contractStates.OUTSTANDING }],
+      filters: [linked('employerId', employerLabel(), employerLookup), linked('agentId', t('Agent', 'Agent'), accountLookup),
+        choice('status', status(), { '': all(), ...contractStates })],
+      add: { label: t('Record contract', 'Evidentiraj ugovor'), async run() { await contractEditor(); } },
+      async open(row) { await contractEditor(row); },
     },
     reports: {
       label: t('Reports', 'Izvještaji'), path: '/admin/reports',

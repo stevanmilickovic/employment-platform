@@ -200,3 +200,7 @@ GET /api/admin/catalogs/JOB_POSITION/{id}/related returns target IDs. PUT on the
 ## Recruitment reports
 
 Admin GET /api/admin/reports returns metric IDs, counts and applied filters. Append /{metric} for paged records with id, name and occurredAt. Optional from and to dates include the entire local day in Europe/Podgorica. Filter by agentId, employerId and positionId. Applications use submission date and any reviewer, distinct candidates use profile approval date and reviewer, and hires use official confirmation date. Other rows use the referral send date, assigned agent and latest responses. A case with a single reply counts in both replies and waiting if still open. Retries do not add referrals.
+
+## Employer contracts
+
+Admin GET /api/admin/contracts supports employerId, agentId, status (OUTSTANDING, OVERDUE or RETURNED), sort, page and size. POST creates a separate agreement. PUT /api/admin/contracts/{id} updates it for the same employer. Send employerId, agentId, sentDate, terms and optional dueDate and returnedDate. Each write returns the record ID.

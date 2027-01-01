@@ -50,3 +50,6 @@ databaseChangeLog:
   - include:
       file: 0.2/008-related-positions.sql
       relativeToChangelogFile: true
+  - include:
+      file: 0.2/009-contracts.sql
+      relativeToChangelogFile: true

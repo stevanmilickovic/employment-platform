@@ -80,8 +80,10 @@ Verified generated call and messaging links in Chrome at 375px and 1280px, inclu
 
 ### 10. Track employer contracts
 
-- [ ] Record the employer, sent date, signed return date, agreed terms and responsible agent. Show outstanding contracts and preserve earlier agreements on renewal.
-- [ ] **Acceptance** — Find an overdue return using the agreed deadline, record its receipt and verify that a later agreement preserves the original terms.
+- [x] Record the employer, sent date, signed return date, agreed terms and responsible agent. Show outstanding contracts and preserve earlier agreements on renewal.
+- [x] **Acceptance** — Find an overdue return using the agreed deadline, record its receipt and verify that a later agreement preserves the original terms.
+
+Verified overdue filtering, a signed return, preservation of the original after renewal and rejection of an invalid date through the isolated admin API.
 
 ### 11. Track invoices and outstanding amounts
 
