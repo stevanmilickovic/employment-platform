@@ -1,6 +1,8 @@
 package com.employmentplatform.catalog.service;
 
 import java.util.Optional;
+import java.util.Set;
+import java.util.List;
 import java.util.UUID;
 
 import com.employmentplatform.catalog.domain.CatalogEntry;
@@ -27,6 +29,20 @@ class CatalogServiceTest {
 
     @InjectMocks
     private CatalogService catalogs;
+
+    @Test
+    void positionsCanRecommendAnotherRoleWithoutImplyingTheReverse() {
+        var source = new CatalogEntry(CatalogKind.JOB_POSITION, "Cook", null);
+        var target = new CatalogEntry(CatalogKind.JOB_POSITION, "Assistant", null);
+        when(entries.findForUpdate(source.getId(), source.getKind())).thenReturn(Optional.of(source));
+        when(entries.findAllById(List.of(target.getId()))).thenReturn(List.of(target));
+        when(entries.saveAndFlush(source)).thenReturn(source);
+        catalogs.update(source.getKind(), source.getId(), source.getName(), false, Set.of(target.getId()));
+        org.assertj.core.api.Assertions.assertThat(source.getRelatedPositions()).containsExactly(target.getId());
+        org.assertj.core.api.Assertions.assertThat(target.getRelatedPositions()).isEmpty();
+        assertThatExceptionOfType(ResponseStatusException.class).isThrownBy(() ->
+                catalogs.update(source.getKind(), source.getId(), source.getName(), false, Set.of(source.getId())));
+    }
 
     @Test
     void givenCityWithoutCountry_whenCreating_thenRejectsIt() {

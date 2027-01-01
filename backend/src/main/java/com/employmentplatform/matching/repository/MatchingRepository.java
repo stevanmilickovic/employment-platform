@@ -15,7 +15,7 @@ public class MatchingRepository {
     private static final String RECOMMENDATIONS = """
             WITH eligible_pairs AS (
                 SELECT listing.id AS listing_id, listing.title AS listing_title, employer.name AS employer_name, listing.position_id,
-                       position.name AS position_name, candidate.id AS candidate_id, candidate.name AS candidate_name,
+                       role_fit.reason AS position_result, position.name AS position_name, candidate.id AS candidate_id, candidate.name AS candidate_name,
                        listing.location_id, city.parent_id AS country_id, employer.workplace_type_id,
                        listing.maximum_pay, listing.currency, listing.pay_period, listing.start_date,
                        rules.weekly_hours, rules.weekly_days_off, rules.minimum_experience,
@@ -33,23 +33,35 @@ public class MatchingRepository {
                     WHERE answer.candidate_id = candidate.id AND question.field_key IS NOT NULL
                         AND answer.answer IS NOT NULL
                 ) profile
+                JOIN LATERAL (
+                    SELECT CASE WHEN possible.id = listing.position_id THEN 'POSITION_MATCH'
+                                ELSE 'POSITION_RELATED' END AS reason
+                    FROM (
+                        SELECT listing.position_id AS id
+                        UNION ALL
+                        SELECT link.source_id FROM related_position link
+                        JOIN catalog_entry source ON source.id = link.source_id
+                        WHERE link.target_id = listing.position_id AND NOT source.retired AND NOT position.retired
+                    ) possible
+                    WHERE (
+                      jsonb_exists(profile.answers->'positions', possible.id::text)
+                      OR EXISTS (
+                          SELECT 1 FROM job_application application
+                          WHERE application.candidate_id = candidate.id AND application.status = 'APPROVED'
+                            AND (application.submitted_position_id = possible.id OR EXISTS (
+                                SELECT 1 FROM application_position preferred
+                                WHERE preferred.application_id = application.id
+                                  AND preferred.position_id = possible.id))
+                      )
+                  )
+                    ORDER BY possible.id = listing.position_id DESC LIMIT 1
+                ) role_fit ON true
                 WHERE (CAST(:candidateId AS uuid) IS NULL OR candidate.id = :candidateId)
                   AND (CAST(:listingId AS uuid) IS NULL OR listing.id = :listingId)
                   AND listing.status = 'PUBLISHED' AND NOT listing.filled AND NOT employer.archived
                   AND (listing.application_deadline IS NULL OR listing.application_deadline > now())
                   AND EXISTS (SELECT 1 FROM candidate_questionnaire form
                               WHERE form.candidate_id = candidate.id AND form.status = 'APPROVED')
-                  AND (
-                      jsonb_exists(profile.answers->'positions', listing.position_id::text)
-                      OR EXISTS (
-                          SELECT 1 FROM job_application application
-                          WHERE application.candidate_id = candidate.id AND application.status = 'APPROVED'
-                            AND (application.submitted_position_id = listing.position_id OR EXISTS (
-                                SELECT 1 FROM application_position preferred
-                                WHERE preferred.application_id = application.id
-                                  AND preferred.position_id = listing.position_id))
-                      )
-                  )
                   AND NOT EXISTS (
                       SELECT 1 FROM questionnaire_question question
                       JOIN questionnaire_section section ON section.id = question.section_id
@@ -111,7 +123,7 @@ public class MatchingRepository {
                          ELSE 'SKILLS_MISMATCH' END AS skill_result
                 FROM eligible_pairs
             ), qualified AS (
-                SELECT *, array_remove(ARRAY['POSITION_MATCH', location_result, workplace_result, pay_result,
+                SELECT *, array_remove(ARRAY[position_result, location_result, workplace_result, pay_result,
                     hours_result, days_result, availability_result, experience_result, language_result, skill_result],
                     NULL) AS reasons
                 FROM comparisons

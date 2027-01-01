@@ -1,6 +1,7 @@
 package com.employmentplatform.catalog.controller;
 
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 
 import com.employmentplatform.catalog.domain.CatalogKind;
@@ -60,15 +61,21 @@ public class CatalogResource {
         return catalogs.create(kind, request.name(), request.parentId());
     }
 
+    @GetMapping("/JOB_POSITION/{id}/related")
+    public Set<UUID> relatedPositions(@PathVariable UUID id) {
+        return catalogs.relatedPositions(id);
+    }
+
     @PutMapping("/{kind}/{id}")
     public Entry update(@PathVariable CatalogKind kind, @PathVariable UUID id, @Valid @RequestBody UpdateEntry request) {
-        return catalogs.update(kind, id, request.name(), request.retired());
+        return catalogs.update(kind, id, request.name(), request.retired(), request.relatedPositions());
     }
 
     public record CreateEntry(@NotBlank @Size(max = 100) String name, UUID parentId) {
     }
 
-    public record UpdateEntry(@NotBlank @Size(max = 100) String name, @NotNull Boolean retired) {
+    public record UpdateEntry(@NotBlank @Size(max = 100) String name, @NotNull Boolean retired,
+                              @Size(max = 100) Set<@NotNull UUID> relatedPositions) {
     }
 
     public record SearchResult(List<Entry> content, int page, boolean hasNext) {

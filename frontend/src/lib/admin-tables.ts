@@ -313,10 +313,15 @@ export function tables(host: HTMLElement): Record<Section, Table> {
     };
   }
 
-  function catalogEditor(kind: string, row?: Row) {
+  async function catalogEditor(kind: string, row?: Row) {
     const fields: Field[] = [{ ...field('name', name(), row?.name, 'text', true), maxLength: 100 }];
     if (!row && kind === 'CITY') {
       fields.push(linked('parentId', t('Country', 'Država'), linkedCatalog('COUNTRY'), undefined, undefined, true));
+    }
+    if (row && kind === 'JOB_POSITION') {
+      const related = await api<string[]>(catalogPath + '/JOB_POSITION/' + row.id + '/related');
+      fields.push(linked('relatedPositions', t('Also suggest these jobs to candidates for this role',
+        'Kandidatima za ovu poziciju predloži i ove poslove'), linkedCatalog('JOB_POSITION', true), related));
     }
     if (row) fields.push(field('retired', t('Retired', 'Povučeno'), row.retired, 'checkbox'));
     const title = (row ? catalogEditLabels() : catalogCreateLabels())[kind];
@@ -465,6 +470,7 @@ export function tables(host: HTMLElement): Record<Section, Table> {
   }
 
   function matchReason(code: string) {
+    if (code === 'POSITION_RELATED') return t('Related role · review qualifications', 'Srodna pozicija · provjeri kvalifikacije');
     const criteria: Options = {
       POSITION: positionLabel(), LOCATION: locationLabel(), WORKPLACE_TYPE: catalogTypes().WORKPLACE_TYPE,
       PAY: t('Pay', 'Plata'), HOURS: t('Hours', 'Radno vrijeme'), DAYS_OFF: t('Days off', 'Slobodni dani'),
@@ -541,6 +547,8 @@ export function tables(host: HTMLElement): Record<Section, Table> {
         ...(row.needsReview ? [element('strong', t('Review required', 'Potrebna provjera'))] : []),
         asyncButton(t('Prepare draft', 'Pripremi nacrt'), () => add(row))));
     await edit(t('Matches', 'Predlozi'), [], undefined, details(
+      element('p', t('Roles with missing questionnaire approvals are excluded, including related roles.',
+        'Pozicije za koje nedostaju odobreni odgovori iz upitnika nisu prikazane, uključujući srodne pozicije.')),
       asyncButton(t('Add manually', 'Dodaj ručno'), () => add()), previews, send, recommendations));
   }
 

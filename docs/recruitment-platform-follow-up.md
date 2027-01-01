@@ -28,7 +28,7 @@ Unit checks passed for three queued cases, early replies, closure and failed del
 - [x] Show the current answer and date to staff and authorized employer contacts on their existing referrals. Label missing answers as unknown.
 - [ ] **Acceptance** — Reopen an older employer link after the candidate changes availability. Verify the new date and status, unchanged case history and denial of access for an unrelated contact.
 
-Candidate-only authorization and reconfirmation passed unit checks. Astro check and build passed. Verify older links during the controlled rehearsal.
+Availability dates are informational. Age never invalidates an answer or affects scoring. Candidate-only authorization and reconfirmation passed unit checks. Astro check and build passed. Verify older links during the controlled rehearsal.
 
 ### 4. Rehearse the complete workflow with real mail
 
@@ -41,9 +41,11 @@ Candidate-only authorization and reconfirmation passed unit checks. Astro check 
 
 ### 5. Improve matching for related positions
 
-- [ ] Have staff approve related roles and any one-way substitutions. Apply them in both search directions, distinguish related matches from exact ones and explain missing role-specific answers.
-- [ ] Preserve mandatory requirements, questionnaire approval and staff control over sending. Avoid duplicate suggestions when several preferences match.
-- [ ] **Acceptance** — Check an exact match, a related role, an unrelated role and a related role with incompatible pay or hours in both directions.
+- [x] Have staff approve related roles and any one-way substitutions. Apply them in both search directions, distinguish related matches from exact ones and explain missing role-specific answers.
+- [x] Preserve mandatory requirements, questionnaire approval and staff control over sending. Avoid duplicate suggestions when several preferences match.
+- [x] **Acceptance** — Check an exact match, a related role, an unrelated role and a related role with incompatible pay or hours in both directions.
+
+Verified with unit tests and synthetic PostgreSQL records in both directions. Exact and related results appeared separately. Unrelated and below-minimum offers were excluded. No substitutions are seeded.
 
 ### 6. Add management reporting
 
@@ -64,7 +66,7 @@ Candidate-only authorization and reconfirmation passed unit checks. Astro check 
 
 ## Proposed extensions
 
-### 9. Publish advertising prices and support paid listings
+### 9. Deferred by the agency — advertising prices and paid listings
 
 - [ ] Confirm packages, prices, currency, duration and contact details. Publish prices and an enquiry action in both site languages.
 - [ ] Distinguish agency-managed listings from direct applications. Verify the employer recipient and explain who receives the application and how the agency retains the CV before submission.
@@ -80,7 +82,7 @@ Candidate-only authorization and reconfirmation passed unit checks. Astro check 
 - [ ] Confirm billing triggers and permissions. Link invoices to employers and relevant placements. Capture invoice date, amount, currency, status and payment date. Keep salary separate from agency fees.
 - [ ] **Acceptance** — Reconcile invoice dates, statuses and amounts against a synthetic copy of the workbook register. Verify unpaid totals by currency and prevent duplicate billing on repeated actions.
 
-### 12. Decide how to handle historical Excel records
+### 12. Retain the original workbook as a separate reference
 
 - [ ] Keep the existing catalog-only scope unless the agency approves historical migration. Decide which records remain archived, who can access them and how staff will look them up.
 - [ ] If migrating, map worker and role sheets, employers, openings, matches, sent candidates and invoices to the delivered modules. Preserve original references, flag ambiguous identities and never merge on name alone.

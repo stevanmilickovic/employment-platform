@@ -1,6 +1,7 @@
 package com.employmentplatform.catalog.service;
 
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 
 import com.employmentplatform.catalog.domain.CatalogEntry;
@@ -41,9 +42,21 @@ public class CatalogService {
         return save(new CatalogEntry(kind, name, parent));
     }
 
+    public Set<UUID> relatedPositions(UUID id) {
+        return entries.findById(id).filter(entry -> entry.getKind() == CatalogKind.JOB_POSITION)
+                .orElseThrow(CatalogService::entryNotFound).getRelatedPositions();
+    }
+
     @Transactional
-    public Entry update(CatalogKind kind, UUID id, String name, boolean retired) {
+    public Entry update(CatalogKind kind, UUID id, String name, boolean retired, Set<UUID> relatedPositions) {
         CatalogEntry entry = entries.findForUpdate(id, kind).orElseThrow(CatalogService::entryNotFound);
+        if (relatedPositions != null) {
+            if (kind != CatalogKind.JOB_POSITION || relatedPositions.contains(id)) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Choose other job positions");
+            }
+            requireSelections(List.copyOf(relatedPositions), CatalogKind.JOB_POSITION);
+            entry.replaceRelatedPositions(relatedPositions);
+        }
         entry.rename(name);
         entry.setRetired(retired);
         return save(entry);

@@ -1,9 +1,13 @@
 package com.employmentplatform.catalog.domain;
 
 import java.time.Instant;
+import java.util.HashSet;
+import java.util.Set;
 import java.util.UUID;
 
+import jakarta.persistence.CollectionTable;
 import jakarta.persistence.Column;
+import jakarta.persistence.ElementCollection;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
@@ -33,6 +37,20 @@ public class CatalogEntry {
     private CatalogEntry parent;
 
     private boolean retired;
+
+    @ElementCollection
+    @CollectionTable(name = "related_position", joinColumns = @JoinColumn(name = "source_id"))
+    @Column(name = "target_id")
+    private Set<UUID> relatedPositions = new HashSet<>();
+
+    public Set<UUID> getRelatedPositions() {
+        return Set.copyOf(relatedPositions);
+    }
+
+    public void replaceRelatedPositions(Set<UUID> positions) {
+        relatedPositions.clear();
+        relatedPositions.addAll(positions);
+    }
 
     protected CatalogEntry() {
     }
