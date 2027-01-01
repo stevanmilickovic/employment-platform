@@ -30,8 +30,17 @@ import BaseLayout from '../layouts/BaseLayout.astro';
         <label class="cv-upload"><span data-en="Attach your CV *" data-me="Dodaj svoj CV *">Dodaj svoj CV *</span>
             <input name="cv" type="file" accept=".pdf,.doc,.docx,.odt,.rtf,.jpg,.jpeg,.png,.webp,.heic" required /><small>
           <span data-en="PDF, Word or image · up to 15 MB" data-me="PDF, Word ili slika · do 15 MB">PDF, Word ili slika · do 15 MB</span>
-          <a href="/create-cv" target="_blank" rel="noopener" data-en="Build a CV (new tab)" data-me="Napravi CV (novi tab)">Napravi CV (novi tab)</a>
+
         </small></label>
+        <div class="cv-actions">
+          <button type="button" id="build-cv" data-en="Build a CV" data-me="Napravi CV">Napravi CV</button>
+          <a id="view-cv" hidden target="_blank" rel="noopener" data-en="Preview PDF" data-me="Pregledaj PDF">Pregledaj PDF</a>
+          <button type="button" id="remove-cv" hidden data-en="Remove CV" data-me="Ukloni CV">Ukloni CV</button>
+        </div>
+        <dialog id="builder">
+          <button type="button" data-en="Close" data-me="Zatvori">Zatvori</button>
+          <iframe title="CV"></iframe>
+        </dialog>
         <p id="application-feedback" class="application-feedback" role="status" aria-live="polite"></p>
         <button id="send-application" class="submit-application" type="submit"><span data-en="Send application" data-me="Pošalji prijavu">Pošalji prijavu</span></button>
         <p class="privacy-note" data-en="STAR uses your information for recruitment and may share your CV and application with selected employers after you confirm your email." data-me="STAR koristi podatke za posredovanje pri zapošljavanju i nakon potvrde emaila može proslijediti CV i prijavu odabranim poslodavcima.">STAR koristi podatke za posredovanje pri zapošljavanju i nakon potvrde emaila može proslijediti CV i prijavu odabranim poslodavcima.</p>
@@ -55,6 +64,46 @@ import BaseLayout from '../layouts/BaseLayout.astro';
     const chosenJob = document.querySelector<HTMLElement>('#chosen-job');
     const listingInput = document.querySelector<HTMLInputElement>('#listing-id');
     const positions: Position[] = [];
+    const upload = form.querySelector<HTMLInputElement>('input[name="cv"]')!;
+    const builder = form.querySelector<HTMLDialogElement>('#builder')!;
+    const frame = builder.querySelector('iframe')!;
+    const preview = form.querySelector<HTMLAnchorElement>('#view-cv')!;
+    const remove = form.querySelector<HTMLButtonElement>('#remove-cv')!;
+    function updateAttachment() {
+      if (preview.hasAttribute('href')) URL.revokeObjectURL(preview.href);
+      preview.removeAttribute('href');
+      const file = upload.files?.[0];
+      remove.hidden = !file;
+      preview.hidden = file?.type !== 'application/pdf';
+      if (file && !preview.hidden) preview.href = URL.createObjectURL(file);
+    }
+    function attach(file: File) {
+      const transfer = new DataTransfer();
+      transfer.items.add(file);
+      upload.files = transfer.files;
+      updateAttachment();
+    }
+    updateAttachment();
+    form.querySelector<HTMLButtonElement>('#build-cv')!.onclick = () => {
+      frame.src = '/create-cv';
+      builder.showModal();
+    };
+    builder.querySelector('button')!.onclick = () => builder.close();
+    builder.onclose = () => frame.removeAttribute('src');
+    const receive = (event: MessageEvent) => {
+      if (builder.open && event.origin === location.origin && event.source === frame.contentWindow &&
+          event.data?.cv instanceof File && event.data.cv.type === 'application/pdf') {
+        attach(event.data.cv);
+        builder.close();
+      }
+    };
+    window.addEventListener('message', receive);
+    document.addEventListener('astro:before-swap', () => {
+      window.removeEventListener('message', receive);
+      if (preview.hasAttribute('href')) URL.revokeObjectURL(preview.href);
+    }, { once: true });
+    upload.onchange = updateAttachment;
+    remove.onclick = () => { upload.value = ''; updateAttachment(); };
 
     function updatePositionCount() {
       if (!form) return;
@@ -135,7 +184,8 @@ import BaseLayout from '../layouts/BaseLayout.astro';
         const response = await fetch('/api/applications', { method: 'POST', headers: { [csrf.headerName]: csrf.token }, body });
         if (response.status === 201) {
           form.reset();
-        updatePositionCount();
+          updateAttachment();
+          updatePositionCount();
           if (feedback) feedback.textContent = translate('Your application is saved and waiting for email confirmation. Check your inbox and confirm your address before the employer reviews it.', 'Prijava je sačuvana i čeka potvrdu email adrese. Provjeri inbox i potvrdi adresu prije nego poslodavac pregleda prijavu.');
           label.textContent = translate('Application sent', 'Prijava poslata');
           setTimeout(() => { label.textContent = translate('Send application', 'Pošalji prijavu'); send.disabled = false; }, 3000);
@@ -160,6 +210,11 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 </script>
 
 <style>
+  .cv-actions { display: flex; flex-wrap: wrap; gap: .8rem; align-items: center; }
+  .cv-actions button, #builder button { background: var(--brand-light); border-radius: 2rem; padding: .6rem 1rem; color: var(--brand-dark); cursor: pointer; border: 0; }
+  #builder { width: min(96vw, 78rem); padding: .8rem; border: 0; border-radius: var(--radius-card); }
+  #builder::backdrop { background: rgb(0 24 44 / .5); }
+  #builder iframe { display: block; width: 100%; height: 78dvh; border: none; }
   main { width: min(48rem, 92%); margin: 2rem auto; }
   a { color: var(--action); }
   .chosen-job p { margin: .4rem 0; white-space: pre-line; overflow-wrap: anywhere; }

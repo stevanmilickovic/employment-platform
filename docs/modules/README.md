@@ -14,5 +14,5 @@ These drafts describe the intended agency workflow using the phase-one Word brie
 | [Candidates and questionnaires](candidates-and-questionnaires.md) | Candidate identity, approved profile data, and search |
 | [Matching](matching.md) | Candidate-to-opening and opening-to-candidate recommendations |
 | [Referrals and follow-up](referrals-and-follow-up.md) | Document delivery, replies, and placement outcomes |
-| [CV builder](cv-builder.md) | Proposed public CV creation |
+| [CV builder](cv-builder.md) | Public CV creation and application attachment |
 | [Workbook data](legacy-import.md) | Reusable catalog and questionnaire values |

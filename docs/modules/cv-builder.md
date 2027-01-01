@@ -1,7 +1,5 @@
 # CV builder
 
-The Word brief and comments mention a public page where visitors can create a CV. This is distinct from uploading an existing CV as part of an application. The phase-one completion checklist leaves the builder scope open.
+Visitors can print a CV or attach a PDF directly to an open or listing-specific application. Starting in the application opens the builder inside a dialog and preserves the selected job and existing fields. Starting from the standalone builder opens an open application.
 
-## Open decisions
-
-Confirm release timing, required sections, export format, whether visitors can attach a generated CV directly to an application, and whether the agency retains drafts or only receives the final submitted document.
+The browser loads pdfmake and embedded Roboto fonts on demand. The generated file remains in memory until submission. Applicants can preview, replace or remove it. The normal application upload limits and validation apply. No separate draft is retained.

@@ -57,9 +57,11 @@ Synthetic database check — two applications, one approved candidate, three sen
 
 ### 7. Attach a CV directly from the builder
 
-- [ ] Keep print and PDF export. Let candidates preview and attach the generated PDF to an open or listing-specific application without saving and uploading it again. Allow replacement or removal before submission.
-- [ ] Apply existing file checks and preserve the submitted version. Avoid retaining abandoned drafts.
+- [x] Keep print and PDF export. Let candidates preview and attach the generated PDF to an open or listing-specific application without saving and uploading it again. Allow replacement or removal before submission.
+- [x] Apply existing file checks and preserve the submitted version. Avoid retaining abandoned drafts.
 - [ ] **Acceptance** — On mobile and desktop, compare the preview with the CV received by staff and shared with an employer. Check accented names, long experience sections and page breaks.
+
+Chrome at 375px verified the standalone handoff, removal and a replacement from the dialog. Extracted text from a three-page PDF preserved accented names. Verify final receipt during the controlled rehearsal.
 
 ### 8. Add WhatsApp and Viber shortcuts
 
