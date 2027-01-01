@@ -39,7 +39,7 @@ const addAccount = () => t('Add admin account', 'Dodaj administratorski nalog');
 const addQuestion = () => t('Add question', 'Dodaj pitanje');
 
 export type Section = 'applications' | 'candidates' | 'employers' | 'job-listings' |
-  'referrals' | 'inbox' | 'questionnaires' | 'catalogs' | 'accounts';
+  'referrals' | 'inbox' | 'questionnaires' | 'catalogs' | 'accounts' | 'reports';
 
 export interface Column {
   label: string;
@@ -598,6 +598,17 @@ export function tables(host: HTMLElement): Record<Section, Table> {
     });
   }
 
+  const metrics: Options = {
+    APPLICATIONS: t('Applications received', 'Primljene prijave'),
+    APPROVED_CANDIDATES: t('Distinct approved candidates', 'Odobreni kandidati bez ponavljanja'),
+    SENT: t('Referrals sent', 'Poslate preporuke'),
+    REPLIES: t('At least one reply', 'Najmanje jedan odgovor'),
+    WAITING: t('Open cases awaiting replies', 'Otvoreni predmeti bez svih odgovora'),
+    NO_CONTACT: t('Both report no contact', 'Obje strane negiraju kontakt'),
+    CONFLICTS: t('Conflicting replies', 'Nesaglasni odgovori'),
+    HIRES: t('Confirmed hires', 'Potvrđena zaposlenja'),
+  };
+
   const sections: Record<Section, Table> = {
     applications: {
       label: t('Applications', 'Prijave'), path: appPath, paged: true,
@@ -865,6 +876,31 @@ export function tables(host: HTMLElement): Record<Section, Table> {
         async run(kind) { if (kind) await catalogEditor(kind); },
       },
       async open(row) { await catalogEditor(row.kind, row); },
+    },
+    reports: {
+      label: t('Reports', 'Izvještaji'), path: '/admin/reports',
+      columns: [
+        { label: t('Metric', 'Pokazatelj'), read: row => metrics[row.id] },
+        column(t('Total', 'Ukupno'), 'count'),
+        { label: t('Counted by', 'Po datumu'), read: row => {
+          if (row.id === 'APPLICATIONS') return t('Submission', 'Prijava');
+          if (row.id === 'APPROVED_CANDIDATES') return t('Profile approval', 'Odobrenje profila');
+          return row.id === 'HIRES' ? t('Hire confirmation', 'Potvrda zaposlenja') : t('Referral sent', 'Slanje preporuke');
+        } },
+      ],
+      filters: [field('from', t('From', 'Od'), null, 'date'), field('to', t('Through', 'Do'), null, 'date'),
+        linked('agentId', t('Agent', 'Agent'), accountLookup), linked('employerId', employerLabel(), employerLookup),
+        linked('positionId', positionLabel(), linkedCatalog('JOB_POSITION'))],
+      async open(row) {
+        const filters = Object.fromEntries(Object.entries(row.filters).filter(([, value]) => value != null)) as Record<string, string>;
+        const entries = await historyPage('/admin/reports/' + row.id, filters, metrics[row.id], item =>
+          asyncButton(item.name + ' · ' + format(item.occurredAt), async () => {
+            if (row.id === 'APPLICATIONS') return sections.applications.open((await api(appPath + '/' + item.id)).application);
+            if (row.id === 'APPROVED_CANDIDATES') return sections.candidates.open((await api(candidatePath + '/' + item.id)).candidate);
+            return sections.referrals.open({ id: item.id, referral: item });
+          }));
+        await edit(metrics[row.id], [], undefined, entries);
+      },
     },
     accounts: {
       label: t('Admin Accounts', 'Administratorski nalozi'), path: accountPath,

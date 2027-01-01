@@ -49,9 +49,11 @@ Verified with unit tests and synthetic PostgreSQL records in both directions. Ex
 
 ### 6. Add management reporting
 
-- [ ] Agree on date and counting rules for applications, distinct approved candidates, referrals, replies and confirmed hires. Separate outstanding replies from negative and conflicting answers.
-- [ ] Add period, agent, employer and position filters where applicable. Let authorized staff open the underlying records and reconcile totals with the sent-candidate register.
+- [x] Document date and counting rules for applications, distinct approved candidates, referrals, replies and confirmed hires. Separate outstanding replies from negative and conflicting answers.
+- [x] Add period, agent, employer and position filters where applicable. Let authorized staff open the underlying records and reconcile totals with the sent-candidate register.
 - [ ] **Acceptance** — Verify totals for one candidate with multiple applications, three referrals, a retry and one confirmed hire. Check date boundaries and staff access.
+
+Synthetic database check — two applications, one approved candidate, three sent cases, two waiting, one with a response and one hire. Failed and successful attempts did not inflate totals. Unit tests and frontend checks passed. Confirm the counting conventions in the API notes with the agency.
 
 ### 7. Attach a CV directly from the builder
 

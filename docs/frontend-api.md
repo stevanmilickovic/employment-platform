@@ -196,3 +196,7 @@ Automatic contact checks use CANDIDATE_CHECK and EMPLOYER_CHECK delivery kinds. 
 POST /api/referrals/availability accepts {"available":true} or false with the candidate referral token and CSRF header. Returns 204. PortalCase includes available and availabilityConfirmedAt. Staff referral detail exposes the same pair as availability. Null means unconfirmed.
 
 GET /api/admin/catalogs/JOB_POSITION/{id}/related returns target IDs. PUT on the existing position accepts optional relatedPositions (up to 100 IDs). Omission retains existing rules, [] clears them. POSITION_RELATED requires review.
+
+## Recruitment reports
+
+Admin GET /api/admin/reports returns metric IDs, counts and applied filters. Append /{metric} for paged records with id, name and occurredAt. Optional from and to dates include the entire local day in Europe/Podgorica. Filter by agentId, employerId and positionId. Applications use submission date and any reviewer, distinct candidates use profile approval date and reviewer, and hires use official confirmation date. Other rows use the referral send date, assigned agent and latest responses. A case with a single reply counts in both replies and waiting if still open. Retries do not add referrals.

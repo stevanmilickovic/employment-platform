@@ -248,7 +248,7 @@
             NAME_ASC: t('A to Z', 'A do Z'),
             NAME_DESC: t('Z to A', 'Z do A'),
           },
-        }].map(field => ({
+        }].filter(field => section !== 'reports' || field.key !== 'sort').map(field => ({
           key: field.key,
           ...control({ ...field, lookup: field.lookup && { ...field.lookup, create: undefined },
             value: field.type === 'checkbox' ? filterValues[field.key] === 'true' :
