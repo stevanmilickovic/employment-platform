@@ -24,8 +24,10 @@ and application data. After changing source files, run
 
 ## Local configuration and email
 
-Compose reads the root `.env` automatically. For a new setup, copy
-`.env.example` to `.env` and restrict it to your user with `chmod 600 .env`.
+Compose reads the root `.env` automatically. For a new setup, copy the
+[blank environment template](.env.example) to `.env` and restrict it to your
+user with `chmod 600 .env`. Blank fields use the local defaults in
+[compose.yaml](compose.yaml). Keep credentials in the Git-ignored `.env`.
 The example leaves outbound mail disabled. With SMTP credentials and
 `APP_MAIL_FROM` configured, the app sends real email to the addresses entered.
 Use controlled test addresses. Apply changes with `docker compose up -d backend`.
