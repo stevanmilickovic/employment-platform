@@ -635,6 +635,9 @@
   .admin-message { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 18rem; overflow: auto; }
   .admin-comparison { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); gap: 1rem; align-items: start; overflow-wrap: anywhere; }
   .admin-detail :is(h3, p) { margin: .15rem 0; }
+  .contact-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .65rem; overflow-wrap: anywhere; }
+  .contact-actions:empty { display: none; }
+  .contact-actions a { color: var(--brand-dark); text-decoration: underline; padding-block: .55rem; }
   .admin-modal-actions {
     justify-content: end;
     padding: .75rem clamp(1rem, 3vw, 2rem);

@@ -65,8 +65,10 @@ Chrome at 375px verified the standalone handoff, removal and a replacement from 
 
 ### 8. Add WhatsApp and Viber shortcuts
 
-- [ ] Offer shortcuts beside valid candidate and employer contact numbers. Use international numbers, provide copy and call fallbacks and leave sending to the staff member.
+- [x] Offer shortcuts beside valid candidate and employer contact numbers. Use international numbers, provide copy and call fallbacks and leave sending to the staff member.
 - [ ] **Acceptance** — Check mobile and desktop behavior with missing numbers, unavailable apps and multiple employer contacts. Verify the selected contact opens without sharing case details automatically.
+
+Verified generated call and messaging links in Chrome at 375px and 1280px, including local, international, missing and malformed numbers. Opening installed apps remains a device check.
 
 ## Proposed extensions
 

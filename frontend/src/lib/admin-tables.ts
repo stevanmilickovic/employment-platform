@@ -1,3 +1,4 @@
+import { contactActions } from './contact-actions';
 import { availabilityLabel } from './availability';
 import { api, query, rows, type Row } from './admin-api';
 import { button, control, editor, element, type Field, type Lookup, type Options, type Values } from './admin-controls';
@@ -634,7 +635,7 @@ export function tables(host: HTMLElement): Record<Section, Table> {
             }));
           }
         }
-        const content = details(line(email(), row.email), line(t('Phone', 'Telefon'), row.phone),
+        const content = details(line(email(), row.email), contactActions(row.phone),
           line(positionLabel(), row.submittedPosition ?? detail.preferredPositions.map((position: Row) => position.name).join(', ')),
           line(titleLabel(), row.submittedListingTitle ?? t('Open application', 'Otvorena prijava')),
           line(employerLabel(), row.submittedEmployerName),
@@ -694,7 +695,7 @@ export function tables(host: HTMLElement): Record<Section, Table> {
             asyncButton(application.submittedListingTitle ?? t('Open application', 'Otvorena prijava'),
               () => sections.applications.open(application)),
             line(format(application.submittedAt), format(application.status)),
-            line(t('Phone', 'Telefon'), application.phone), cvLink(application.id))),
+            contactActions(application.phone), cvLink(application.id))),
           element('h3', t('Questionnaires', 'Upitnici')),
           ...profile.questionnaires.map((form: Row) => asyncButton(format(form.feedback && form.status === 'OPEN' ? 'CHANGES_REQUESTED' : form.status) + ' · ' + format(form.createdAt), async () => {
             const item = await api(path + '/questionnaires/' + form.id);
@@ -723,7 +724,7 @@ export function tables(host: HTMLElement): Record<Section, Table> {
           const { content } = await rows(path + '/contacts');
           contacts.replaceChildren(element('h3', t('Contacts', 'Kontakti')),
             asyncButton(addContact(), async () => { await contactEditor(row.id); await loadContacts(); }),
-            ...content.map(contact => details(line(contact.name, [contact.email, contact.phone].filter(Boolean).join(' · ')),
+            ...content.map(contact => details(line(contact.name, contact.email), contactActions(contact.phone),
               asyncButton(t('Edit contact', 'Uredi kontakt'), async () => { await contactEditor(row.id, contact); await loadContacts(); }),
               asyncButton(t('Set as default', 'Postavi kao glavni'), () =>
                 confirm(t('Set default contact', 'Postavi glavni kontakt'), path + '/default-contact/' + contact.id, undefined, 'PUT')))));
