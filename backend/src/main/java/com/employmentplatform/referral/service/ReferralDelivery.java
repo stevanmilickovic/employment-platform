@@ -11,6 +11,7 @@ import com.employmentplatform.listing.repository.JobListingRepository;
 import com.employmentplatform.mail.service.EmailService;
 import com.employmentplatform.referral.domain.ReferralRecords.EmailKind;
 import com.employmentplatform.referral.domain.ReferralRecords.Outcome;
+import com.employmentplatform.referral.domain.ReferralRecords.Side;
 import com.employmentplatform.referral.repository.ReferralRepository;
 import org.springframework.http.HttpStatus;
 import org.springframework.mail.MailException;
@@ -42,7 +43,14 @@ public class ReferralDelivery {
     public Optional<UUID> send(UUID referralId, UUID emailId, UUID staffId) {
         var referral = referrals.lock(referralId).orElseThrow(ReferralDelivery::notFound);
         var email = referrals.lockEmail(referralId, emailId).orElseThrow(ReferralDelivery::notFound);
-        if (email.status().equals("SENT")) {
+        if (!email.status().equals("PENDING") && !(staffId != null && email.status().equals("FAILED"))) {
+            return Optional.empty();
+        }
+        boolean check = email.kind() == EmailKind.CANDIDATE_CHECK || email.kind() == EmailKind.EMPLOYER_CHECK;
+        if (check && (referral.sentAt() == null || referral.outcome() == Outcome.HIRE_CONFIRMED
+                || referral.outcome() == Outcome.CLOSED_WITHOUT_PLACEMENT
+                || referrals.hasReply(referralId, email.kind() == EmailKind.CANDIDATE_CHECK ? Side.CANDIDATE : Side.EMPLOYER))) {
+            referrals.recordAttempt(emailId, "SKIPPED", staffId);
             return Optional.empty();
         }
         if (email.kind() == EmailKind.DOCUMENTS) {
@@ -59,12 +67,16 @@ public class ReferralDelivery {
         String subject = switch (email.kind()) {
             case DOCUMENTS -> "Candidate referral / Preporuka kandidata";
             case CANDIDATE_LINK -> "Your referrals / Vaše preporuke";
-            case EMPLOYER_REMINDER, CANDIDATE_REMINDER -> "Referral follow-up / Praćenje preporuke";
+            case EMPLOYER_CHECK, CANDIDATE_CHECK, EMPLOYER_REMINDER, CANDIDATE_REMINDER -> "Referral follow-up / Praćenje preporuke";
+        };
+        String prompt = switch (email.kind()) {
+            case CANDIDATE_CHECK -> "Has the employer contacted you? / Da li vas je poslodavac kontaktirao?";
+            case EMPLOYER_CHECK -> "Have you contacted the candidate? / Da li ste kontaktirali kandidata?";
+            default -> "Use this link to view referrals and respond. / Otvorite link za pregled preporuka i odgovor.";
         };
         try {
-            emails.send(email.email(), subject + " [STAR " + email.id() + "]", "Use this link to view referrals and respond. / "
-                    + "Otvorite link za pregled preporuka i odgovor.\n\n" + links.url("referrals", email.token())
-                    + "\n\nCase / Predmet " + referralId);
+            emails.send(email.email(), subject + " [STAR " + email.id() + "]", prompt + "\n\n"
+                    + links.url("referrals", email.token()) + "\n\nCase / Predmet " + referralId);
         } catch (MailException exception) {
             referrals.recordAttempt(emailId, "FAILED", staffId);
             return Optional.empty();

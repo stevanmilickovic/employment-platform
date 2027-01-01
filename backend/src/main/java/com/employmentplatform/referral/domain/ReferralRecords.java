@@ -52,7 +52,7 @@ public final class ReferralRecords {
         }
     }
 
-    public enum EmailKind { DOCUMENTS, CANDIDATE_LINK, EMPLOYER_REMINDER, CANDIDATE_REMINDER }
+    public enum EmailKind { DOCUMENTS, CANDIDATE_LINK, EMPLOYER_REMINDER, CANDIDATE_REMINDER, EMPLOYER_CHECK, CANDIDATE_CHECK }
 
     public record Draft(UUID id, UUID candidateId, UUID applicationId, UUID listingId, UUID employerId, UUID contactId,
                         String candidateName, String listingTitle, String employerName, String recipientName,

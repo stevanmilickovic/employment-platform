@@ -781,6 +781,10 @@ export function tables(host: HTMLElement): Record<Section, Table> {
           line(t('Comparison', 'Poređenje'), format(detail.comparison)),
           line(t('Case reference', 'Oznaka predmeta'), row.id),
           comparison(detail.replies),
+          ...detail.attempts.map((attempt: Row) => {
+            const email = detail.deliveries.find((item: Row) => item.id === attempt.emailId);
+            return line(format(email?.kind), format(attempt.status) + ' · ' + format(attempt.attemptedAt));
+          }),
           ...detail.messages.map((message: Row) => {
             const block = original(message);
             const reply = detail.replies.find((entry: Row) => entry.id === message.replyId);
@@ -885,6 +889,9 @@ export function format(value: unknown): string {
     PORTAL: 'Portal', PHONE: t('Phone', 'Telefon'), EMAIL: 'Email', OTHER: t('Other', 'Drugo'),
     HIRED: t('Hired', 'Zaposlen'), NOT_PROCEEDING: t('Not proceeding', 'Bez nastavka'),
     DOCUMENTS: t('Documents', 'Dokumentacija'), CANDIDATE_LINK: t('Candidate link', 'Link za kandidata'),
+    EMPLOYER_CHECK: t('Employer contact check', 'Provjera kontakta sa poslodavcem'),
+    CANDIDATE_CHECK: t('Candidate contact check', 'Provjera kontakta sa kandidatom'),
+    SKIPPED: t('Skipped', 'Preskočeno'),
     EMPLOYER_REMINDER: t('Employer reminder', 'Podsjetnik za poslodavca'),
     CANDIDATE_REMINDER: t('Candidate reminder', 'Podsjetnik za kandidata'),
   } as Options)[value] ?? value;

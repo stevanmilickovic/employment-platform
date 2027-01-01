@@ -1,5 +1,7 @@
 package com.employmentplatform.referral.repository;
 
+import java.time.Instant;
+import java.sql.Timestamp;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -251,6 +253,37 @@ public class ReferralRepository {
                 SELECT attempt.* FROM referral_email_attempt attempt JOIN referral_email email ON email.id = attempt.email_id
                 WHERE email.referral_id = ? ORDER BY attempted_at DESC, attempt.id DESC
                 """).param(id).query(Attempt.class).list();
+    }
+
+    public void queueDueChecks(Instant cutoff) {
+        jdbc.sql("""
+                INSERT INTO referral_email (id, referral_id, portal_id, kind)
+                SELECT gen_random_uuid(), r.id, recipient.portal, recipient.kind
+                FROM referral r
+                CROSS JOIN LATERAL (VALUES ('CANDIDATE', r.candidate_portal_id, 'CANDIDATE_CHECK'),
+                                           ('EMPLOYER', r.employer_portal_id, 'EMPLOYER_CHECK'))
+                    AS recipient(side, portal, kind)
+                WHERE r.sent_at <= ? AND r.outcome NOT IN ('HIRE_CONFIRMED', 'CLOSED_WITHOUT_PLACEMENT')
+                  AND NOT EXISTS (SELECT 1 FROM referral_reply WHERE referral_id = r.id AND side = recipient.side)
+                  AND NOT EXISTS (SELECT 1 FROM referral_email WHERE referral_id = r.id AND kind = recipient.kind)
+                ORDER BY r.sent_at, r.id, recipient.side LIMIT 100
+                ON CONFLICT DO NOTHING
+                """).param(Timestamp.from(cutoff)).update();
+    }
+
+    public record PendingCheck(UUID id, UUID referralId) {}
+
+    public List<PendingCheck> pendingChecks() {
+        return jdbc.sql("""
+                SELECT id, referral_id FROM referral_email
+                WHERE kind IN ('CANDIDATE_CHECK', 'EMPLOYER_CHECK') AND status = 'PENDING'
+                ORDER BY created_at, id LIMIT 100
+                """).query(PendingCheck.class).list();
+    }
+
+    public boolean hasReply(UUID id, Side side) {
+        return jdbc.sql("SELECT EXISTS (SELECT 1 FROM referral_reply WHERE referral_id = ? AND side = ?)")
+                .params(id, side.name()).query(Boolean.class).single();
     }
 
     public UUID queue(UUID id, UUID portalId, EmailKind kind, UUID staffId) {

@@ -190,3 +190,5 @@ The frontend route `/referrals#token=…` sends the fragment token as `X-Referra
 - Reply comparisons are `AWAITING_BOTH`, `AWAITING_CANDIDATE`, `AWAITING_EMPLOYER`, `AGREE`, and `DISAGREE`. Delivery filter values are `DRAFT`, `PENDING`, `SENT`, and `FAILED`. Delivery kinds are `DOCUMENTS`, `CANDIDATE_LINK`, `EMPLOYER_REMINDER`, and `CANDIDATE_REMINDER`.
 
 Referral replies accept optional `terms: {startDate?, salary?, currency?, payPeriod?}` only for HIRED. Provide all three pay fields together. Reply history returns these fields at the top level.
+
+Automatic contact checks use CANDIDATE_CHECK and EMPLOYER_CHECK delivery kinds. System actions have null requestedBy or staffId. SKIPPED indicates that a queued check was no longer needed.

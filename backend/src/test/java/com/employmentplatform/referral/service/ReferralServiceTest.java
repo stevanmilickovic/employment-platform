@@ -169,11 +169,55 @@ class ReferralServiceTest {
         verify(repository, never()).updateCase(any(), any(), any());
     }
 
+    @Test
+    void checksSkipAnEarlyReplyAndOnlyStaffCanRetryAFailure() {
+        var mail = mock(EmailService.class);
+        var delivery = new ReferralDelivery(repository, mail, new CandidateLinks("http://localhost"),
+                mock(JobListingRepository.class), mock(EmployerRepository.class), mock(EmployerContactRepository.class));
+        var referral = sentCase();
+        var id = referral.id();
+        var candidate = UUID.randomUUID();
+        var employer = UUID.randomUUID();
+        when(repository.lock(id)).thenReturn(Optional.of(referral));
+        when(repository.hasReply(id, Side.CANDIDATE)).thenReturn(true);
+        when(repository.lockEmail(id, candidate)).thenReturn(Optional.of(new Email(candidate, id,
+                EmailKind.CANDIDATE_CHECK, "PENDING", referral.candidateEmail(), "private")));
+        when(repository.lockEmail(id, employer))
+                .thenReturn(Optional.of(new Email(employer, id, EmailKind.EMPLOYER_CHECK, "PENDING", referral.recipientEmail(), "link")))
+                .thenReturn(Optional.of(new Email(employer, id, EmailKind.EMPLOYER_CHECK, "FAILED", referral.recipientEmail(), "link")));
+        doThrow(new MailSendException("offline")).doNothing().when(mail).send(any(), any(), any());
+
+        delivery.send(id, candidate, null);
+        verify(repository).recordAttempt(candidate, "SKIPPED", null);
+        verifyNoInteractions(mail);
+        delivery.send(id, employer, null);
+        verify(repository).recordAttempt(employer, "FAILED", null);
+        delivery.send(id, employer, null);
+        delivery.send(id, employer, referral.agentId());
+        verify(mail, times(2)).send(eq(referral.recipientEmail()), any(), contains("referrals#token=link"));
+        verify(repository).recordAttempt(employer, "SENT", referral.agentId());
+    }
+
+    @Test
+    void cancelsQueuedCheckWhenStaffCloseTheCase() {
+        var referral = sentCase(Outcome.HIRE_CONFIRMED);
+        UUID checkId = UUID.randomUUID();
+        when(repository.lock(referral.id())).thenReturn(Optional.of(referral));
+        when(repository.lockEmail(referral.id(), checkId)).thenReturn(Optional.of(new Email(
+                checkId, referral.id(), EmailKind.EMPLOYER_CHECK, "PENDING", "staff@example.org", "link")));
+        new ReferralDelivery(repository, null, null, null, null, null).send(referral.id(), checkId, null);
+        verify(repository).recordAttempt(checkId, "SKIPPED", null);
+    }
+
     private static Case sentCase() {
+        return sentCase(Outcome.OPEN);
+    }
+
+    private static Case sentCase(Outcome outcome) {
         OffsetDateTime now = OffsetDateTime.now();
         return new Case(UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID(),
                 UUID.randomUUID(), "Example Candidate", "Cook", "Example Hotel", "Hiring Desk",
                 "candidate@example.org", "employer@example.org", null, null, null, null, UUID.randomUUID(), UUID.randomUUID(),
-                now, now, UUID.randomUUID(), UUID.randomUUID(), Outcome.OPEN, null, null, null, null, null, null);
+                now, now, UUID.randomUUID(), UUID.randomUUID(), outcome, null, null, null, null, null, null);
     }
 }

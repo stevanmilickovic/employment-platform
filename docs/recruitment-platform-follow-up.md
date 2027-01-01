@@ -15,10 +15,12 @@ Prioritize milestones 1–4 for the client presentation. Milestones 5–8 improv
 
 ### 2. Automate contact checks after successful referrals
 
-- [ ] Agree on the delay with the agency. Keep the initial referral notices separate from the delayed check. Schedule from each successful employer send, including a successful retry.
-- [ ] Send each outstanding party a separate case-specific question using their existing private link. Skip failed sends, closed cases and parties who already replied. Prevent duplicate checks across restarts and concurrent runs.
-- [ ] Keep the seven-day attention filter and manual reminders. Show staff when each check was sent, which side is waiting and whether delivery failed. Preserve the distinction between silence, no contact and conflicting replies.
+- [x] Use the agreed seven-day delay. Keep the initial referral notices separate from the delayed check. Schedule from each successful employer send, including a successful retry.
+- [x] Send each outstanding party a separate case-specific question using their existing private link. Skip failed sends, closed cases and parties who already replied. Prevent duplicate checks across restarts and concurrent runs.
+- [x] Keep the seven-day attention filter and manual reminders. Show staff when each check was sent, which side is waiting and whether delivery failed. Preserve the distinction between silence, no contact and conflicting replies.
 - [ ] **Acceptance** — With a shortened test delay, refer one person to three employers. Verify independent timing, an early reply, a closed case and a failed check. Retry only the failed message.
+
+Unit checks passed for three queued cases, early replies, closure and failed delivery retry. Astro check and build passed. Live verification is reserved for the final controlled inbox rehearsal.
 
 ### 3. Show current candidate availability
 

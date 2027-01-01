@@ -12,7 +12,7 @@ Each candidate and selected employer contact receives a reusable link. Employer 
 
 Staff can record a reply received by phone, email, or another channel, preserving the source and the staff member. The case comparison shows when replies agree, disagree, or are missing. It does not change the official outcome. Staff set the outcome and next action. For a confirmed hire they can record the confirmation date, start date, salary, currency, and pay period. Subsequent replies leave that official decision intact.
 
-A first candidate notice is sent after a successful employer send. Later referrals to the same candidate address appear at the existing link. Cases with a missing reply after seven days appear in the attention filter. Staff trigger reminders manually. Staff can replace a shared link if needed, which invalidates the old link across that recipient's cases.
+A first candidate notice is sent after a successful employer send. Later referrals to the same candidate address appear at the existing link. Cases with a missing reply after seven days appear in the attention filter. Set APP_CHECKS_ENABLED=true to schedule one contact question per outstanding side after APP_CHECKS_DELAY (7d by default). This includes overdue open cases. Keep disabled until addresses are controlled. Each minute the worker queues due checks, rechecks eligibility under the case lock and skips answered or closed cases. Staff retry failures and can still trigger reminders manually. The database prevents duplicate scheduling. If SMTP accepts a message immediately before a transaction failure, check the mailbox for its reference before retrying. Staff can replace a shared link if needed, which invalidates the old link across that recipient's cases.
 
 ## API and deployment
 
