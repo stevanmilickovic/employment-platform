@@ -90,9 +90,8 @@ Verified generated call and messaging links in Chrome at 375px and 1280px, inclu
 
 ### 12. Retain the original workbook as a separate reference
 
-- [ ] Keep the existing catalog-only scope unless the agency approves historical migration. Decide which records remain archived, who can access them and how staff will look them up.
-- [ ] If migrating, map worker and role sheets, employers, openings, matches, sent candidates and invoices to the delivered modules. Preserve original references, flag ambiguous identities and never merge on name alone.
-- [ ] **Acceptance** — Document the archive decision and demonstrate lookup. For approved imports, dry-run on a protected copy, reconcile counts and invoice totals, review exceptions and verify repeat runs and rollback without sending messages.
+- [x] Retain catalog-only scope. Leave historical records in the agency-controlled original. Document who should consult it and how to look up a prior placement.
+- [x] **Acceptance** — Checked the source sheets and fields used in the [lookup guide](modules/legacy-import.md). No personal records were imported. Migration and reconciliation remain conditional on a future decision.
 
 ## Completion criteria
 
