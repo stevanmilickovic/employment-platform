@@ -2,13 +2,13 @@ services:
   db:
     image: postgres:16
     environment:
-      POSTGRES_DB: employment
-      POSTGRES_USER: employment
-      POSTGRES_PASSWORD: local-development
+      POSTGRES_DB: ${POSTGRES_DB:-employment}
+      POSTGRES_USER: ${POSTGRES_USER:-employment}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-local-development}
     volumes:
       - postgres-data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -h localhost -U employment -d employment"]
+      test: ["CMD-SHELL", "pg_isready -h localhost -U $$POSTGRES_USER -d $$POSTGRES_DB"]
       interval: 3s
       timeout: 3s
       retries: 30
@@ -19,19 +19,30 @@ services:
       db:
         condition: service_healthy
     environment:
-      SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/employment
-      SPRING_DATASOURCE_USERNAME: employment
-      SPRING_DATASOURCE_PASSWORD: local-development
-      SERVER_SERVLET_SESSION_COOKIE_SECURE: "false"
-      APP_PUBLIC_BASE_URL: http://localhost:3000
-      SPRING_LIQUIBASE_CHANGE_LOG: classpath:/db/local/compose.yaml
+      SPRING_DATASOURCE_URL: "${SPRING_DATASOURCE_URL:-jdbc:postgresql://db:5432/employment}"
+      SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER:-employment}
+      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:-local-development}
+      SERVER_SERVLET_SESSION_COOKIE_SECURE: "${SERVER_SERVLET_SESSION_COOKIE_SECURE:-false}"
+      APP_PUBLIC_BASE_URL: "${APP_PUBLIC_BASE_URL:-http://localhost:3000}"
+      SPRING_LIQUIBASE_CHANGE_LOG: "${SPRING_LIQUIBASE_CHANGE_LOG:-classpath:/db/local/compose.yaml}"
+      APP_APPLICATIONS_CV_MAX_SIZE: ${APP_APPLICATIONS_CV_MAX_SIZE:-15MB}
+      APP_APPLICATIONS_CV_EXTENSIONS: ${APP_APPLICATIONS_CV_EXTENSIONS:-pdf,doc,docx,odt,rtf,jpg,jpeg,png,webp,heic}
+      APP_MAIL_FROM: ${APP_MAIL_FROM:-}
+      SPRING_MAIL_HOST: ${SMTP_HOST:-}
+      SPRING_MAIL_PORT: "${SMTP_PORT:-587}"
+      SPRING_MAIL_USERNAME: ${SMTP_USERNAME:-}
+      SPRING_MAIL_PASSWORD: ${SMTP_PASSWORD:-}
+      SPRING_MAIL_PROPERTIES_MAIL_SMTP_AUTH: "${SMTP_AUTH:-true}"
+      SPRING_MAIL_PROPERTIES_MAIL_SMTP_STARTTLS_ENABLE: "${SMTP_STARTTLS:-true}"
+      SPRING_MAIL_PROPERTIES_MAIL_SMTP_STARTTLS_REQUIRED: "${SMTP_STARTTLS:-true}"
+      SPRING_MAIL_PROPERTIES_MAIL_SMTP_SSL_CHECKSERVERIDENTITY: "true"
 
   frontend:
     build: ./frontend
     depends_on:
       - backend
     environment:
-      BACKEND_ORIGIN: http://backend:8080
+      BACKEND_ORIGIN: "${BACKEND_ORIGIN:-http://backend:8080}"
     ports:
       - "127.0.0.1:3000:4321"
 

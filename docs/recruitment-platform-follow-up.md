@@ -1,0 +1,87 @@
+# Recruitment platform follow-up plan
+
+**Open · 1 January 2027** — Builds on the [five completed milestones](phase-one-implementation.md). The Word brief defines the recruitment workflow. The 2026 workbook shows how staff tracked people, openings, referrals and invoices. The [module notes](modules/README.md) document earlier scope decisions.
+
+Prioritize milestones 1–4 for the client presentation. Milestones 5–8 improve daily work. Milestones 9–12 are proposed extensions requiring agency decisions on commercial terms, financial records and historical data. They can be scheduled separately from the core release.
+
+## Presentation and release readiness
+
+### 1. Connect live email
+
+- [x] Configure local outbound SMTP and sender. Document settings in a credential-free template. Verified Gmail login over STARTTLS and backend startup on 1 January 2027. No email was sent.
+- [ ] Choose the inbound mailbox or webhook provider. Configure authenticated inbound delivery, reply routing and the public HTTPS origin on the test server.
+- [ ] Use controlled candidate and employer inboxes. Check that invitation and referral links open the correct site and that delivery failures are visible to staff.
+- [ ] **Acceptance** — Receive real messages in both inboxes. Associate a direct reply with the right case and side, route ambiguous replies to staff, reject unauthenticated events and process a repeated event only once.
+
+### 2. Automate contact checks after successful referrals
+
+- [ ] Agree on the delay with the agency. Keep the initial referral notices separate from the delayed check. Schedule from each successful employer send, including a successful retry.
+- [ ] Send each outstanding party a separate case-specific question using their existing private link. Skip failed sends, closed cases and parties who already replied. Prevent duplicate checks across restarts and concurrent runs.
+- [ ] Keep the seven-day attention filter and manual reminders. Show staff when each check was sent, which side is waiting and whether delivery failed. Preserve the distinction between silence, no contact and conflicting replies.
+- [ ] **Acceptance** — With a shortened test delay, refer one person to three employers. Verify independent timing, an early reply, a closed case and a failed check. Retry only the failed message.
+
+### 3. Show current candidate availability
+
+- [ ] Let candidates use their private link to mark themselves available or unavailable and reconfirm the same answer. Save the time of the latest confirmation separately from questionnaire dates and hiring outcomes.
+- [ ] Show the current answer and date to staff and authorized employer contacts on their existing referrals. Label missing answers as unknown. Agree when an answer becomes stale and how it affects recommendations.
+- [ ] **Acceptance** — Reopen an older employer link after the candidate changes availability. Verify the new date and status, unchanged case history and denial of access for an unrelated contact.
+
+### 4. Rehearse the complete workflow with real mail
+
+- [ ] **Happy path** — Publish a listing, submit and confirm an application, approve it, complete the emailed questionnaire and approve the answers. Review matches, preview each recipient's documents and send to multiple controlled inboxes. Verify each recipient sees only the intended cases and CVs.
+- [ ] **Follow-up** — Check the delayed messages and availability update. Submit one portal response and one direct email reply. Compare conflicting terms, reconcile them and record the official hire.
+- [ ] **Recovery** — Repeat with a missing response and a failed delivery. Verify the attention filter, targeted reminder, retry history and absence of duplicate sends.
+- [ ] **Acceptance** — Record the tested revision, environment, outcomes and unresolved defects. Rehearse the presentation with synthetic records. Keep live email and automated follow-up marked unverified until these checks pass.
+
+## Daily agency work
+
+### 5. Improve matching for related positions
+
+- [ ] Have staff approve related roles and any one-way substitutions. Apply them in both search directions, distinguish related matches from exact ones and explain missing role-specific answers.
+- [ ] Preserve mandatory requirements, questionnaire approval and staff control over sending. Avoid duplicate suggestions when several preferences match.
+- [ ] **Acceptance** — Check an exact match, a related role, an unrelated role and a related role with incompatible pay or hours in both directions.
+
+### 6. Add management reporting
+
+- [ ] Agree on date and counting rules for applications, distinct approved candidates, referrals, replies and confirmed hires. Separate outstanding replies from negative and conflicting answers.
+- [ ] Add period, agent, employer and position filters where applicable. Let authorized staff open the underlying records and reconcile totals with the sent-candidate register.
+- [ ] **Acceptance** — Verify totals for one candidate with multiple applications, three referrals, a retry and one confirmed hire. Check date boundaries and staff access.
+
+### 7. Attach a CV directly from the builder
+
+- [ ] Keep print and PDF export. Let candidates preview and attach the generated PDF to an open or listing-specific application without saving and uploading it again. Allow replacement or removal before submission.
+- [ ] Apply existing file checks and preserve the submitted version. Avoid retaining abandoned drafts.
+- [ ] **Acceptance** — On mobile and desktop, compare the preview with the CV received by staff and shared with an employer. Check accented names, long experience sections and page breaks.
+
+### 8. Add WhatsApp and Viber shortcuts
+
+- [ ] Offer shortcuts beside valid candidate and employer contact numbers. Use international numbers, provide copy and call fallbacks and leave sending to the staff member.
+- [ ] **Acceptance** — Check mobile and desktop behavior with missing numbers, unavailable apps and multiple employer contacts. Verify the selected contact opens without sharing case details automatically.
+
+## Proposed extensions
+
+### 9. Publish advertising prices and support paid listings
+
+- [ ] Confirm packages, prices, currency, duration and contact details. Publish prices and an enquiry action in both site languages.
+- [ ] Distinguish agency-managed listings from direct applications. Verify the employer recipient and explain who receives the application and how the agency retains the CV before submission.
+- [ ] **Acceptance** — Submit both types. Check that only the direct listing forwards immediately, the agency retains the submitted record, and a failed delivery can be retried without duplicating the application.
+
+### 10. Track employer contracts
+
+- [ ] Record the employer, sent date, signed return date, agreed terms and responsible agent. Show outstanding contracts and preserve earlier agreements on renewal.
+- [ ] **Acceptance** — Find an overdue return using the agreed deadline, record its receipt and verify that a later agreement preserves the original terms.
+
+### 11. Track invoices and outstanding amounts
+
+- [ ] Confirm billing triggers and permissions. Link invoices to employers and relevant placements. Capture invoice date, amount, currency, status and payment date. Keep salary separate from agency fees.
+- [ ] **Acceptance** — Reconcile invoice dates, statuses and amounts against a synthetic copy of the workbook register. Verify unpaid totals by currency and prevent duplicate billing on repeated actions.
+
+### 12. Decide how to handle historical Excel records
+
+- [ ] Keep the existing catalog-only scope unless the agency approves historical migration. Decide which records remain archived, who can access them and how staff will look them up.
+- [ ] If migrating, map worker and role sheets, employers, openings, matches, sent candidates and invoices to the delivered modules. Preserve original references, flag ambiguous identities and never merge on name alone.
+- [ ] **Acceptance** — Document the archive decision and demonstrate lookup. For approved imports, dry-run on a protected copy, reconcile counts and invoice totals, review exceptions and verify repeat runs and rollback without sending messages.
+
+## Completion criteria
+
+For each milestone, update affected [API documentation](frontend-api.md) and module notes, add focused JUnit Jupiter tests for changed business logic and record verification evidence here. For interface changes, check both languages, keyboard access and mobile layouts. Use synthetic records and controlled inboxes for demonstrations.

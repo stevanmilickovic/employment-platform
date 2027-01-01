@@ -1,6 +1,6 @@
 # Functional documentation
 
-The [phase one implementation plan](../phase-one-implementation.md) records the delivery order and latest scope decisions, including the catalog-only workbook scope.
+The [completed phase one plan](../phase-one-implementation.md) records the five delivered milestones and catalog-only workbook scope. The [recruitment platform follow-up plan](../recruitment-platform-follow-up.md) tracks release checks and proposed extensions.
 
 These drafts describe the intended agency workflow using the phase-one Word brief and its comments, the 2026 workbook, and subsequent product decisions. They cover different stages of development. Each draft identifies open decisions to resolve as the feature is built.
 

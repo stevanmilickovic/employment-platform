@@ -1,6 +1,8 @@
 # Phase one implementation plan
 
-Approved scope as of 30 December 2026. Use the [module plans](modules/README.md) and [API reference](frontend-api.md) as the baseline. Track outstanding work below. Start with the candidate questionnaire. Complete each milestone by checking its acceptance scenario with synthetic data.
+**Complete.** All five implementation milestones passed their recorded checks with synthetic data and simulated mail. The [recruitment platform follow-up plan](recruitment-platform-follow-up.md) carries forward live mail setup and release verification.
+
+Baseline as of 30 December 2026 — [module plans](modules/README.md) and [API reference](frontend-api.md).
 
 | Milestone | Depends on | Ready when |
 | --- | --- | --- |
@@ -9,9 +11,6 @@ Approved scope as of 30 December 2026. Use the [module plans](modules/README.md)
 | 3. Matching and sending | 2 for candidate and employer selection | Staff can preview, send and recover a partial failure |
 | 4. Recipient feedback | 3 for delivered cases | Both parties can reply and staff can reconcile differences |
 | 5. Email replies | 4 for shared reply rules | Portal and email replies appear in the same case history |
-| 6. Mail setup and release check | 1–5 | A controlled application reaches a confirmed outcome |
-
-Use simulated deliveries through milestone 5. The existing Excel catalog seeds are the starting data.
 
 ## 1. Complete the candidate questionnaire
 
@@ -70,12 +69,6 @@ Verification — Tested three candidate cases, scoped employer access, denied CV
 - [x] **Acceptance** — Check a direct reply, a duplicate delivery and an unassignable reply with simulated inbound events. Each message should be accounted for once.
 
 Verification — Simulated matched, duplicate, unknown, unreferenced and multi-case events. Verified rollback on duplicate confirmation, retained portal history, keyboard assignment in Chrome and the seven-day filter. Only the selected side received a reminder attempt. Delivery failed as expected with SMTP disabled.
-
-## 6. Configure mail last and verify the full workflow
-
-- [ ] **Configuration** — Choose the inbound mailbox or webhook provider. Configure authenticated inbound delivery, sender, SMTP and public origin. Use controlled test addresses for both parties.
-- [ ] **Acceptance** — Publish a listing, submit and confirm an application, approve it, complete the questionnaire via email and approve the answers. Select matches, preview and send the documents. Verify each recipient sees the right cases. Submit one portal reply and one direct email reply. Reconcile the terms and record the official hire.
-- [ ] **Recovery** — Repeat with a missing response and a failed delivery. Verify the attention filter, targeted reminder, retry history and absence of duplicate sends.
 
 ## Completion checks for every milestone
 
