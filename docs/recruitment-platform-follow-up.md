@@ -18,17 +18,17 @@ Prioritize milestones 1–4 for the client presentation. Milestones 5–8 improv
 - [x] Use the agreed seven-day delay. Keep the initial referral notices separate from the delayed check. Schedule from each successful employer send, including a successful retry.
 - [x] Send each outstanding party a separate case-specific question using their existing private link. Skip failed sends, closed cases and parties who already replied. Prevent duplicate checks across restarts and concurrent runs.
 - [x] Keep the seven-day attention filter and manual reminders. Show staff when each check was sent, which side is waiting and whether delivery failed. Preserve the distinction between silence, no contact and conflicting replies.
-- [ ] **Acceptance** — With a shortened test delay, refer one person to three employers. Verify independent timing, an early reply, a closed case and a failed check. Retry only the failed message.
+- [x] **Acceptance** — With a shortened test delay, refer one person to three employers. Verify independent timing, an early reply, a closed case and a failed check. Retry only the failed message.
 
-Unit checks passed for three queued cases, early replies, closure and failed delivery retry. Astro check and build passed. Live verification is reserved for the final controlled inbox rehearsal.
+In the isolated stack, a five-second cutoff excluded a four-second-old referral and an unsent case. Repeating the queue query produced one check per side for the eligible case. Early replies and a closed case were excluded. Two staff retry requests produced one captured message for the selected failed check. Live inbox verification remains in milestone 4.
 
 ### 3. Show current candidate availability
 
 - [x] Let candidates use their private link to mark themselves available or unavailable and reconfirm the same answer. Save the time of the latest confirmation separately from questionnaire dates and hiring outcomes.
 - [x] Show the current answer and date to staff and authorized employer contacts on their existing referrals. Label missing answers as unknown.
-- [ ] **Acceptance** — Reopen an older employer link after the candidate changes availability. Verify the new date and status, unchanged case history and denial of access for an unrelated contact.
+- [x] **Acceptance** — Reopen an older employer link after the candidate changes availability. Verify the new date and status, unchanged case history and denial of access for an unrelated contact.
 
-Availability dates are informational. Age never invalidates an answer or affects scoring. Candidate-only authorization and reconfirmation passed unit checks. Astro check and build passed. The existing employer token reflected the candidate update across three cases. Employer writes and an unknown token returned 404.
+Availability dates are informational. Age never invalidates an answer or affects scoring. Candidate-only authorization and reconfirmation passed unit checks. Astro check and build passed. An existing employer link reflected a new answer and timestamp without changing replies. Employer writes, unknown tokens and another contact’s CV request returned 404.
 
 ### 4. Rehearse the complete workflow with real mail
 
@@ -59,9 +59,9 @@ Synthetic database check — two applications, one approved candidate, three sen
 
 - [x] Keep print and PDF export. Let candidates preview and attach the generated PDF to an open or listing-specific application without saving and uploading it again. Allow replacement or removal before submission.
 - [x] Apply existing file checks and preserve the submitted version. Avoid retaining abandoned drafts.
-- [ ] **Acceptance** — On mobile and desktop, compare the preview with the CV received by staff and shared with an employer. Check accented names, long experience sections and page breaks.
+- [x] **Acceptance** — On mobile and desktop, compare the preview with the CV received by staff and shared with an employer. Check accented names, long experience sections and page breaks.
 
-Chrome at 375px verified the standalone handoff, removal and a replacement from the dialog. Extracted text from a three-page PDF preserved accented names. Desktop submission and staff download produced identical bytes. Verify employer receipt during the controlled rehearsal.
+Chrome at 375px verified the standalone handoff, removal and a replacement from the dialog. Extracted text from a three-page PDF preserved accented names. The desktop submission, staff download and authorized employer download produced identical bytes.
 
 ### 8. Add WhatsApp and Viber shortcuts
 
@@ -72,7 +72,7 @@ Verified generated call and messaging links in Chrome at 375px and 1280px, inclu
 
 ## Commercial records and historical data
 
-### 9. Deferred by the agency — advertising prices and paid listings
+### 9. Deferred to a future phase — advertising prices and paid listings
 
 - [ ] Confirm packages, prices, currency, duration and contact details. Publish prices and an enquiry action in both site languages.
 - [ ] Distinguish agency-managed listings from direct applications. Verify the employer recipient and explain who receives the application and how the agency retains the CV before submission.
@@ -100,3 +100,12 @@ The synthetic register showed 225.35 EUR and 12.99 USD outstanding. Recording pa
 ## Completion criteria
 
 For each milestone, update affected [API documentation](frontend-api.md) and module notes, add focused JUnit Jupiter tests for changed business logic and record verification evidence here. For interface changes, check both languages, keyboard access and mobile layouts. Use synthetic records and controlled inboxes for demonstrations.
+
+## Final checks with the mailbox owner
+
+Verified revision e8edfc5 with 65 backend tests, Astro check, a production frontend build and a disposable local database. Tests used synthetic data and a local SMTP capture service. No messages were delivered externally. The normal local app runs at http://localhost:3000 with scheduled delivery disabled.
+
+1. Use only controlled addresses for a candidate and employer. Submit a synthetic application and open the confirmation, questionnaire and referral links on the machine running the app. Check the private links from both inboxes.
+2. Use a clean test database before enabling APP_CHECKS_ENABLED. Existing overdue cases are eligible immediately. For a short rehearsal set APP_CHECKS_DELAY=2m, recreate the backend and allow an additional minute for polling. Restore 7d and disable scheduling after the test.
+3. Follow milestone 4 and verify retry history. SMTP sends mail only. Automated reply intake still requires a provider connection and authenticated delivery. Staff can record a reply manually in the meantime.
+4. On a device with WhatsApp and Viber installed, confirm that each shortcut opens the intended contact. No test message is necessary.
