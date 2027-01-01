@@ -24,9 +24,11 @@ Unit checks passed for three queued cases, early replies, closure and failed del
 
 ### 3. Show current candidate availability
 
-- [ ] Let candidates use their private link to mark themselves available or unavailable and reconfirm the same answer. Save the time of the latest confirmation separately from questionnaire dates and hiring outcomes.
-- [ ] Show the current answer and date to staff and authorized employer contacts on their existing referrals. Label missing answers as unknown. Agree when an answer becomes stale and how it affects recommendations.
+- [x] Let candidates use their private link to mark themselves available or unavailable and reconfirm the same answer. Save the time of the latest confirmation separately from questionnaire dates and hiring outcomes.
+- [x] Show the current answer and date to staff and authorized employer contacts on their existing referrals. Label missing answers as unknown.
 - [ ] **Acceptance** — Reopen an older employer link after the candidate changes availability. Verify the new date and status, unchanged case history and denial of access for an unrelated contact.
+
+Candidate-only authorization and reconfirmation passed unit checks. Astro check and build passed. Verify older links during the controlled rehearsal.
 
 ### 4. Rehearse the complete workflow with real mail
 

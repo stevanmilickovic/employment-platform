@@ -106,8 +106,11 @@ public final class ReferralRecords {
     public record Attempt(UUID id, UUID emailId, String status, UUID staffId, OffsetDateTime attemptedAt) {
     }
 
+    public record Availability(Boolean available, OffsetDateTime availabilityConfirmedAt) {
+    }
+
     public record Detail(Case referral, ReplyComparison comparison, List<Reply> replies, List<Event> timeline,
-                         List<Delivery> deliveries, List<Attempt> attempts, List<Inbound> messages) {
+                         List<Delivery> deliveries, List<Attempt> attempts, List<Inbound> messages, Availability availability) {
     }
 
     public record IncomingMail(String messageId, String sender, OffsetDateTime receivedAt, String body,
@@ -126,7 +129,8 @@ public final class ReferralRecords {
 
     public record PortalCase(UUID id, String listingTitle, String employerName, String candidateName, String sharedEmail,
                              String sharedPhone, String sharedSummary, String sharedMessage, OffsetDateTime sentAt, ReplyStatus reply,
-                             boolean cvAvailable, OffsetDateTime repliedAt, LocalDate startDate, BigDecimal salary,
+                             boolean cvAvailable, Boolean available, OffsetDateTime availabilityConfirmedAt,
+                             OffsetDateTime repliedAt, LocalDate startDate, BigDecimal salary,
                              String currency, PayPeriod payPeriod) {
     }
 

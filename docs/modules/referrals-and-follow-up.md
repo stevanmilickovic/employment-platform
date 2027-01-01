@@ -18,7 +18,7 @@ A first candidate notice is sent after a successful employer send. Later referra
 
 Admin operations are under `/api/admin/referrals`. The public pages use `GET /api/referrals`, `GET /api/referrals/{id}/cv`, and `POST /api/referrals/{id}/replies` with the `X-Referral-Token` header. Browser mutations use the existing CSRF token. Referral email links point to the frontend's `referrals` page at `APP_PUBLIC_BASE_URL`, with the token in the URL fragment.
 
-The workbook's `POSLATI KAND` register is the baseline for staff tracking. Invoice records and applicant availability sharing are later scope.
+The workbook's `POSLATI KAND` register is the baseline for staff tracking. Invoice records are later scope. Candidates can confirm or reconfirm availability on their private link. Only staff and recipients with a sent case see the answer and confirmation time. This does not alter case replies or outcomes.
 
 For a hire, both parties may independently report a start date and an agreed amount with currency and period. Unknown terms stay empty. Differences between known values require staff review. The portal excludes internal notes and the other party’s report.
 

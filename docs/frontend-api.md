@@ -192,3 +192,5 @@ The frontend route `/referrals#token=…` sends the fragment token as `X-Referra
 Referral replies accept optional `terms: {startDate?, salary?, currency?, payPeriod?}` only for HIRED. Provide all three pay fields together. Reply history returns these fields at the top level.
 
 Automatic contact checks use CANDIDATE_CHECK and EMPLOYER_CHECK delivery kinds. System actions have null requestedBy or staffId. SKIPPED indicates that a queued check was no longer needed.
+
+POST /api/referrals/availability accepts {"available":true} or false with the candidate referral token and CSRF header. Returns 204. PortalCase includes available and availabilityConfirmedAt. Staff referral detail exposes the same pair as availability. Null means unconfirmed.

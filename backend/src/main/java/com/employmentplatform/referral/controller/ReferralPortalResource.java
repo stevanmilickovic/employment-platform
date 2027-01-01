@@ -55,6 +55,14 @@ public class ReferralPortalResource {
                 .body(cv.content());
     }
 
+    @PostMapping("/availability")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void availability(@RequestHeader("X-Referral-Token") String token, @Valid @RequestBody Availability input) {
+        referrals.confirmAvailability(token, input.available());
+    }
+
+    public record Availability(@NotNull Boolean available) {}
+
     @PostMapping("/{id}/replies")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void reply(@PathVariable UUID id, @RequestHeader("X-Referral-Token") String token,

@@ -13,7 +13,9 @@ import '../styles/portal.css';
   import { node, portalRequest, submitForm } from '../lib/portal';
   import { language, translate as t } from '../lib/language';
 
-  type Case = {
+  import { availabilityLabel, type Availability } from '../lib/availability';
+
+  type Case = Availability & {
     id: string; candidateName: string; employerName: string; listingTitle: string; sentAt: string;
     cvAvailable: boolean; sharedEmail?: string; sharedPhone?: string; sharedSummary?: string; sharedMessage?: string;
     reply?: string; repliedAt?: string; salary?: number; startDate?: string; currency?: string; payPeriod?: string;
@@ -54,6 +56,7 @@ import '../styles/portal.css';
       article.append(node('h2', item.listingTitle), node('h3', item.cvAvailable ? item.candidateName : item.employerName),
         node('p', t('Sent', 'Poslato') + ' · ' + date(item.sentAt) + ' · #' + item.id.slice(0, 8)));
       if (item.cvAvailable) {
+        article.append(node('p', availabilityLabel(item)));
         for (const value of [item.sharedEmail, item.sharedPhone, item.sharedSummary, item.sharedMessage]) {
           if (value) article.append(node('p', value));
         }
@@ -133,7 +136,26 @@ import '../styles/portal.css';
     function render(data: Page) {
       const title = data.side === 'EMPLOYER' ? t('Candidates sent to you', 'Kandidati koji su vam preporučeni')
         : t('Where we sent your CV', 'Kome smo poslali vaš CV');
-      root!.replaceChildren(node('p', title), ...data.content.map(card));
+      root!.replaceChildren(node('p', title));
+      if (data.side === 'CANDIDATE' && data.content.length) {
+        const item = data.content[0];
+        const section = node('article');
+        const form = node('form');
+        const choice = select('available', {
+          true: t('Available', 'Dostupan/a'), false: t('Unavailable', 'Nedostupan/a'),
+        }, item.available?.toString());
+        choice.required = true;
+        form.append(field(t('Are you available for work?', 'Da li ste dostupni za rad?'), choice),
+          node('p', t('The agency and employers listed here can see your answer and date.',
+            'Agencija i navedeni poslodavci vide vaš odgovor i datum potvrde.')));
+        submitForm(form, t('Confirm availability', 'Potvrdi dostupnost'), async values => {
+          await request('/availability', { available: values.get('available') === 'true' });
+          await load(page);
+        });
+        section.append(node('h2', availabilityLabel(item)), form);
+        root!.append(section);
+      }
+      root!.append(...data.content.map(card));
       if (!data.content.length) root!.append(node('p', t('No referrals yet.', 'Još nema preporuka.')));
       if (page) root!.append(pager(t('Previous', 'Prethodna'), page - 1));
       if (data.hasNext) root!.append(pager(t('Next', 'Sljedeća'), page + 1));

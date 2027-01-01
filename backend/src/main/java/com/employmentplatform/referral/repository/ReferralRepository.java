@@ -7,6 +7,7 @@ import java.util.Optional;
 import java.util.UUID;
 
 import com.employmentplatform.referral.domain.ReferralRecords.Attempt;
+import com.employmentplatform.referral.domain.ReferralRecords.Availability;
 import com.employmentplatform.referral.domain.ReferralRecords.Case;
 import com.employmentplatform.referral.domain.ReferralRecords.CaseUpdate;
 import com.employmentplatform.referral.domain.ReferralRecords.Delivery;
@@ -223,6 +224,20 @@ public class ReferralRepository {
         return jdbc.sql("SELECT * FROM referral_portal WHERE token = ?").param(token).query(Portal.class).optional();
     }
 
+    public Availability availability(UUID candidateId) {
+        return jdbc.sql("SELECT available, availability_confirmed_at FROM candidate WHERE id = ?")
+                .param(candidateId).query(Availability.class).single();
+    }
+
+    public boolean confirmAvailability(Portal portal, boolean available) {
+        return jdbc.sql("""
+                UPDATE candidate SET available = ?, availability_confirmed_at = clock_timestamp()
+                WHERE id = ? AND EXISTS (
+                    SELECT 1 FROM referral r JOIN referral_portal p ON p.id = r.candidate_portal_id
+                    WHERE p.id = ? AND p.token = ? AND r.candidate_id = candidate.id AND r.sent_at IS NOT NULL)
+                """).params(available, portal.ownerId(), portal.id(), portal.token()).update() == 1;
+    }
+
     public List<PortalCase> portalCases(Portal portal, int limit, long offset) {
         return jdbc.sql("""
                 SELECT r.id, r.listing_title, r.employer_name,
@@ -231,9 +246,9 @@ public class ReferralRepository {
                     CASE WHEN :employer THEN r.shared_phone END AS shared_phone,
                     CASE WHEN :employer THEN r.shared_summary END AS shared_summary,
                     CASE WHEN :employer THEN r.shared_message END AS shared_message,
-                    r.sent_at, reply.status AS reply, :employer AS cv_available,
+                    r.sent_at, reply.status AS reply, :employer AS cv_available, c.available, c.availability_confirmed_at,
                     reply.recorded_at AS replied_at, reply.start_date, reply.salary, reply.currency, reply.pay_period
-                FROM referral r
+                FROM referral r JOIN candidate c ON c.id = r.candidate_id
                 LEFT JOIN LATERAL (SELECT * FROM referral_reply WHERE referral_id = r.id AND side = :side
                                    ORDER BY recorded_at DESC, id DESC LIMIT 1) reply ON true
                 WHERE r.sent_at IS NOT NULL AND :portal = CASE WHEN :employer THEN r.employer_portal_id

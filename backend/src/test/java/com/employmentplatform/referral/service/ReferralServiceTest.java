@@ -209,6 +209,22 @@ class ReferralServiceTest {
         verify(repository).recordAttempt(checkId, "SKIPPED", null);
     }
 
+    @Test
+    void onlyACandidateWithASentReferralCanReconfirmAvailability() {
+        var candidate = new Portal(UUID.randomUUID(), Side.CANDIDATE, UUID.randomUUID(), "a@example.org", "key");
+        var employer = new Portal(UUID.randomUUID(), Side.EMPLOYER, UUID.randomUUID(), "b@example.org", "other");
+        when(repository.portal("key")).thenReturn(Optional.of(candidate));
+        when(repository.portal("other")).thenReturn(Optional.of(employer));
+        when(repository.confirmAvailability(candidate, true)).thenReturn(true, true, false);
+
+        service.confirmAvailability("key", true);
+        service.confirmAvailability("key", true);
+        verify(repository, times(2)).confirmAvailability(candidate, true);
+        assertThatExceptionOfType(ResponseStatusException.class).isThrownBy(() -> service.confirmAvailability("key", true));
+        assertThatExceptionOfType(ResponseStatusException.class).isThrownBy(() -> service.confirmAvailability("other", false));
+        verify(repository, never()).confirmAvailability(eq(employer), anyBoolean());
+    }
+
     private static Case sentCase() {
         return sentCase(Outcome.OPEN);
     }

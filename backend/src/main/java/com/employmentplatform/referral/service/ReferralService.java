@@ -81,7 +81,8 @@ public class ReferralService {
         Case referral = referrals.find(id).orElseThrow(ReferralService::notFound);
         List<Reply> replies = referrals.replies(id);
         return new Detail(referral, ReplyComparison.reports(latest(replies, Side.CANDIDATE), latest(replies, Side.EMPLOYER)),
-                replies, referrals.events(id), referrals.deliveries(id), referrals.attempts(id), referrals.messages(id));
+                replies, referrals.events(id), referrals.deliveries(id), referrals.attempts(id), referrals.messages(id),
+                referrals.availability(referral.candidateId()));
     }
 
     @Transactional
@@ -236,6 +237,14 @@ public class ReferralService {
         Portal recipient = portal(token);
         var cases = referrals.portalCases(recipient, limit + 1, offset);
         return new PortalPage(recipient.side(), cases.stream().limit(limit).toList(), cases.size() > limit);
+    }
+
+    @Transactional
+    public void confirmAvailability(String token, boolean available) {
+        Portal recipient = portal(token);
+        if (recipient.side() != Side.CANDIDATE || !referrals.confirmAvailability(recipient, available)) {
+            throw notFound();
+        }
     }
 
     @Transactional

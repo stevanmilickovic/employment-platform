@@ -1,3 +1,4 @@
+import { availabilityLabel } from './availability';
 import { api, query, rows, type Row } from './admin-api';
 import { button, control, editor, element, type Field, type Lookup, type Options, type Values } from './admin-controls';
 import { language, translate as t } from './language';
@@ -780,6 +781,7 @@ export function tables(host: HTMLElement): Record<Section, Table> {
         const group = details(sharedDocuments(row),
           line(t('Comparison', 'Poređenje'), format(detail.comparison)),
           line(t('Case reference', 'Oznaka predmeta'), row.id),
+          line(t('Candidate availability', 'Dostupnost kandidata'), availabilityLabel(detail.availability)),
           comparison(detail.replies),
           ...detail.attempts.map((attempt: Row) => {
             const email = detail.deliveries.find((item: Row) => item.id === attempt.emailId);
