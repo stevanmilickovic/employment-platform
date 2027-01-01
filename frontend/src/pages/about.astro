@@ -3,33 +3,94 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 ---
 <BaseLayout title="About · Poslovi STAR" titleMe="O nama · Poslovi STAR">
   <main>
-    <h1 data-en="About Poslovi STAR" data-me="O agenciji Poslovi STAR">O agenciji Poslovi STAR</h1>
-    <p data-en="STAR helps people find work across industries and helps employers recruit staff. Apply for a specific job or tell us what kind of work you are looking for."
-       data-me="STAR je agencija za zapošljavanje. Pomažemo ljudima različitih zanimanja da pronađu posao i poslodavcima da pronađu radnike. Možeš se prijaviti na oglas ili nam reći kakav posao tražiš.">
-      STAR je agencija za zapošljavanje. Pomažemo ljudima različitih zanimanja da pronađu posao i poslodavcima da pronađu radnike. Možeš se prijaviti na oglas ili nam reći kakav posao tražiš.
-    </p>
-    <section>
-      <h2 data-en="How to apply" data-me="Kako da se prijaviš">Kako da se prijaviš</h2>
-      <ol>
-        <li data-en="Compare pay, working hours and location in the listings." data-me="Uporedi platu, radno vrijeme i lokaciju u oglasima.">Uporedi platu, radno vrijeme i lokaciju u oglasima.</li>
-        <li data-en="Attach your CV to a job application or send an open application for several roles." data-me="Priloži CV uz prijavu za oglas ili pošalji opštu prijavu za više pozicija.">Priloži CV uz prijavu za oglas ili pošalji opštu prijavu za više pozicija.</li>
-        <li data-en="Follow the link in your email to confirm your application for review." data-me="Potvrdi prijavu putem linka iz emaila kako bi poslodavac mogao da je pregleda.">Potvrdi prijavu putem linka iz emaila kako bi poslodavac mogao da je pregleda.</li>
-      </ol>
-      <a href="/jobs" data-en="Browse jobs" data-me="Pogledaj oglase">Pogledaj oglase</a>
-    </section>
-    <section id="contact">
-      <h2 data-en="Contact for candidates and employers" data-me="Kontakt za kandidate i poslodavce">Kontakt za kandidate i poslodavce</h2>
-      <a href="mailto:sezonskiposlovistar@gmail.com">sezonskiposlovistar@gmail.com</a>
-      <a href="tel:+38263454683">+382 63 454 683</a>
-    </section>
+    <header>
+      <div class="intro">
+        <p class="label" data-en="Employment agency" data-me="Agencija za zapošljavanje">Agencija za zapošljavanje</p>
+        <h1>Poslovi STAR</h1>
+        <p data-en="Some people need a morning shift. Others need a place to stay. When we match candidates with employers, we consider those details alongside experience."
+           data-me="Nekome je važna jutarnja smjena, nekome obezbijeđen smještaj. Kad povezujemo kandidate i poslodavce, uz iskustvo gledamo i te detalje.">
+          Nekome je važna jutarnja smjena, nekome obezbijeđen smještaj. Kad povezujemo kandidate i poslodavce, uz iskustvo gledamo i te detalje.
+        </p>
+        <a class="arrow" href="/partners" data-en="Meet our partners" data-me="S kim sarađujemo">S kim sarađujemo</a>
+      </div>
+      <img src="/brand/star-bay.svg" width="660" height="400" alt="" />
+    </header>
+
+    <div class="audiences">
+      <section>
+        <h2 data-en="Looking for work?" data-me="Tražiš posao?">Tražiš posao?</h2>
+        <p data-en="Apply for a listed job or send an open application. Attach your CV and confirm your email. Our team reviews your application and may send a short questionnaire to learn what works for you."
+           data-me="Prijavi se na oglas ili pošalji opštu prijavu. Priloži CV i potvrdi prijavu putem mejla. Naš tim će je pregledati i po potrebi ti poslati kratak upitnik da saznamo kakav ti posao odgovara.">
+          Prijavi se na oglas ili pošalji opštu prijavu. Priloži CV i potvrdi prijavu putem mejla. Naš tim će je pregledati i po potrebi ti poslati kratak upitnik da saznamo kakav ti posao odgovara.
+        </p>
+        <div class="links">
+          <a class="primary" href="/jobs" data-en="Browse jobs" data-me="Pogledaj oglase">Pogledaj oglase</a>
+          <a class="arrow" href="/fast-application" data-en="Open application" data-me="Opšta prijava">Opšta prijava</a>
+        </div>
+      </section>
+
+      <section id="contact">
+        <h2 data-en="Hiring staff?" data-me="Tražite radnike?">Tražite radnike?</h2>
+        <p data-en="Tell us who you need, where the job is and what you offer. We review applications, introduce suitable candidates and check in with both sides to see if you’ve been in touch."
+           data-me="Recite nam koga tražite, gdje se radi i koje uslove nudite. Pregledaćemo prijave, predložiti vam kandidate i provjeriti s obje strane da li ste stupili u kontakt.">
+          Recite nam koga tražite, gdje se radi i koje uslove nudite. Pregledaćemo prijave, predložiti vam kandidate i provjeriti s obje strane da li ste stupili u kontakt.
+        </p>
+        <div class="links">
+          <a href="tel:+38263454683">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3H4a2 2 0 0 0-2 2c1 9 8 16 17 17a2 2 0 0 0 2-2v-3l-5-2-2 2a18 18 0 0 1-7-7l2-2z"/></svg>
+            +382 63 454 683
+          </a>
+          <a href="mailto:sezonskiposlovistar@gmail.com">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="m3 6 9 7 9-7"/></svg>
+            sezonskiposlovistar@gmail.com
+          </a>
+        </div>
+      </section>
+    </div>
   </main>
 </BaseLayout>
 
 <style>
-  main { width: min(46rem, 92%); margin: 3rem auto; font-size: 1.08rem; }
-  section { background: white; border-radius: var(--radius-card); box-shadow: var(--shadow-card); padding: 1.5rem; margin-top: 1.5rem; }
-  h2 { margin: 0; font-size: 1.25rem; }
-  ol { padding-left: 1.3rem; }
-  li { padding: .4rem; }
-  a { display: block; width: fit-content; margin-top: .75rem; color: var(--action); overflow-wrap: anywhere; }
+  main { --inset: clamp(1.5rem, 4vw, 3.5rem); width: min(70rem, 92%); margin: clamp(1rem, 3vw, 2.5rem) auto; }
+  header {
+    display: grid;
+    align-items: center;
+    background: var(--brand-light);
+    border-radius: var(--radius-card);
+    overflow: hidden;
+  }
+  .intro, img { grid-area: 1 / 1; }
+  img { width: 59%; height: auto; place-self: end; mask-image: linear-gradient(to right, transparent 15%, black 35%); }
+  .intro { z-index: 1; width: 51%; padding: var(--inset) 0 var(--inset) var(--inset); }
+  .label { color: var(--action-hover); text-transform: uppercase; letter-spacing: .12em; font-size: .78rem; font-weight: 700; }
+  h1, h2, p { margin: 0; }
+  h1 { margin: .55rem 0 1rem; font-size: clamp(2.7rem, 5.2vw, 4rem); line-height: 1.05; letter-spacing: -.05em; }
+  p { text-wrap: pretty; }
+  .intro p:not(.label) { font-size: clamp(1rem, 1.45vw, 1.15rem); color: var(--brand-dark); }
+  .intro a { margin-top: 1.1rem; }
+  .audiences { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); margin-block: clamp(2rem, 4vw, 3.5rem); }
+  section { display: flex; flex-direction: column; padding-inline: var(--inset); scroll-margin-top: 6rem; }
+  section + section { border-left: 1px solid var(--border-subtle); }
+  h2 { font-size: 1.55rem; letter-spacing: -.035em; line-height: 1.25; }
+  section p { margin: .7rem 0 1.25rem; }
+  .links { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem 1.4rem; margin-top: auto; min-height: 2.9rem; }
+  a { display: inline-flex; align-items: center; gap: .5rem; min-height: 2.5rem; text-decoration: none; color: var(--action); font-weight: 600; }
+  a:hover { text-decoration: underline; text-underline-offset: .22em; }
+  .primary { background: var(--action); color: var(--surface); border-radius: var(--radius-pill); padding: .68rem 1.25rem; }
+  .primary:hover { background: var(--action-hover); text-decoration: none; }
+  .arrow::after { content: '→'; font-size: 1.25em; transition: transform var(--motion-fast) var(--ease-out); }
+  .arrow:hover::after { transform: translateX(.18rem); }
+  #contact a { font-size: .95rem; overflow-wrap: anywhere; }
+  svg { width: 1.15rem; flex: none; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linejoin: round; }
+  @media (min-width: 557px) and (max-width: 800px) {
+    header img { mask-image: linear-gradient(to right, transparent, black 26%); }
+  }
+  @media (max-width: 800px) {
+    .intro, img { grid-area: auto; }
+    .intro { width: 100%; padding: 1.55rem 1.4rem 0; }
+    img { width: 100%; max-width: 32rem; margin-top: -1rem; mask-image: none; }
+    .audiences { grid-template-columns: 1fr; gap: 1.75rem; }
+    section { padding-inline: .65rem; }
+    section + section { border-left: 0; border-top: 1px solid var(--border-subtle); padding-top: 1.75rem; }
+  }
 </style>
