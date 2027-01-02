@@ -1,0 +1,142 @@
+<fieldset id="position-picker" hidden>
+  <legend data-en="What kind of work interests you?" data-me="Koji posao te zanima?">Koji posao te zanima?</legend>
+  <p id="position-help" data-en="Choose up to 20 roles or leave this blank if you’re open to any role."
+     data-me="Izaberi do 20 pozicija ili preskoči ako ti odgovara bilo koji posao.">Izaberi do 20 pozicija ili preskoči ako ti odgovara bilo koji posao.</p>
+  <button type="button" aria-controls="position-options" aria-expanded="false" hidden></button>
+  <div class="search">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
+    <input type="search" id="position-search" aria-labelledby="search-label" aria-describedby="position-help" autocomplete="off"
+      placeholder="Pretraži pozicije" data-placeholder-me="Pretraži pozicije" data-placeholder-en="Search roles" maxlength="100" />
+    <label id="search-label" for="position-search" data-en="Search roles" data-me="Pretraži pozicije">Pretraži pozicije</label>
+    <output for="position-search"></output>
+  </div>
+  <div id="position-options"></div>
+  <small role="status"></small>
+  <template>
+    <label class="role">
+      <input type="checkbox" name="preferredPositionIds" />
+      <span></span>
+    </label>
+  </template>
+</fieldset>
+
+<script>
+  import { translate as t } from '../../lib/language';
+
+  function normalize(text: string) {
+    return text.trim().toLowerCase().replaceAll('đ', 'dj').normalize('NFD').replace(/\p{M}/gu, '');
+  }
+
+  document.addEventListener('astro:page-load', async () => {
+    const picker = document.querySelector<HTMLFieldSetElement>('#position-picker');
+    if (!picker || new URLSearchParams(location.search).get('job')) return;
+    picker.hidden = false;
+    const search = picker.querySelector<HTMLInputElement>('#position-search')!;
+    const options = picker.querySelector<HTMLElement>('#position-options')!;
+    const counter = picker.querySelector('output')!;
+    const toggle = picker.querySelector('button')!;
+    const message = picker.querySelector('small')!;
+    const template = picker.querySelector('template')!;
+    const roles: { label: HTMLLabelElement; input: HTMLInputElement; name: string }[] = [];
+    const limit = 20;
+    const initial = 6;
+    let expanded = false;
+    let loading = true;
+    let failed = false;
+
+    function render() {
+      const query = normalize(search.value);
+      const selected = roles.filter(role => role.input.checked).length;
+      let matches = 0;
+      for (const [index, role] of roles.entries()) {
+        const match = role.name.includes(query);
+        if (match) matches++;
+        role.label.hidden = !role.input.checked && (query ? !match : !expanded && index >= initial);
+        role.input.disabled = !role.input.checked && selected >= limit;
+      }
+      counter.textContent = selected ? selected + ' / ' + limit : '';
+      toggle.hidden = roles.length <= initial;
+      toggle.setAttribute('aria-expanded', String(expanded));
+      toggle.textContent = expanded && !query ? t('Show fewer', 'Prikaži manje') : t('Show all roles', 'Sve pozicije') + ' (' + roles.length + ')';
+      if (failed) message.textContent = t('Roles unavailable. You can still apply.', 'Pozicije nisu dostupne. Prijavu možeš poslati i bez izbora.');
+      else if (loading) message.textContent = t('Loading roles…', 'Učitavanje pozicija…');
+      else if (selected === limit) message.textContent = t('Remove a role to choose another.', 'Ukloni jednu poziciju da izabereš drugu.');
+      else if (!roles.length) message.textContent = t('No roles listed yet.', 'Još nema pozicija.');
+      else message.textContent = matches ? '' : t('No matches. Try a different name.', 'Nema rezultata. Probaj drugi naziv.');
+    }
+
+    const lifecycle = new AbortController();
+    document.addEventListener('astro:before-swap', () => lifecycle.abort(), { once: true });
+    document.addEventListener('site:language', render, { signal: lifecycle.signal });
+    picker.form?.addEventListener('reset', () => { expanded = false; queueMicrotask(render); });
+    options.onchange = render;
+    search.oninput = render;
+    search.onkeydown = event => {
+      if (event.key === 'Enter') {
+        event.preventDefault();
+        options.querySelector<HTMLInputElement>('label:not([hidden]) input:enabled:not(:checked)')?.focus();
+      }
+    };
+    toggle.onclick = () => {
+      expanded = !!search.value || !expanded;
+      search.value = '';
+      render();
+    };
+    render();
+    try {
+      for (let page = 0; ; page++) {
+        const response = await fetch('/api/applications/positions?page=' + page + '&size=50', { signal: lifecycle.signal, cache: 'no-store' });
+        if (!response.ok) throw new Error();
+        const result: { content: { id: string; name: string }[]; hasNext: boolean } = await response.json();
+        for (const position of result.content) {
+          const label = template.content.firstElementChild!.cloneNode(true) as HTMLLabelElement;
+          const input = label.querySelector('input')!;
+          input.value = position.id;
+          label.querySelector('span')!.textContent = position.name;
+          roles.push({ label, input, name: normalize(position.name) });
+        }
+        if (!result.hasNext || !result.content.length) break;
+      }
+      options.replaceChildren(...roles.map(role => role.label));
+    } catch {
+      if (lifecycle.signal.aborted) return;
+      failed = true;
+      roles.length = 0;
+    }
+    loading = false;
+    search.disabled = !roles.length;
+    render();
+  });
+</script>
+
+<style>
+  fieldset { position: relative; margin: 0; padding: 0; min-width: 0; border: 0; }
+  legend { padding: 0; font-weight: 700; font-size: 1.16rem; letter-spacing: -.02em; color: var(--brand-dark); }
+  p, small { font-size: .9rem; color: var(--text-muted); }
+  p { margin: .2rem 0 .9rem; }
+  small:not(:empty) { display: block; margin-top: .6rem; }
+  .search { display: flex; align-items: center; position: relative; }
+  .search label, .role input { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); }
+  .search input { width: 100%; padding: .78rem 5rem .78rem 2.8rem; border-radius: var(--radius-field); border: 1px solid var(--border-control); color: var(--brand-dark); }
+  svg { position: absolute; left: .95rem; width: 1.2rem; stroke: var(--text-muted); stroke-width: 1.9; fill: none; pointer-events: none; }
+  output { position: absolute; right: 1rem; font-size: .85rem; font-weight: 600; color: var(--action); pointer-events: none; }
+  #position-options:not(:empty) { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .85rem; }
+  .role { position: relative; min-width: 0; }
+  .role span {
+    display: flex; align-items: center; gap: .45rem; font-size: .9rem; font-weight: 600; overflow-wrap: anywhere;
+    color: var(--text-body); background: var(--surface); border: 1px solid var(--border-subtle); padding: .5rem .85rem;
+    border-radius: var(--radius-pill); cursor: pointer; transition: background var(--motion-fast), border-color var(--motion-fast);
+  }
+  .role span::before { content: '+'; color: var(--action); font: 1.15rem/1 Arial, sans-serif; }
+  .role input:enabled + span:hover { border-color: var(--brand-main); background: var(--surface-subtle); }
+  .role input:checked + span, .role input:checked + span:hover { background: var(--brand-light); border-color: var(--brand-main); color: var(--brand-dark); }
+  .role input:checked + span::before { content: '✓'; font-size: .92rem; }
+  .role input:focus-visible + span { outline: 2px solid var(--action); outline-offset: 2px; }
+  .role input:disabled + span { opacity: .55; cursor: default; }
+  button { position: absolute; right: 0; top: -2rem; border: 0; background: none; font-size: .9rem; font-weight: 600; padding: .4rem 0; color: var(--action); cursor: pointer; }
+  @media (max-width: 680px) {
+    button { position: static; padding: .25rem 0 .7rem; }
+    p { margin-bottom: .3rem; }
+  }
+  button:hover { text-decoration: underline; }
+</style>

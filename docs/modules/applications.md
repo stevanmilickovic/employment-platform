@@ -10,7 +10,7 @@ The confirmation request is sent after intake is saved. The receipt goes out aft
 
 ## API and deployment
 
-- Public position search is available at `GET /api/applications/positions`.
+- Public position search is available at `GET /api/applications/positions`. Quick application loads all pages, shows six options initially and lets visitors expand the list or filter by name without accents. Up to 20 selections remain visible across searches.
 - Submit with `POST /api/applications` using the JSON multipart part `application`, the file part `cv`, and the CSRF token from `GET /api/auth/csrf`.
 - Staff review, CV downloads, candidate linking, and email retries are under `/api/admin/applications`.
 - CVs are stored in a private PostgreSQL table. Downloads are attachments available only to admins. The defaults accept PDF, DOC, DOCX, ODT, RTF, JPEG, PNG, WebP, and HEIC, with a 15 MB limit. Configure `app.applications.cv.max-size`, `app.applications.cv.extensions`, and `app.applications.max-request-size` together if changing upload limits. The enabled extension list selects from the validators implemented by the backend.

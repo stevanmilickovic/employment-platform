@@ -1,0 +1,160 @@
+---
+import '../../styles/public-forms.css';
+interface Props { embedded?: boolean }
+const { embedded = false } = Astro.props;
+---
+<div class:list={["builder", { embedded }]}>
+    <section class="cv-workspace">
+      <form id="cv-form" class="cv-editor">
+        <div class="editor-heading"><h2 data-en="Personal details and experience" data-me="Lični podaci i iskustvo">Lični podaci i iskustvo</h2><button id="clear-cv" type="reset" class="clear-button" data-en="Clear" data-me="Očisti">Očisti</button></div>
+        <label><span data-en="Full name" data-me="Ime i prezime">Ime i prezime</span>
+            <input id="cv-name" required name="name" autocomplete="name" placeholder="e.g. Ana Petrović" data-placeholder-en="e.g. Ana Petrović" data-placeholder-me="npr. Ana Petrović" />
+          </label>
+        <label><span data-en="Role you’re looking for" data-me="Pozicija koju tražiš">Pozicija koju tražiš</span>
+            <input id="cv-role" name="role" placeholder="e.g. Sales associate" data-placeholder-en="e.g. Sales associate" data-placeholder-me="npr. Prodavac" />
+          </label>
+        <div class="editor-row">
+          <label><span data-en="Email" data-me="Email">Email</span>
+            <input id="cv-email" name="email" type="email" autocomplete="email" placeholder="name@email.com" />
+          </label>
+          <label><span data-en="Phone" data-me="Telefon">Telefon</span>
+            <input id="cv-phone" name="phone" type="tel" autocomplete="tel" placeholder="+382…" />
+          </label></div>
+        <label><span data-en="City / country" data-me="Grad / država">Grad / država</span>
+            <input id="cv-location" name="location" placeholder="Kotor, Montenegro" data-placeholder-en="Kotor, Montenegro" data-placeholder-me="Kotor, Crna Gora" />
+          </label>
+        <label><span data-en="Short profile" data-me="Kratak profil">Kratak profil</span>
+            <textarea id="cv-profile" name="profile" rows="3" maxlength="1200" placeholder="A few lines about your experience and strengths…" data-placeholder-en="A few lines about your experience and strengths…" data-placeholder-me="Nekoliko rečenica o iskustvu i vještinama…"></textarea>
+          </label>
+        <label><span data-en="Work experience" data-me="Radno iskustvo">Radno iskustvo</span>
+            <textarea id="cv-experience" name="experience" rows="5" placeholder="Role · Employer · Dates&#10;What you did and achieved…" data-placeholder-en="Role · Employer · Dates&#10;What you did and achieved…" data-placeholder-me="Pozicija · Poslodavac · Period&#10;Zaduženja i rezultati…"></textarea>
+          </label>
+        <label><span data-en="Education" data-me="Obrazovanje">Obrazovanje</span>
+            <textarea id="cv-education" name="education" rows="3" placeholder="School or training · Qualification · Year" data-placeholder-en="School or training · Qualification · Year" data-placeholder-me="Škola ili kurs · Kvalifikacija · Godina"></textarea>
+          </label>
+        <label><span data-en="Skills" data-me="Vještine">Vještine</span>
+            <input id="cv-skills" name="skills" placeholder="Excel, teamwork, sales" data-placeholder-en="Excel, teamwork, sales" data-placeholder-me="Excel, timski rad, prodaja" />
+          </label>
+        <label><span data-en="Languages" data-me="Jezici">Jezici</span>
+            <input id="cv-languages" name="languages" placeholder="Montenegrin (native), English (B2)" data-placeholder-en="Montenegrin (native), English (B2)" data-placeholder-me="Crnogorski (maternji), engleski (B2)" />
+          </label>
+
+      </form>
+      <section class="cv-preview-wrap" aria-label="CV preview"><div class="preview-toolbar"><span data-en="LIVE PREVIEW" data-me="PREGLED UŽIVO">PREGLED UŽIVO</span>{!embedded && <button type="button" id="print-cv"><span data-en="Print / Save PDF" data-me="Štampaj / Sačuvaj PDF">Štampaj / Sačuvaj PDF</span></button>}</div>
+        <article id="cv-preview" class="cv-paper"><header class="cv-paper-header"><p class="cv-brand">POSLOVI <b>STAR</b></p><h2 id="preview-name" data-en="Your name" data-me="Tvoje ime">Tvoje ime</h2><p id="preview-role" class="preview-role"></p><div id="preview-contact" class="preview-contact"></div></header>
+          <section class="preview-section" id="profile-section"><h3 data-en="Profile" data-me="Profil">Profil</h3><p id="preview-profile" class="preview-text"></p></section>
+          <section class="preview-section" id="experience-section"><h3 data-en="Experience" data-me="Iskustvo">Iskustvo</h3><p id="preview-experience" class="preview-text"></p></section>
+          <section class="preview-section" id="education-section"><h3 data-en="Education" data-me="Obrazovanje">Obrazovanje</h3><p id="preview-education" class="preview-text"></p></section>
+          <section class="preview-section" id="skills-section"><h3 data-en="Skills" data-me="Vještine">Vještine</h3><p id="preview-skills" class="preview-text"></p></section>
+          <section class="preview-section" id="languages-section"><h3 data-en="Languages" data-me="Jezici">Jezici</h3><p id="preview-languages" class="preview-text"></p></section>
+          <footer><span data-en="Prepared with Poslovi STAR" data-me="Pripremljeno uz Poslovi STAR">Pripremljeno uz Poslovi STAR</span></footer>
+        </article>
+      </section>
+    </section>
+    <section class="cv-next">
+      <button type="submit" form="cv-form" id="attach-cv" data-en="Attach PDF to application" data-me="Priloži PDF uz prijavu">Priloži PDF uz prijavu</button>
+      <p id="cv-error" role="alert"></p>
+    </section>
+</div>
+
+<script>
+  import { attachCv } from '../../lib/cv-attachment';
+  import { language, translate } from '../../lib/language';
+
+  document.addEventListener('astro:page-load', () => {
+    const form = document.querySelector<HTMLFormElement>('#cv-form');
+    if (!form) return;
+    const mappings: Record<string, string> = { name: 'preview-name', role: 'preview-role', profile: 'preview-profile', experience: 'preview-experience', education: 'preview-education', skills: 'preview-skills', languages: 'preview-languages' };
+    const sections: Record<string, string> = { profile: 'profile-section', experience: 'experience-section', education: 'education-section', skills: 'skills-section', languages: 'languages-section' };
+    function refreshPreview() {
+      if (!form?.isConnected) return;
+      for (const [field, targetId] of Object.entries(mappings)) {
+        const input = form.elements.namedItem(field) as HTMLInputElement | HTMLTextAreaElement | null;
+        const target = document.querySelector<HTMLElement>('#' + targetId);
+        if (input && target) target.textContent = input.value.trim() || (field === 'name' ? (language() === 'me' ? 'Tvoje ime' : 'Your name') : '');
+        if (sections[field]) document.querySelector<HTMLElement>('#' + sections[field])!.hidden = !input?.value.trim();
+      }
+      const contact = document.querySelector<HTMLElement>('#preview-contact');
+      const contactParts = ['email', 'phone', 'location'].map((field) => (form.elements.namedItem(field) as HTMLInputElement | null)?.value.trim()).filter(Boolean);
+      if (contact) contact.textContent = contactParts.join('  ·  ');
+    }
+    form.addEventListener('submit', async event => {
+      event.preventDefault();
+      const attach = document.querySelector<HTMLButtonElement>('#attach-cv')!;
+      const error = document.querySelector<HTMLElement>('#cv-error')!;
+      if (attach.disabled) return;
+      error.textContent = '';
+      attach.disabled = true;
+      const opener = document.querySelector<HTMLButtonElement>('#build-cv');
+      if (opener) opener.disabled = true;
+      try {
+        refreshPreview();
+        await attachCv(form);
+      } catch {
+        error.textContent = translate('PDF creation failed. Please try again.', 'Izrada PDF-a nije uspjela. Pokušaj ponovo.');
+      } finally {
+        attach.disabled = false;
+        if (opener) opener.disabled = false;
+      }
+    });
+    form.addEventListener('input', refreshPreview);
+    form.addEventListener('reset', () => setTimeout(refreshPreview));
+    document.querySelector<HTMLButtonElement>('#print-cv')?.addEventListener('click', () => window.print());
+    document.addEventListener('site:language', refreshPreview);
+    document.addEventListener('astro:before-swap', () => document.removeEventListener('site:language', refreshPreview), { once: true });
+    refreshPreview();
+  });
+</script>
+
+<style>
+  .builder { --ink: var(--brand-dark); --sea: var(--action); }
+  .cv-workspace { display: grid; grid-template-columns: 1fr 1.2fr; align-items: start; gap: 2rem; }
+  .editor-heading, .cv-next { display: flex; align-items: center; gap: 1rem; justify-content: space-between; flex-wrap: wrap; }
+  .editor-heading h2 { margin: 0; font-size: 1.15rem; }
+  .clear-button { background: transparent; color: var(--action); border: 0; cursor: pointer; }
+  .cv-next { margin: 1rem 0; }
+  .cv-next button { padding: .8rem 1.3rem; border: none; border-radius: 2rem; background: var(--brand-dark); color: white; cursor: pointer; }
+  .cv-next button:disabled { opacity: .65; cursor: wait; }
+  @media(max-width: 850px) { .cv-workspace { grid-template-columns: minmax(0, 1fr); } }
+  .cv-preview-wrap { min-width: 0; }
+  .editor-row > label { min-width: 0; }
+  .preview-toolbar { display: flex; align-items: center; justify-content: space-between; gap: .6rem; margin-bottom: .6rem; color: #647673; font-size: .66rem; font-weight: 800; letter-spacing: .13em; }
+  .preview-toolbar button { min-height: 2.5rem; display: flex; align-items: center; gap: .8rem; padding: .55rem .7rem; border: 0; color: white; background: var(--sea); border-radius: var(--radius-pill); font: inherit; font-size: .9rem; letter-spacing: 0; cursor: pointer; }
+  .preview-toolbar button:hover { background: var(--action-hover); }
+  .cv-paper { overflow-wrap: anywhere; min-height: 34rem; padding: clamp(1.5rem,4vw,3rem); border: 1px solid #e3e5de; background: white; box-shadow: 0 10px 36px #20352f0c; }
+  .cv-paper-header { padding-bottom: 1.4rem; border-bottom: 2px solid var(--sea); }
+  .cv-brand { margin: 0 0 1.4rem; color: #7c8c84; font-size: .58rem; font-weight: 800; letter-spacing: .15em; }
+  .cv-brand b { color: var(--action); }
+  .cv-paper-header h2 { margin: 0; color: var(--ink); font-size: clamp(2rem,4vw,3rem); line-height: 1; letter-spacing: -.06em; }
+  .preview-role { margin: .45rem 0 0; color: var(--sea); font-family: Georgia,serif; font-size: 1.05rem; }
+  .preview-contact { margin-top: .9rem; color: #6b7b76; font-size: .9rem; overflow-wrap: anywhere; }
+  .preview-section { padding-top: 1.1rem; }
+  .preview-section h3 { margin: 0 0 .35rem; color: var(--sea); font-size: .8rem; letter-spacing: .12em; text-transform: uppercase; }
+  .preview-text { margin: 0; color: #445956; font-size: .95rem; line-height: 1.65; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .cv-paper footer { margin-top: 3rem; padding-top: .6rem; border-top: 1px solid #e1e6df; color: #9aa49e; font-size: .58rem; }
+
+  @media (max-width: 480px) {
+    .preview-toolbar { flex-wrap: wrap; }
+  }
+  .embedded .cv-workspace { padding: clamp(1rem, 2.5vw, 2rem); gap: 1.5rem; }
+  .embedded .cv-editor { box-shadow: none; background: transparent; padding: 0; }
+  .embedded .cv-preview-wrap { position: sticky; top: 5rem; }
+  .embedded .cv-paper { min-height: 23rem; border-radius: var(--radius-field); }
+  .embedded .cv-next {
+    position: sticky; bottom: 0; margin: 0; background: var(--surface); justify-content: end;
+    padding: .85rem 1.5rem; border-top: 1px solid var(--border-subtle);
+  }
+  .cv-next button:hover { background: var(--action-hover); }
+  #cv-error { margin: 0; color: var(--border-error); }
+  #cv-error:empty { display: none; }
+  @media (max-width: 850px) {
+    .embedded .cv-preview-wrap { position: static; }
+    .embedded .cv-next button { width: 100%; }
+  }
+  @media print {
+  .cv-editor,.preview-toolbar,.cv-next { display: none !important; }
+  .cv-workspace { display: block; width: 100%; margin: 0; }
+  .cv-preview-wrap { display: block; }
+  .cv-paper { min-height: 0; padding: .4in; border: 0; box-shadow: none; }
+  .cv-paper footer { display: none; } }
+</style>
