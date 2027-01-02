@@ -4,15 +4,24 @@ import CvBuilder from '../components/organisms/CvBuilder.astro';
 ---
 <BaseLayout title="Build your CV · Poslovi STAR" titleMe="Napravi CV · Poslovi STAR">
   <main class="cv-page">
-    <h1 data-en="Build a CV" data-me="Napravi CV">Napravi CV</h1>
+    <div>
+      <h1 data-en="Build a CV" data-me="Napravi CV">Napravi CV</h1>
+      <p data-en="Fill in the sections you need. Empty sections are left out of the PDF." data-me="Popuni ono što želiš da podijeliš. Prazne rubrike se ne prikazuju u PDF-u.">Popuni ono što želiš da podijeliš. Prazne rubrike se ne prikazuju u PDF-u.</p>
+    </div>
     <CvBuilder />
   </main>
 </BaseLayout>
 
 <style>
   .cv-page { width: min(72rem, 92%); margin: 2rem auto; }
+  h1 { margin: 0; font-size: clamp(2rem, 3.6vw, 2.65rem); line-height: 1.15; letter-spacing: -.045em; }
+  p { margin: .5rem 0 1.45rem; color: var(--text-muted); }
+  @media screen and (min-width: 851px) {
+    .cv-page { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 1.45rem 1rem; align-items: center; }
+    p { margin-bottom: 0; }
+  }
   @media print {
-    :global(body:has(.cv-page) > header), :global(body:has(.cv-page) > footer), h1 { display: none !important; }
+    :global(body:has(.cv-page) > header), :global(body:has(.cv-page) > footer), :global(.page-scrollbar), h1, p { display: none !important; }
     .cv-page { width: 100%; margin: 0; }
   }
 </style>
