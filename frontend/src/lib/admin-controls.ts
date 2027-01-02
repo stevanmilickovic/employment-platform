@@ -324,63 +324,161 @@ export function control(field: Field) {
   };
 }
 
+export interface RecordPanel {
+  summary: HTMLElement;
+  tools?: HTMLElement[];
+  actions?: { label: string; run: () => Promise<void>; danger?: boolean }[];
+}
+
+let editorId = 0;
+
 export function editor(dialogHost: HTMLElement, title: string, fields: Field[],
                        save?: (values: Values) => Promise<Row | void>, content?: HTMLElement,
-                       extraSnapshot?: () => unknown) {
+                       extraSnapshot?: () => unknown, panel?: RecordPanel) {
   return new Promise<Row | undefined>(resolve => {
-    const dialog = element('dialog', '', 'admin-dialog');
+    const current = dialogHost.querySelector<HTMLDialogElement>('dialog[open]');
+    const dialog = current ?? element('dialog', '', 'admin-dialog');
+    const previous = dialog.querySelector<HTMLElement>('.admin-modal-view:not([hidden])');
+    const previousTitle = dialog.getAttribute('aria-label');
+    const returnFocus = document.activeElement;
+    const view = element('div', '', 'admin-modal-view');
     dialog.setAttribute('aria-label', title);
     const form = element('form');
+    form.id = 'admin-editor-' + ++editorId;
     const heading = element('header', '', 'admin-modal-heading');
-    heading.append(element('h2', title));
+    const headingText = element('h2', title);
+    headingText.tabIndex = -1;
+    heading.append(headingText);
     const body = element('div', '', 'admin-modal-body');
     const controls = fields.map(field => ({ field, ...control(field) }));
     const feedback = element('p', '', 'admin-error');
     feedback.setAttribute('role', 'alert');
     const actions = element('div', '', 'admin-modal-actions');
     const cancel = button(save ? t('Cancel', 'Otkaži') : t('Close', 'Zatvori'), () => { void requestClose(); });
-    const proceed = button(t('Proceed', 'Potvrdi'), undefined, 'admin-primary');
+    const proceed = button(fields.length ? t('Save', 'Sačuvaj') : t('Confirm', 'Potvrdi'), undefined, 'admin-primary');
+    proceed.setAttribute('form', form.id);
     proceed.type = 'submit';
     actions.append(cancel);
     if (save) actions.append(proceed);
-    body.append(...controls.map(({ node }) => node));
-    if (content) body.append(content);
-    body.append(feedback);
-    form.append(heading, body, actions);
-    dialog.append(form);
-    dialogHost.append(dialog);
+    form.append(...controls.map(({ node }) => node));
+    if (content) form.append(content);
+    body.append(form);
+    view.append(heading, body, feedback, actions);
+    if (previous) previous.hidden = true;
+    dialog.append(view);
 
     const values = () => Object.fromEntries(controls.map(item => [item.field.key, item.value()]));
     const snapshot = () => JSON.stringify([values(), extraSnapshot?.()]);
     const initial = snapshot();
 
-    let confirming = false;
+    let cancelAction: HTMLButtonElement | undefined;
+    const listeners = new AbortController();
+    document.addEventListener('astro:before-swap', () => listeners.abort(), { once: true, signal: listeners.signal });
 
     function finish(result?: Row) {
-      dialog.close();
-      dialog.remove();
+      listeners.abort();
+      if (previous) {
+        view.remove();
+        previous.hidden = false;
+        dialog.setAttribute('aria-label', previousTitle!);
+        if (returnFocus instanceof HTMLElement) returnFocus.focus({ preventScroll: true });
+        if (!previous.contains(document.activeElement)) dialog.focus({ preventScroll: true });
+      } else {
+        dialog.close();
+        dialog.remove();
+      }
       resolve(result);
     }
+
+    if (panel) addRecordPanel(panel);
+
+    function addRecordPanel(panel: RecordPanel) {
+      const rail = element('aside', '', 'admin-record-panel');
+      rail.append(panel.summary);
+      const tools = element('div', '', 'admin-record-tools');
+      const confirmation = element('div', '', 'admin-confirm');
+      confirmation.hidden = true;
+      const destructive: HTMLButtonElement[] = [];
+      for (const action of panel.actions ?? []) {
+        const trigger = button(action.label, () => {
+          feedback.textContent = '';
+          if (snapshot() !== initial) {
+            feedback.textContent = t('Save your edits before changing the status.', 'Sačuvaj izmjene prije promjene statusa.');
+            return;
+          }
+          tools.hidden = true;
+          confirmation.hidden = false;
+          form.inert = actions.inert = true;
+          const back = button(t('Cancel', 'Otkaži'), () => {
+            feedback.textContent = '';
+            cancelAction = undefined;
+            tools.hidden = false;
+            form.inert = actions.inert = false;
+            confirmation.hidden = true;
+            trigger.focus();
+          });
+          cancelAction = back;
+          const apply = button(t('Confirm', 'Potvrdi'), async () => {
+            apply.disabled = back.disabled = true;
+            feedback.textContent = '';
+            try {
+              await action.run();
+              finish();
+            } catch (error) {
+              feedback.textContent = (error as Error).message;
+              apply.disabled = back.disabled = false;
+              back.focus();
+            }
+          }, action.danger ? 'admin-danger' : 'admin-primary');
+          confirmation.replaceChildren(element('strong', action.label + '?'), back, apply);
+          back.focus();
+        }, action.danger ? 'admin-danger' : '');
+        if (action.danger) destructive.push(trigger);
+        else tools.append(trigger);
+      }
+      tools.append(...(panel.tools ?? []), ...destructive);
+      if (tools.childElementCount && form.childElementCount) {
+        const menu = element('details');
+        menu.open = matchMedia('(min-width: 800px)').matches;
+        menu.append(element('summary', t('Actions', 'Radnje')), tools);
+        rail.append(menu);
+      } else {
+        rail.append(tools);
+      }
+      rail.append(confirmation);
+      body.append(rail);
+    }
+
     async function requestClose() {
-      if (proceed.disabled || confirming) return;
+      if (proceed.disabled) return;
+      if (cancelAction) {
+        cancelAction.click();
+        return;
+      }
       if (save && snapshot() !== initial) {
-        confirming = true;
         let discard = false;
         await editor(dialogHost, t('Discard changes?', 'Odbaciti izmjene?'), [], async () => {
           discard = true;
         }, element('p', t('Any unsaved changes will be lost.', 'Sve nesačuvane izmjene biće izgubljene.')));
-        confirming = false;
         if (!discard) return;
       }
       finish();
     }
 
-    dialog.addEventListener('cancel', event => { event.preventDefault(); void requestClose(); });
-    dialog.addEventListener('admin:backdrop', () => { void requestClose(); });
+    function closeView(event: Event) {
+      if (view.hidden) return;
+      event.preventDefault();
+      void requestClose();
+    }
+    document.addEventListener('keydown', event => {
+      if (dialog.isConnected && event.key === 'Escape' && !event.defaultPrevented) closeView(event);
+    }, { signal: listeners.signal });
+    dialog.addEventListener('cancel', closeView, { signal: listeners.signal });
+    dialog.addEventListener('admin:backdrop', closeView, { signal: listeners.signal });
 
     form.addEventListener('submit', async event => {
       event.preventDefault();
-      if (!save || proceed.disabled) return;
+      if (!save || proceed.disabled || cancelAction) return;
       const missing = controls.find(item => item.field.required && !item.value() && item.value() !== 0);
       if (missing) {
         feedback.textContent = missing.field.label + ' · ' + t('Required', 'Obavezno');
@@ -388,23 +486,31 @@ export function editor(dialogHost: HTMLElement, title: string, fields: Field[],
         return;
       }
 
-      proceed.disabled = cancel.disabled = true;
+      body.inert = proceed.disabled = cancel.disabled = true;
       feedback.textContent = '';
       try {
         finish(await save(values()) || undefined);
       } catch (error) {
         feedback.textContent = (error as Error).message;
-        proceed.disabled = cancel.disabled = false;
+        body.inert = proceed.disabled = cancel.disabled = false;
       }
     });
-    dialog.showModal();
+    const firstField = form.querySelector<HTMLElement>('input:enabled, select:enabled, textarea:enabled');
+    const focusTarget = firstField && matchMedia('(pointer: fine)').matches ? firstField : headingText;
+    if (current) {
+      focusTarget.focus({ preventScroll: true });
+    } else {
+      focusTarget.autofocus = true;
+      dialogHost.append(dialog);
+      dialog.showModal();
+    }
   });
 }
 
 function backdropDialog(target: EventTarget | null) {
   if (!(target instanceof Node)) return;
   const dialog = [...document.querySelectorAll<HTMLDialogElement>('dialog.admin-dialog:modal')].at(-1);
-  return dialog && !dialog.querySelector('form')?.contains(target) ? dialog : undefined;
+  return dialog && !dialog.querySelector('.admin-modal-view:not([hidden])')?.contains(target) ? dialog : undefined;
 }
 
 let pressedBackdrop: HTMLDialogElement | undefined;

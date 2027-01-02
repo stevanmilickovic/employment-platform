@@ -95,6 +95,7 @@
         resize?.cancel();
         panel.removeAttribute('data-resizing');
         slide?.cancel();
+        slide = undefined;
         loader.lastElementChild!.textContent = t('Loading…', 'Učitavanje…');
         loader.style.top = (content.offsetTop + 24) + 'px';
         loader.hidden = false;
@@ -134,7 +135,15 @@
           for (const row of result.content) {
             const tr = body.insertRow();
             for (const column of definition.columns) tr.insertCell().textContent = format(column.read(row));
-            tr.insertCell().append(button(t('Open', 'Otvori'), () => { void run(() => definition.open(row)); }));
+            const open = button(t('Open', 'Otvori'), () => { void run(() => definition.open(row)); });
+            open.setAttribute('aria-haspopup', 'dialog');
+            tr.insertCell().append(open);
+            tr.addEventListener('dblclick', event => {
+              if (event.target instanceof Element && !event.target.closest('button, a, input, select, textarea')) {
+                open.focus({ preventScroll: true });
+                open.click();
+              }
+            });
           }
           if (result.content.length) table.append(grid);
 
@@ -407,7 +416,7 @@
 
   [data-admin-workspace] :is(button:enabled, summary):hover { background: var(--brand-light); }
   [data-admin-workspace] button:active { scale: .97; }
-  [data-admin-workspace] button:disabled { opacity: .5; cursor: default; }
+  [data-admin-workspace] button:is(:disabled, [aria-disabled="true"]) { opacity: .5; cursor: default; }
 
   [data-admin-workspace] .admin-sidebar button {
     width: 100%;
@@ -588,7 +597,8 @@
   .admin-table :is(th, td):last-child { text-align: end; }
   .admin-table td { font-size: .95rem; }
   .admin-table td:first-child { font-weight: 600; color: var(--brand-dark); }
-  .admin-table tbody tr:hover { background: var(--canvas); }
+  .admin-table tbody tr { cursor: pointer; }
+  .admin-table tbody tr:is(:hover, :focus-within) { background: var(--canvas); }
   [data-admin-workspace] .admin-table button {
     background: transparent;
     color: var(--action);
@@ -621,19 +631,65 @@
 
   .admin-dialog[open] { animation: admin-dialog-in var(--motion-enter) var(--ease-out); }
   .admin-dialog::backdrop { background: rgb(33 56 71 / .34); }
-  .admin-dialog form {
+  .admin-modal-view {
     display: grid;
     max-height: 88dvh;
-    grid-template-rows: auto minmax(0, 1fr) auto;
+    grid-template-rows: auto minmax(0, 1fr) auto auto;
   }
   .admin-modal-heading { padding: 1.5rem clamp(1rem, 3vw, 2rem) .4rem; }
-  .admin-modal-heading h2 { font-size: 1.4rem; letter-spacing: -.02em; }
+  .admin-modal-heading h2 { font-size: 1.4rem; letter-spacing: -.02em; overflow-wrap: anywhere; max-height: 14dvh; overflow: auto; }
+  .admin-modal-heading h2:focus { outline: none; }
+  .admin-modal-actions[inert] { opacity: .5; }
+  .admin-modal-view > .admin-error { margin: .5rem clamp(1rem, 3vw, 2rem); }
   .admin-modal-body {
     display: grid;
-    gap: .75rem;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.25rem;
     overflow: auto;
     scrollbar-gutter: stable;
     padding: 1rem clamp(1rem, 3vw, 2rem);
+  }
+  .admin-modal-body form { display: grid; gap: .75rem; align-content: start; min-width: 0; }
+  .admin-modal-body form:empty { display: none; }
+  .admin-record-panel {
+    display: grid; align-content: start; gap: .85rem; align-self: start;
+    padding: 1rem; border-radius: var(--radius-field); background: var(--canvas);
+    font-size: .9rem; overflow-wrap: anywhere;
+  }
+  .admin-record-panel :is(p, .admin-detail) { margin: 0; gap: .4rem; }
+  [data-admin-workspace] .admin-record-panel summary { color: var(--action); background: transparent; padding: .3rem 0; }
+  .admin-record-panel details[open] summary { margin-bottom: .5rem; }
+  .admin-record-panel:has(.admin-confirm:not([hidden])) details { display: none; }
+  .admin-record-tools { display: grid; gap: .5rem; }
+  .admin-record-tools:empty { display: none; }
+  [data-admin-workspace] .admin-record-tools button {
+    width: 100%; background: var(--surface); border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-field); text-align: left; font-size: .9rem; color: var(--action);
+  }
+  [data-admin-workspace] .admin-record-tools button:enabled:hover { background: var(--brand-light); }
+  [data-admin-workspace] .admin-record-tools button.admin-danger { color: var(--border-error); }
+  .admin-record-tools button.admin-danger:not(:first-child) { margin-top: .5rem; }
+  [data-admin-workspace] .admin-record-tools button.admin-danger:hover { border-color: var(--border-error); background: var(--surface); }
+  .admin-confirm { display: flex; flex-wrap: wrap; gap: .5rem; }
+  .admin-confirm strong { width: 100%; }
+  [data-admin-workspace] .admin-confirm .admin-danger { background: var(--border-error); color: var(--surface); }
+  @media (min-width: 800px) {
+    .admin-dialog:has(.admin-modal-view:not([hidden]) form:not(:empty) + .admin-record-panel) {
+      width: min(calc(100% - 3rem), 62rem);
+    }
+    .admin-modal-body:has(form:not(:empty) + .admin-record-panel) {
+      grid-template-columns: minmax(0, 1fr) minmax(16rem, 34%);
+      overflow: hidden;
+      padding-inline-end: 1rem;
+    }
+    .admin-modal-body:has(.admin-record-panel) form, .admin-record-panel {
+      max-height: 100%; overflow: auto; padding: 1rem;
+    }
+    .admin-modal-body:has(.admin-record-panel) form { margin: 0 0 0 -.5rem; padding: .5rem; }
+  }
+  @media (max-width: 799px) {
+    .admin-record-panel { grid-row: 1; }
+    .admin-record-tools { grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); }
   }
   .admin-detail, .admin-question-editor, .admin-question-cards { display: grid; gap: .75rem; }
   .admin-message { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 18rem; overflow: auto; }

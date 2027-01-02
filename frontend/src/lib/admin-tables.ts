@@ -1,7 +1,7 @@
 import { contactActions } from './contact-actions';
 import { availabilityLabel } from './availability';
 import { api, query, rows, type Row } from './admin-api';
-import { button, control, editor, element, type Field, type Lookup, type Options, type Values } from './admin-controls';
+import { button, control, editor, element, type Field, type RecordPanel, type Lookup, type Options, type Values } from './admin-controls';
 import { language, translate as t } from './language';
 
 export const catalogTypes = (): Options => ({
@@ -144,15 +144,35 @@ export function tables(host: HTMLElement): Record<Section, Table> {
   const questionnairePath = '/admin/questionnaires/sections';
 
   const refresh = () => host.dispatchEvent(new Event('admin:refresh'));
-  const edit = (title: string, fields: Field[], submit?: (values: Values) => Promise<Row | void>, content?: HTMLElement, snapshot?: () => unknown) =>
+  const edit = (title: string, fields: Field[], submit?: (values: Values) => Promise<Row | void>,
+                content?: HTMLElement, options: { snapshot?: () => unknown; panel?: RecordPanel } = {}) =>
     editor(host, title, fields, submit && (async values => {
       const result = await submit(values);
       refresh();
       return result;
-    }), content, snapshot);
+    }), content, options.snapshot, options.panel);
   const confirm = async (title: string, path: string, data?: object, method = 'POST') => {
     await edit(title, [], () => api<void>(path, method, data));
   };
+
+  function statusAction(label: string, path: string, options: { danger?: boolean; method?: string; data?: object } = {}) {
+    return {
+      label,
+      danger: options.danger,
+      async run() {
+        await api<void>(path, options.method ?? 'POST', options.data);
+        refresh();
+      },
+    };
+  }
+
+  function editNotes(row: Row, path: string) {
+    return asyncButton(notes(), () => edit(notes(), [field('notes', notes(), row.internalNotes, 'textarea')],
+      async values => {
+        await api(path + '/internal-notes', 'PUT', values);
+        row.internalNotes = values.notes;
+      }));
+  }
 
   function line(label: string, value: unknown) {
     const entry = element('p');
@@ -291,11 +311,12 @@ export function tables(host: HTMLElement): Record<Section, Table> {
 
   function asyncButton(label: string, action: () => Promise<unknown>) {
     const control = button(label, async () => {
-      control.disabled = true;
+      if (control.ariaDisabled === 'true') return;
+      control.ariaDisabled = 'true';
       error.textContent = '';
       try { await action(); }
       catch (failure) { error.textContent = (failure as Error).message; }
-      finally { control.disabled = false; }
+      finally { control.ariaDisabled = 'false'; }
     });
     const error = element('span', '', 'admin-error');
     error.setAttribute('role', 'alert');
@@ -346,8 +367,8 @@ export function tables(host: HTMLElement): Record<Section, Table> {
     ], values => save(employerPath + '/' + employerId + '/contacts', row?.id, values));
   }
 
-  function employerEditor(row?: Row) {
-    return edit(row ? t('Edit employer', 'Uredi poslodavca') : addEmployer(), [
+  function employerEditor(row?: Row, content?: HTMLElement, panel?: RecordPanel) {
+    return edit(row ? row.name : addEmployer(), [
       field('name', name(), row?.name, 'text', true),
       linked('workplaceTypeId', t('Workplace type', 'Vrsta objekta'), linkedCatalog('WORKPLACE_TYPE'), row?.workplaceTypeId, row?.workplaceType),
       linked('locationId', locationLabel(), locationLookup, row?.locationId, [row?.city, row?.country].filter(Boolean).join(', ')),
@@ -357,7 +378,7 @@ export function tables(host: HTMLElement): Record<Section, Table> {
       workplaceType: row?.workplaceTypeId ? null : row?.workplaceType,
       city: row?.locationId ? null : row?.city,
       country: row?.locationId ? null : row?.country,
-    }));
+    }), content, { panel });
   }
 
   const employerLookup: Lookup = { path: employerPath, search: 'name', label: row => row.name, create: { label: addEmployer, run: () => employerEditor() } };
@@ -369,7 +390,7 @@ export function tables(host: HTMLElement): Record<Section, Table> {
     resolve: async ids => (await rows(accountPath)).content.filter(row => ids.includes(row.id)),
   };
 
-  function listingEditor(row?: Row) {
+  function listingEditor(row?: Row, panel?: RecordPanel) {
     const values = row?.details ?? {};
     const fields = [
       linked('positionId', positionLabel(), linkedCatalog('JOB_POSITION'), row?.position?.id, row?.position?.name, true),
@@ -393,11 +414,11 @@ export function tables(host: HTMLElement): Record<Section, Table> {
       field('showEmployerName', t('Show employer publicly', 'Javno prikaži poslodavca'), row?.showEmployerName, 'checkbox'),
     ];
     if (!row) fields.unshift(linked('employerId', employerLabel(), employerLookup, undefined, undefined, true));
-    return edit(row ? t('Edit listing', 'Uredi oglas') : addListing(), fields, data => {
+    return edit(row ? values.title : addListing(), fields, data => {
       const { employerId, positionId, locationId, showEmployerName, ...listingDetails } = data;
       const listing = { positionId, locationId, showEmployerName, details: { ...values, ...listingDetails } };
       return save(listingPath, row?.id, row ? listing : { employerId, listing });
-    });
+    }, undefined, { panel });
   }
 
   function accountEditor() {
@@ -454,7 +475,7 @@ export function tables(host: HTMLElement): Record<Section, Table> {
       { ...field('titleEn', t('English title', 'Naslov na engleskom'), row?.titleEn, 'text', true), maxLength: 200 },
       { ...field('titleSr', t('Montenegrin title', 'Naslov na crnogorskom'), row?.titleSr, 'text', true), maxLength: 200 },
       field('active', active(), row?.active ?? true, 'checkbox'),
-    ], section => api(questionnairePath + '/editor', 'POST', { id: row?.id, section, questions: payload() }), group, payload);
+    ], section => api(questionnairePath + '/editor', 'POST', { id: row?.id, section, questions: payload() }), group, { snapshot: payload });
   }
 
   function sharedDocuments(row: Row) {
@@ -676,23 +697,26 @@ export function tables(host: HTMLElement): Record<Section, Table> {
             }));
           }
         }
-        const content = details(line(email(), row.email), contactActions(row.phone),
-          line(positionLabel(), row.submittedPosition ?? detail.preferredPositions.map((position: Row) => position.name).join(', ')),
+        const content = details(line(positionLabel(), row.submittedPosition ?? detail.preferredPositions.map((position: Row) => position.name).join(', ')),
           line(titleLabel(), row.submittedListingTitle ?? t('Open application', 'Otvorena prijava')),
           line(employerLabel(), row.submittedEmployerName),
-          line(t('Cover message', 'Propratna poruka'), row.coverMessage), cv, duplicates,
-          ...detail.reviews.map((review: Row) => line(format(review.status), review.note)),
+          line(t('Cover message', 'Propratna poruka'), row.coverMessage), duplicates,
+          ...detail.reviews.map((review: Row) => line(format(review.status), review.note)));
+        const tools = [
           asyncButton(t('Link candidate', 'Poveži kandidata'), () => edit(t('Link candidate', 'Poveži kandidata'), [
             linked('candidateId', t('Candidate', 'Kandidat'), candidateLookup, row.candidateId, row.name),
           ], values => api(appPath + '/' + row.id + '/candidate', 'PUT', values))),
           ...detail.deliveries.filter((delivery: Row) => delivery.status === 'FAILED').map((delivery: Row) =>
             asyncButton(t('Retry email', 'Ponovi slanje mejla') + ' · ' + delivery.subject,
-              () => confirm(t('Retry email', 'Ponovi slanje mejla'), appPath + '/' + row.id + '/emails/' + delivery.id + '/retry'))));
+              () => confirm(t('Retry email', 'Ponovi slanje mejla'), appPath + '/' + row.id + '/emails/' + delivery.id + '/retry'))),
+        ];
         await edit(row.name, [
           choice('status', status(), { '': t('Keep current status', 'Zadrži trenutni status'), ...applicationStatus() }),
           field('note', notes(), null, 'textarea'),
           field('requestDetails', t('Candidate-facing request', 'Poruka kandidatu za dopunu'), null, 'textarea'),
-        ], values => api(appPath + '/' + row.id + '/reviews', 'POST', values), content);
+        ], values => api(appPath + '/' + row.id + '/reviews', 'POST', values), content, {
+          panel: { summary: details(line(status(), format(row.status)), line(email(), row.email), contactActions(row.phone), cv), tools },
+        });
       },
     },
     candidates: {
@@ -716,7 +740,7 @@ export function tables(host: HTMLElement): Record<Section, Table> {
         const waiting = profile.questionnaires.some((form: Row) => form.status === 'OPEN');
         const inReview = profile.questionnaires.some((form: Row) => form.status === 'SUBMITTED');
         const invite = path + '/questionnaires/invite';
-        const content = details(line(email(), row.email),
+        const tools = [
           ...inReview ? [] : [
             asyncButton(waiting ? t('Resend link', 'Pošalji link ponovo') : t('Invite for missing answers', 'Pošalji pitanja koja nedostaju'),
               () => confirm(t('Send invitation', 'Pošalji poziv'), invite, { resend: waiting })),
@@ -730,6 +754,8 @@ export function tables(host: HTMLElement): Record<Section, Table> {
               })),
           ],
           asyncButton(t('Find matching listings', 'Pronađi odgovarajuće oglase'), () => openMatches(path + '/matches', row)),
+        ];
+        const content = details(
           element('h3', t('Approved answers', 'Odobreni odgovori')), ...approved, history,
           element('h3', t('Application history', 'Istorija prijava')),
           ...profile.applications.map((application: Row) => details(
@@ -748,7 +774,7 @@ export function tables(host: HTMLElement): Record<Section, Table> {
             ] : [], review ? values => api(path + '/questionnaires/' + form.id + '/review', 'POST',
               { ...values, approve: values.approve === 'true' }) : undefined, answers);
           })));
-        await edit(row.name, [], undefined, content);
+        await edit(row.name, [], undefined, content, { panel: { summary: line(email(), row.email), tools } });
       },
     },
     employers: {
@@ -776,12 +802,11 @@ export function tables(host: HTMLElement): Record<Section, Table> {
           referralHistory({ employerId: row.id }),
           loadContacts(),
         ]);
-        await edit(row.name, [], undefined, details(
-          asyncButton(t('Edit employer', 'Uredi poslodavca'), () => employerEditor(row)),
-          asyncButton(notes(), () => edit(notes(), [field('notes', notes(), row.internalNotes, 'textarea')],
-            values => api(path + '/internal-notes', 'PUT', values))),
-          ...(row.archived ? [] : [asyncButton(t('Archive', 'Arhiviraj'), () => confirm(t('Archive employer', 'Arhiviraj poslodavca'), path + '/archive'))]),
-          contacts, openings, history));
+        await employerEditor(row, details(contacts, openings, history), {
+          summary: line(status(), row.archived ? t('Archived', 'Arhivirano') : active()),
+          tools: [editNotes(row, path)],
+          actions: row.archived ? [] : [statusAction(t('Archive employer', 'Arhiviraj poslodavca'), path + '/archive', { danger: true })],
+        });
       },
     },
     'job-listings': {
@@ -793,28 +818,30 @@ export function tables(host: HTMLElement): Record<Section, Table> {
       add: { label: addListing(), async run() { await listingEditor(); } },
       async open(row) {
         const path = listingPath + '/' + row.id;
-        await edit(row.details.title, [], undefined, details(
-          line(employerLabel(), row.employerName), line(status(), format(row.status)),
-          asyncButton(t('Edit listing', 'Uredi oglas'), () => listingEditor(row)),
-          ...(row.status === 'DRAFT' ? [asyncButton(t('Publish listing', 'Objavi oglas'),
-            () => confirm(t('Publish listing', 'Objavi oglas'), path + '/publish'))] : []),
-          ...(row.status !== 'CLOSED' ? [asyncButton(t('Close listing', 'Zatvori oglas'),
-            () => confirm(t('Close listing', 'Zatvori oglas'), path + '/close'))] : []),
-          asyncButton(row.filled ? t('Mark unfilled', 'Označi kao nepopunjeno') : t('Mark filled', 'Označi kao popunjeno'),
-            () => confirm(t('Change filled status', 'Promijeni status popunjenosti'), path + '/filled', { filled: !row.filled }, 'PUT')),
-          asyncButton(notes(), () => edit(notes(), [field('notes', notes(), row.internalNotes, 'textarea')],
-            values => api(path + '/internal-notes', 'PUT', values))),
-          asyncButton(t('Find matching candidates', 'Pronađi odgovarajuće kandidate'), () => openMatches(path + '/matches')),
-          asyncButton(t('Matching requirements', 'Uslovi za uparivanje'), async () => {
-            const current = await api(path + '/matching-requirements');
-            await edit(t('Matching requirements', 'Uslovi za uparivanje'), [
-              field('weeklyHours', t('Weekly hours', 'Sati nedjeljno'), current.weeklyHours, 'number'),
-              field('weeklyDaysOff', t('Weekly days off', 'Slobodni dani nedjeljno'), current.weeklyDaysOff, 'number'),
-              field('minimumExperience', t('Minimum experience', 'Minimalno iskustvo'), current.minimumExperience, 'number'),
-              linked('requiredLanguages', catalogTypes().LANGUAGE, linkedCatalog('LANGUAGE', true), current.requiredLanguages),
-              linked('requiredSkills', catalogTypes().SKILL, linkedCatalog('SKILL', true), current.requiredSkills),
-            ], values => api(path + '/matching-requirements', 'PUT', values));
-          })));
+        await listingEditor(row, {
+          summary: details(line(employerLabel(), row.employerName), line(status(), format(row.status)),
+            line(t('Filled', 'Popunjeno'), row.filled ? t('Yes', 'Da') : t('No', 'Ne'))),
+          actions: [
+            ...(row.status === 'DRAFT' ? [statusAction(t('Publish listing', 'Objavi oglas'), path + '/publish')] : []),
+            statusAction(row.filled ? t('Mark unfilled', 'Označi kao nepopunjeno') : t('Mark filled', 'Označi kao popunjeno'),
+              path + '/filled', { method: 'PUT', data: { filled: !row.filled } }),
+            ...(row.status === 'CLOSED' ? [] : [statusAction(t('Close listing', 'Zatvori oglas'), path + '/close', { danger: true })]),
+          ],
+          tools: [
+            editNotes(row, path),
+            asyncButton(t('Find matching candidates', 'Pronađi odgovarajuće kandidate'), () => openMatches(path + '/matches')),
+            asyncButton(t('Matching requirements', 'Uslovi za uparivanje'), async () => {
+              const current = await api(path + '/matching-requirements');
+              await edit(t('Matching requirements', 'Uslovi za uparivanje'), [
+                field('weeklyHours', t('Weekly hours', 'Sati nedjeljno'), current.weeklyHours, 'number'),
+                field('weeklyDaysOff', t('Weekly days off', 'Slobodni dani nedjeljno'), current.weeklyDaysOff, 'number'),
+                field('minimumExperience', t('Minimum experience', 'Minimalno iskustvo'), current.minimumExperience, 'number'),
+                linked('requiredLanguages', catalogTypes().LANGUAGE, linkedCatalog('LANGUAGE', true), current.requiredLanguages),
+                linked('requiredSkills', catalogTypes().SKILL, linkedCatalog('SKILL', true), current.requiredSkills),
+              ], values => api(path + '/matching-requirements', 'PUT', values));
+            }),
+          ],
+        });
       },
     },
     referrals: {
@@ -854,21 +881,23 @@ export function tables(host: HTMLElement): Record<Section, Table> {
             if (reply) block.append(line(format(reply.side), format(reply.status)));
             if (!message.replyId) block.append(asyncButton(t('Review email', 'Pregledaj mejl'), () => openMessage(message)));
             return block;
-          }),
+          }));
+        const tools = [
           ...(row.sentAt ? [] : [asyncButton(t('Send referral', 'Pošalji kandidata'), () => confirm(t('Send referral', 'Pošalji kandidata'), path + '/send'))]),
           ...detail.deliveries.filter((delivery: Row) => delivery.status === 'FAILED').map((delivery: Row) =>
             asyncButton(t('Retry email', 'Ponovi slanje mejla') + ' · ' + format(delivery.kind),
               () => confirm(t('Retry email', 'Ponovi slanje mejla'), path + '/emails/' + delivery.id + '/retry'))),
           asyncButton(t('Add note', 'Dodaj napomenu'), () => edit(t('Add note', 'Dodaj napomenu'),
-            [field('text', notes(), null, 'textarea', true)], values => api(path + '/notes', 'POST', values))));
+            [field('text', notes(), null, 'textarea', true)], values => api(path + '/notes', 'POST', values))),
+        ];
         if (row.sentAt) {
           for (const side of ['CANDIDATE', 'EMPLOYER']) {
-            group.append(asyncButton(t('Send reminder', 'Pošalji podsjetnik') + ' · ' + format(side),
+            tools.push(asyncButton(t('Send reminder', 'Pošalji podsjetnik') + ' · ' + format(side),
               () => confirm(t('Send reminder', 'Pošalji podsjetnik'), path + '/reminders/' + side)));
-            group.append(asyncButton(t('Replace access link', 'Zamijeni pristupni link') + ' · ' + format(side),
+            tools.push(asyncButton(t('Replace access link', 'Zamijeni pristupni link') + ' · ' + format(side),
               () => confirm(t('Replace access link', 'Zamijeni pristupni link'), path + '/links/' + side + '/replace')));
           }
-          group.append(asyncButton(t('Record reply', 'Evidentiraj odgovor'), () => edit(t('Record reply', 'Evidentiraj odgovor'),
+          tools.push(asyncButton(t('Record reply', 'Evidentiraj odgovor'), () => edit(t('Record reply', 'Evidentiraj odgovor'),
             replyFields(true), values => api(path + '/replies', 'POST', replyData(values)))));
         }
         group.append(element('h3', t('History', 'Istorija')),
@@ -883,7 +912,9 @@ export function tables(host: HTMLElement): Record<Section, Table> {
           { ...field('salary', t('Salary', 'Plata'), row.salary, 'number'), min: 0, step: '0.01' },
           field('currency', t('Currency code', 'Oznaka valute'), row.currency),
           choice('payPeriod', t('Pay period', 'Obračunski period'), payPeriods(), row.payPeriod),
-        ], values => api(path + '/case', 'PUT', values), group);
+        ], values => api(path + '/case', 'PUT', values), group, {
+          panel: { summary: details(line(employerLabel(), row.employerName), line(status(), format(row.deliveryStatus))), tools },
+        });
       },
     },
     inbox: {
@@ -971,9 +1002,11 @@ export function tables(host: HTMLElement): Record<Section, Table> {
       columns: [column(email(), 'email'), column(active(), 'enabled')], filters: [],
       add: { label: addAccount(), async run() { await accountEditor(); } },
       async open(row) {
-        if (row.enabled) await confirm(t('Disable admin account', 'Onemogući administratorski nalog') + ' · ' + row.email,
-          accountPath + '/' + row.id + '/disable');
-        else await edit(row.email, [], undefined, line(status(), t('Disabled', 'Onemogućen')));
+        await edit(row.email, [], undefined, undefined, { panel: {
+          summary: line(status(), row.enabled ? active() : t('Disabled', 'Onemogućen')),
+          actions: row.enabled ? [statusAction(t('Disable admin account', 'Onemogući administratorski nalog'),
+            accountPath + '/' + row.id + '/disable', { danger: true })] : [],
+        } });
       },
     },
   };
