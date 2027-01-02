@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.2.0
+
+- Added the bilingual Astro site and administration workspace, including job search, quick applications and a CV builder with PDF download and attachment.
+- Added direct editing from table rows, separate record actions and protection for unsaved changes.
+- Expanded questionnaire review, related job suggestions, candidate availability and referral history.
+- Added referral follow-up after seven days, email reply review and comparison of hiring terms.
+- Added recruitment reports, employer contract tracking and manual invoice records with outstanding totals by currency.
+- Added local Docker Compose setup and a blank environment template.
+
 ## 0.1
 
 - Set up the Spring Boot backend with Java 21, Maven, PostgreSQL, and versioned Liquibase migrations.
